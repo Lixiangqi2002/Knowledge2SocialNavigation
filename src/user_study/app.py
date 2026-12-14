@@ -7002,6 +7002,9 @@ def finish_questionnaire(study: dict[str, Any], scene_id: str) -> None:
             "schema_version": "0.7",
             "study_id": study["study_id"],
             "participant_id": st.session_state.participant_id,
+            "prolific_pid_hash": hashlib.sha256(
+                st.session_state.participant_id.encode("utf-8")
+            ).hexdigest()[:12],
             "prolific_study_id": st.session_state.prolific_study_id,
             "prolific_session_id": st.session_state.prolific_session_id,
             "consent": st.session_state.get("consent_record", {}),
@@ -7273,7 +7276,8 @@ def render_page_zero(formal_mode: bool) -> None:
             "If you submit, we save your answers, the Prolific participant, study, and "
             "session IDs supplied in your study link, and a submission timestamp in a "
             "private research database. "
-            "You do not need to enter an ID, name, or email. Because we save the Prolific ID, "
+            "You do not need to enter an ID, name, or email. We also save a short hash "
+            "of the Prolific ID. Because we save the ID, "
             "your responses are pseudonymous, not fully anonymous."
         )
         st.write(
