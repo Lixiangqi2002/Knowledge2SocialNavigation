@@ -517,11 +517,16 @@ def load_study() -> dict[str, Any]:
                     scene["retrieval_groups"] = pilot.get("groups") or []
     generation_source = study.get("generation_source")
     if isinstance(generation_source, dict):
-        materials, metadata = load_generation_materials(
-            REPO_ROOT, generation_source
-        )
-        study["generation_materials"] = materials
-        study["generation_material_metadata"] = metadata
+        # The public B0 study uses its packaged offline reviews. The full
+        # generation archive belongs to the private research dataset and is
+        # neither needed nor published with the questionnaire.
+        generation_path = REPO_ROOT / str(generation_source.get("artifact_path", ""))
+        if not PUBLIC_B0_MODE and generation_path.is_file():
+            materials, metadata = load_generation_materials(
+                REPO_ROOT, generation_source
+            )
+            study["generation_materials"] = materials
+            study["generation_material_metadata"] = metadata
     return study
 
 
