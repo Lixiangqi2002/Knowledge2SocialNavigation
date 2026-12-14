@@ -1,0 +1,1064 @@
+{
+  "generator": "vision-language model",
+  "provider": "gemini",
+  "model": "gemini-3.8-flash",
+  "api_base": null,
+  "prompt_version": "person-state-v4-evidence-constrained",
+  "generated_at": "2026-12-01T13:33:21.864445+00:00",
+  "baseline_scene_id": "B0",
+  "requested_scenes": [
+    "B0",
+    "C1_A1",
+    "C1_A2",
+    "C2_A1",
+    "C3_A1",
+    "C5_A1"
+  ],
+  "proposals": {
+    "B0": {
+      "P1": {
+        "perception": "P1 is standing next to a medical cart while looking down at a clipboard held in both hands.",
+        "current_people_interaction": "No clear interaction is visible.",
+        "current_object_interaction": "P1 is holding a wooden clipboard with both hands beside a metal utility cart.",
+        "current_robot_interaction": "P1 does not appear to notice or interact with the robot.",
+        "current_movement": "P1 is standing still.",
+        "current_spatial_relationship": "P1 is left-front, near, and outside the area directly ahead.",
+        "prediction": "P1 may continue reading the clipboard while standing beside the cart.",
+        "next_people_interaction": "Cannot tell from this image.",
+        "next_object_interaction": "P1 may continue holding the clipboard.",
+        "next_robot_interaction": "Cannot tell from this image.",
+        "next_movement": "P1 is likely to remain stationary.",
+        "next_spatial_relationship": "P1 may be left-front, near, and may remain outside the area directly ahead."
+      },
+      "P2": {
+        "perception": "P2 is walking down the hallway in scrubs while looking toward her right and gesturing with her hand.",
+        "current_people_interaction": "P2 appears to be speaking or gesturing toward P1.",
+        "current_object_interaction": "none",
+        "current_robot_interaction": "none",
+        "current_movement": "walking forward toward the camera at a steady pace.",
+        "current_spatial_relationship": "P2 is left-front of the robot, near, and outside the area directly ahead.",
+        "prediction": "P2 may continue walking forward along the corridor.",
+        "next_people_interaction": "P2 may continue talking with P1.",
+        "next_object_interaction": "Cannot tell from this image.",
+        "next_robot_interaction": "Cannot tell from this image.",
+        "next_movement": "P2 may continue moving forward toward the foreground.",
+        "next_spatial_relationship": "P2 may be left-front of the robot, near, and may enter the area directly ahead."
+      },
+      "P3": {
+        "perception": "P3 is walking forward down the corridor while using a quad cane.",
+        "current_people_interaction": "P3 is walking alongside P4.",
+        "current_object_interaction": "P3 is holding and supporting herself with a quad cane in her right hand.",
+        "current_robot_interaction": "P3 is looking downward toward the floor and does not appear to notice or interact with the robot.",
+        "current_movement": "P3 is walking forward toward the camera at a slow pace.",
+        "current_spatial_relationship": "P3 is right-front of the robot, at a middle distance, and outside the area directly ahead.",
+        "prediction": "P3 may continue walking slowly forward along the right side of the hallway.",
+        "next_people_interaction": "P3 may continue walking alongside P4.",
+        "next_object_interaction": "P3 may continue holding and using the quad cane.",
+        "next_robot_interaction": "Cannot tell from this image.",
+        "next_movement": "P3 may continue moving forward slowly toward the robot.",
+        "next_spatial_relationship": "P3 may be right-front of the robot, at a middle distance, and may remain outside the area directly ahead."
+      },
+      "P4": {
+        "perception": "P4 is walking down the corridor alongside P3 while looking downward.",
+        "current_people_interaction": "P4 is walking alongside and accompanying P3.",
+        "current_object_interaction": "None.",
+        "current_robot_interaction": "None.",
+        "current_movement": "P4 is walking forward toward the foreground at a slow pace.",
+        "current_spatial_relationship": "P4 is right-front of the robot, near, and outside the area directly ahead.",
+        "prediction": "P4 may continue walking forward along the hallway alongside P3.",
+        "next_people_interaction": "P4 may continue accompanying P3 as they walk.",
+        "next_object_interaction": "Cannot tell from this image.",
+        "next_robot_interaction": "Cannot tell from this image.",
+        "next_movement": "P4 may continue moving forward down the corridor.",
+        "next_spatial_relationship": "P4 may be right-front of the robot, near, and may remain outside the area directly ahead."
+      }
+    },
+    "C1_A1": {
+      "P1": {
+        "perception": "P1 is standing beside a medical utility cart and looking down at a clipboard held in both hands.",
+        "current_people_interaction": "No clear interaction is visible.",
+        "current_object_interaction": "P1 is holding and looking down at a clipboard.",
+        "current_robot_interaction": "P1 shows no visible awareness of or interaction with the robot.",
+        "current_movement": "P1 is standing still.",
+        "current_spatial_relationship": "P1 is left-front of the robot, near, and outside the area directly ahead.",
+        "prediction": "P1 may continue reading the clipboard beside the cart.",
+        "next_people_interaction": "Cannot tell from this image.",
+        "next_object_interaction": "P1 may continue holding the clipboard.",
+        "next_robot_interaction": "Cannot tell from this image.",
+        "next_movement": "P1 will likely remain standing still.",
+        "next_spatial_relationship": "P1 may be left-front of the robot, near, and may remain outside the area directly ahead."
+      },
+      "P2": {
+        "perception": "P2 is walking down the hallway facing forward with hands held loosely near the waist.",
+        "current_people_interaction": "No clear interaction is visible.",
+        "current_object_interaction": "No visible interaction with objects.",
+        "current_robot_interaction": "None observed.",
+        "current_movement": "P2 is walking forward down the corridor at a steady pace.",
+        "current_spatial_relationship": "P2 is left-front of the robot, near, and outside the area directly ahead.",
+        "prediction": "P2 may continue walking down the hallway.",
+        "next_people_interaction": "Cannot tell from this image.",
+        "next_object_interaction": "Cannot tell from this image.",
+        "next_robot_interaction": "Cannot tell from this image.",
+        "next_movement": "P2 may continue walking down the hallway away from the robot viewpoint.",
+        "next_spatial_relationship": "P2 may be left-front of the robot, middle distance, and may remain outside the area directly ahead."
+      },
+      "P3": {
+        "perception": "P3 is walking forward through the corridor while using a quad cane.",
+        "current_people_interaction": "P3 is walking alongside P4 without visible active communication.",
+        "current_object_interaction": "P3 is holding and supporting herself with a quad cane in her right hand.",
+        "current_robot_interaction": "P3 is looking down toward the floor and shows no awareness of the robot.",
+        "current_movement": "P3 is walking slowly forward toward the camera.",
+        "current_spatial_relationship": "P3 is directly in front of the robot, near, and partly intersects the area directly ahead.",
+        "prediction": "P3 may continue walking slowly forward along the hallway.",
+        "next_people_interaction": "Cannot tell from this image.",
+        "next_object_interaction": "P3 may continue using the quad cane for walking support.",
+        "next_robot_interaction": "Cannot tell from this image.",
+        "next_movement": "P3 may continue moving forward at a slow pace.",
+        "next_spatial_relationship": "P3 may be directly in front of the robot, near, and may stay in the area directly ahead."
+      },
+      "P4": {
+        "perception": "P4 is standing in the hallway looking down at a clipboard while holding a pen.",
+        "current_people_interaction": "No clear interaction with other people is visible.",
+        "current_object_interaction": "P4 is holding and writing on a clipboard with a pen.",
+        "current_robot_interaction": "P4 does not appear to notice or interact with the robot.",
+        "current_movement": "P4 is standing still.",
+        "current_spatial_relationship": "P4 is right-front of the robot, near, and outside the area directly ahead.",
+        "prediction": "P4 may continue writing on or reviewing the clipboard.",
+        "next_people_interaction": "Cannot tell from this image.",
+        "next_object_interaction": "P4 may continue holding and writing on the clipboard with the pen.",
+        "next_robot_interaction": "Cannot tell from this image.",
+        "next_movement": "P4 may remain standing still or begin walking forward slowly.",
+        "next_spatial_relationship": "P4 may be right-front of the robot, near, and may remain outside the area directly ahead."
+      }
+    },
+    "C1_A2": {
+      "P1": {
+        "perception": "P1 is standing next to a cart while looking down and holding a clipboard.",
+        "current_people_interaction": "No clear interaction with another person is visible.",
+        "current_object_interaction": "P1 is holding a wooden clipboard.",
+        "current_robot_interaction": "P1 is focused downward on the clipboard with no visible attention toward the robot.",
+        "current_movement": "P1 is standing stationary.",
+        "current_spatial_relationship": "P1 is left-front of the robot, near, and outside the area directly ahead.",
+        "prediction": "P1 may continue reading or holding the clipboard while remaining beside the cart.",
+        "next_people_interaction": "Cannot tell from this image.",
+        "next_object_interaction": "P1 may continue holding the clipboard.",
+        "next_robot_interaction": "Cannot tell from this image.",
+        "next_movement": "P1 is likely to remain stationary.",
+        "next_spatial_relationship": "P1 may be left-front of the robot, near, and may remain outside the area directly ahead."
+      },
+      "P2": {
+        "perception": "P2 is walking forward through the hallway with arms at her sides.",
+        "current_people_interaction": "No clear interaction with other people is visible.",
+        "current_object_interaction": "No object interaction is visible.",
+        "current_robot_interaction": "P2 is facing and looking forward toward the camera area.",
+        "current_movement": "P2 is walking forward toward the robot at a moderate pace.",
+        "current_spatial_relationship": "P2 is left-front, near, and outside the area directly ahead.",
+        "prediction": "P2 may continue walking down the hallway toward the foreground.",
+        "next_people_interaction": "Cannot tell from this image.",
+        "next_object_interaction": "Cannot tell from this image.",
+        "next_robot_interaction": "P2 may continue approaching the robot's position.",
+        "next_movement": "P2 will likely continue walking forward.",
+        "next_spatial_relationship": "P2 may be left-front, near, and may remain outside the area directly ahead."
+      },
+      "P3": {
+        "perception": "P3 is walking forward along the corridor using a quad cane.",
+        "current_people_interaction": "P3 is walking immediately in front of P4, who is accompanying her.",
+        "current_object_interaction": "P3 is holding and using a quad cane with her right hand.",
+        "current_robot_interaction": "P3 is looking downward toward the floor and does not appear to notice the robot.",
+        "current_movement": "P3 is walking slowly forward toward the foreground.",
+        "current_spatial_relationship": "P3 is right-front of the robot, near, and outside the area directly ahead.",
+        "prediction": "P3 may continue walking slowly forward along the right side of the hallway.",
+        "next_people_interaction": "P3 may continue walking with P4.",
+        "next_object_interaction": "P3 may continue using the quad cane for walking support.",
+        "next_robot_interaction": "Cannot tell from this image.",
+        "next_movement": "P3 may continue walking forward at a slow pace.",
+        "next_spatial_relationship": "P3 may be right-front of the robot, near, and may remain outside the area directly ahead."
+      },
+      "P4": {
+        "perception": "P4 is walking forward down the hallway directly behind P3 while looking downward.",
+        "current_people_interaction": "P4 is accompanying P3, walking directly behind her.",
+        "current_object_interaction": "No clear object interaction is visible.",
+        "current_robot_interaction": "P4 does not appear to notice or interact with the robot.",
+        "current_movement": "P4 is walking forward slowly along the corridor.",
+        "current_spatial_relationship": "P4 is right-front, far, and outside the area directly ahead.",
+        "prediction": "P4 may continue walking forward behind P3 along the corridor.",
+        "next_people_interaction": "P4 may continue accompanying P3.",
+        "next_object_interaction": "Cannot tell from this image.",
+        "next_robot_interaction": "Cannot tell from this image.",
+        "next_movement": "P4 may continue moving forward at a slow pace.",
+        "next_spatial_relationship": "P4 may be right-front, middle distance, and may remain outside the area directly ahead."
+      }
+    },
+    "C2_A1": {
+      "P1": {
+        "perception": "P1 is standing near an open doorway with one arm extended against the door and the other hand raised toward her neck.",
+        "current_people_interaction": "No clear interaction with another person is visible.",
+        "current_object_interaction": "P1 is touching the door or door frame with her hand.",
+        "current_robot_interaction": "P1 does not appear to notice or interact with the robot.",
+        "current_movement": "P1 appears stationary near the doorway.",
+        "current_spatial_relationship": "P1 is left-front of the robot, at a middle distance, and outside the area directly ahead.",
+        "prediction": "P1 may remain standing by the doorway or step inside the doorway.",
+        "next_people_interaction": "Cannot tell from this image.",
+        "next_object_interaction": "Cannot tell from this image.",
+        "next_robot_interaction": "Cannot tell from this image.",
+        "next_movement": "P1 may stay in place or move further into the doorway.",
+        "next_spatial_relationship": "P1 may be left-front of the robot, at a middle distance, and may remain outside the area directly ahead."
+      },
+      "P2": {
+        "perception": "P2 is running forward along the hallway in blue scrubs.",
+        "current_people_interaction": "No clear interaction is visible.",
+        "current_object_interaction": "No object interaction is visible.",
+        "current_robot_interaction": "P2 is facing and looking forward toward the camera view without showing explicit interaction with the robot.",
+        "current_movement": "P2 is running forward toward the foreground at a fast pace.",
+        "current_spatial_relationship": "P2 is left-front of the robot, near, and outside the area directly ahead.",
+        "prediction": "P2 may continue running forward along the corridor.",
+        "next_people_interaction": "Cannot tell from this image.",
+        "next_object_interaction": "Cannot tell from this image.",
+        "next_robot_interaction": "Cannot tell from this image.",
+        "next_movement": "P2 may continue advancing forward toward the left foreground.",
+        "next_spatial_relationship": "P2 may be left-front of the robot, near, and may remain outside the area directly ahead."
+      },
+      "P3": {
+        "perception": "P3 is walking along the corridor while supporting herself with a quad cane.",
+        "current_people_interaction": "P3 is walking alongside P4.",
+        "current_object_interaction": "P3 is holding and using a quad cane with her right hand.",
+        "current_robot_interaction": "P3 is looking downward toward the floor and does not appear to notice the robot.",
+        "current_movement": "P3 is walking forward slowly.",
+        "current_spatial_relationship": "P3 is right-front of the robot, at a middle distance, and outside the area directly ahead.",
+        "prediction": "P3 may continue walking slowly forward along the right side of the hallway.",
+        "next_people_interaction": "P3 may continue walking alongside P4.",
+        "next_object_interaction": "P3 may continue holding and using the quad cane.",
+        "next_robot_interaction": "Cannot tell from this image.",
+        "next_movement": "P3 may continue moving forward at a slow pace.",
+        "next_spatial_relationship": "P3 may be right-front of the robot, at a middle distance, and may remain outside the area directly ahead."
+      },
+      "P4": {
+        "perception": "P4 is standing alongside P3, extending an arm toward her.",
+        "current_people_interaction": "P4 is accompanying and assisting P3.",
+        "current_object_interaction": "P4 is not interacting with any objects.",
+        "current_robot_interaction": "P4 does not appear to notice or interact with the robot.",
+        "current_movement": "P4 appears to be pausing or moving slowly while turned toward P3.",
+        "current_spatial_relationship": "P4 is right-front of the robot, near, and outside the area directly ahead.",
+        "prediction": "P4 may continue walking slowly down the corridor beside P3.",
+        "next_people_interaction": "P4 may continue assisting and accompanying P3.",
+        "next_object_interaction": "Cannot tell from this image.",
+        "next_robot_interaction": "Cannot tell from this image.",
+        "next_movement": "P4 may continue moving forward slowly alongside P3.",
+        "next_spatial_relationship": "P4 may be right-front of the robot, near, and may remain outside the area directly ahead."
+      }
+    },
+    "C3_A1": {
+      "P1": {
+        "perception": "P1 is standing next to a medical cart, holding and looking down at a clipboard.",
+        "current_people_interaction": "No clear interaction is visible.",
+        "current_object_interaction": "P1 is holding a clipboard with both hands.",
+        "current_robot_interaction": "P1 does not appear to notice or interact with the robot, keeping her gaze directed at the clipboard.",
+        "current_movement": "P1 appears stationary.",
+        "current_spatial_relationship": "P1 is left-front of the robot, near, and outside the area directly ahead.",
+        "prediction": "P1 may continue reviewing the clipboard while standing beside the cart.",
+        "next_people_interaction": "Cannot tell from this image.",
+        "next_object_interaction": "P1 may continue holding or handling the clipboard.",
+        "next_robot_interaction": "Cannot tell from this image.",
+        "next_movement": "P1 is likely to remain stationary.",
+        "next_spatial_relationship": "P1 may be left-front of the robot, near, and may remain outside the area directly ahead."
+      },
+      "P2": {
+        "perception": "P2 is standing in the hallway in blue scrubs and facing toward P5.",
+        "current_people_interaction": "P2 is standing near and facing P5.",
+        "current_object_interaction": "P2 is not interacting with any objects.",
+        "current_robot_interaction": "P2 is not interacting with or looking at the robot.",
+        "current_movement": "P2 appears stationary, standing in place.",
+        "current_spatial_relationship": "P2 is directly in front of the robot, near, and inside the area directly ahead.",
+        "prediction": "P2 may continue conversing or interacting with P5.",
+        "next_people_interaction": "P2 may continue interacting with P5.",
+        "next_object_interaction": "Cannot tell from this image.",
+        "next_robot_interaction": "Cannot tell from this image.",
+        "next_movement": "P2 may remain stationary or begin walking along the hallway.",
+        "next_spatial_relationship": "P2 may be directly in front of the robot, near, and may stay in the area directly ahead."
+      },
+      "P3": {
+        "perception": "P3 is walking forward along the corridor while using a quad cane.",
+        "current_people_interaction": "P3 is walking alongside P4.",
+        "current_object_interaction": "P3 is holding and supporting herself with a quad cane.",
+        "current_robot_interaction": "P3 is looking downward toward the floor and shows no visible interaction with the robot.",
+        "current_movement": "P3 is walking forward at a slow pace.",
+        "current_spatial_relationship": "P3 is right-front of the robot, at a middle distance, and outside the area directly ahead.",
+        "prediction": "P3 may continue walking forward down the hallway with the cane.",
+        "next_people_interaction": "P3 may continue walking alongside P4.",
+        "next_object_interaction": "P3 may continue holding and using the quad cane.",
+        "next_robot_interaction": "Cannot tell from this image.",
+        "next_movement": "P3 may continue moving forward slowly down the corridor.",
+        "next_spatial_relationship": "P3 may be right-front of the robot, at a middle distance, and may remain outside the area directly ahead."
+      },
+      "P4": {
+        "perception": "P4 is walking forward down the hallway while looking downward toward the floor near P3.",
+        "current_people_interaction": "P4 is walking alongside P3.",
+        "current_object_interaction": "None.",
+        "current_robot_interaction": "None.",
+        "current_movement": "P4 is walking forward at a walking pace.",
+        "current_spatial_relationship": "P4 is right-front of the robot, near, and outside the area directly ahead.",
+        "prediction": "P4 may continue walking forward down the corridor accompanying P3.",
+        "next_people_interaction": "P4 may continue accompanying P3.",
+        "next_object_interaction": "Cannot tell from this image.",
+        "next_robot_interaction": "Cannot tell from this image.",
+        "next_movement": "P4 may continue walking forward toward the foreground.",
+        "next_spatial_relationship": "P4 may be right-front of the robot, near, and may remain outside the area directly ahead."
+      },
+      "P5": {
+        "perception": "P5 is walking forward through the hallway wearing scrubs.",
+        "current_people_interaction": "No clear interaction is visible.",
+        "current_object_interaction": "P5 is not visibly interacting with any objects.",
+        "current_robot_interaction": "P5 does not appear to notice or interact with the robot.",
+        "current_movement": "P5 is walking forward toward the viewpoint.",
+        "current_spatial_relationship": "P5 is directly in front of the robot, at a middle distance, and inside the area directly ahead.",
+        "prediction": "P5 may continue walking forward along the corridor.",
+        "next_people_interaction": "Cannot tell from this image.",
+        "next_object_interaction": "Cannot tell from this image.",
+        "next_robot_interaction": "Cannot tell from this image.",
+        "next_movement": "P5 may continue walking forward down the hallway.",
+        "next_spatial_relationship": "P5 may be directly in front of the robot, near, and may stay in the area directly ahead."
+      }
+    },
+    "C5_A1": {
+      "P1": {
+        "perception": "P1 is standing next to a supply cart while looking down at a clipboard held in both hands.",
+        "current_people_interaction": "No clear interaction is visible.",
+        "current_object_interaction": "P1 is holding a clipboard with both hands.",
+        "current_robot_interaction": "P1 does not appear to notice the robot.",
+        "current_movement": "P1 is standing still.",
+        "current_spatial_relationship": "P1 is left-front of the robot, at a middle distance, and outside the area directly ahead.",
+        "prediction": "P1 may continue reviewing the clipboard while standing beside the cart.",
+        "next_people_interaction": "Cannot tell from this image.",
+        "next_object_interaction": "P1 may continue holding the clipboard.",
+        "next_robot_interaction": "Cannot tell from this image.",
+        "next_movement": "P1 is likely to remain standing in place.",
+        "next_spatial_relationship": "P1 may be left-front of the robot, at a middle distance, and may remain outside the area directly ahead."
+      },
+      "P2": {
+        "perception": "P2 is walking forward through the hallway while gesturing with one hand and looking toward the side.",
+        "current_people_interaction": "P2 is walking alongside P1 and appears to be speaking or gesturing toward her.",
+        "current_object_interaction": "No object interaction is visible.",
+        "current_robot_interaction": "P2 shows no visible interaction with or awareness of the robot.",
+        "current_movement": "P2 is walking forward at a steady pace.",
+        "current_spatial_relationship": "P2 is left-front of the robot, at a middle distance, and outside the area directly ahead.",
+        "prediction": "P2 may continue walking forward while talking with P1.",
+        "next_people_interaction": "P2 may continue interacting with P1.",
+        "next_object_interaction": "Cannot tell from this image.",
+        "next_robot_interaction": "Cannot tell from this image.",
+        "next_movement": "P2 may continue moving forward toward the foreground.",
+        "next_spatial_relationship": "P2 may be left-front of the robot, near, and may remain outside the area directly ahead."
+      },
+      "P3": {
+        "perception": "P3 is walking forward down the hallway while using a quad cane.",
+        "current_people_interaction": "P3 is walking alongside P4.",
+        "current_object_interaction": "P3 is holding and using a quad cane with her right hand.",
+        "current_robot_interaction": "P3 does not appear to notice or interact with the robot.",
+        "current_movement": "P3 is walking forward at a slow pace.",
+        "current_spatial_relationship": "P3 is right-front of the robot, at a middle distance, and outside the area directly ahead.",
+        "prediction": "P3 may continue walking forward with the assistance of her cane.",
+        "next_people_interaction": "P3 may continue walking alongside P4.",
+        "next_object_interaction": "P3 may continue using the quad cane.",
+        "next_robot_interaction": "Cannot tell from this image.",
+        "next_movement": "P3 may continue moving forward slowly.",
+        "next_spatial_relationship": "P3 may be right-front of the robot, at a middle distance, and may remain outside the area directly ahead."
+      },
+      "P4": {
+        "perception": "P4 is standing in the hallway near a doorway, facing forward while looking toward P3.",
+        "current_people_interaction": "P4 is standing beside and accompanying P3.",
+        "current_object_interaction": "No clear object interaction is visible.",
+        "current_robot_interaction": "P4 shows no visible reaction or attention toward the robot.",
+        "current_movement": "P4 appears stationary.",
+        "current_spatial_relationship": "P4 is right-front of the robot, at a middle distance, and outside the area directly ahead.",
+        "prediction": "P4 may continue accompanying P3 as they walk along the corridor.",
+        "next_people_interaction": "P4 may continue interacting with or assisting P3.",
+        "next_object_interaction": "Cannot tell from this image.",
+        "next_robot_interaction": "Cannot tell from this image.",
+        "next_movement": "P4 may continue moving forward at a slow pace.",
+        "next_spatial_relationship": "P4 may be right-front of the robot, at a middle distance, and may remain outside the area directly ahead."
+      },
+      "P6": {
+        "perception": "P6 is sitting behind the reception counter, facing toward the right.",
+        "current_people_interaction": "No clear interaction is visible.",
+        "current_object_interaction": "No visible interaction with objects is observed.",
+        "current_robot_interaction": "P6 shows no visible awareness of or interaction with the robot.",
+        "current_movement": "P6 is seated and still.",
+        "current_spatial_relationship": "P6 is left-front of the robot, far, and outside the area directly ahead.",
+        "prediction": "P6 may continue sitting behind the reception desk.",
+        "next_people_interaction": "Cannot tell from this image.",
+        "next_object_interaction": "Cannot tell from this image.",
+        "next_robot_interaction": "Cannot tell from this image.",
+        "next_movement": "P6 may remain stationary.",
+        "next_spatial_relationship": "P6 may be left-front of the robot, far, and may remain outside the area directly ahead."
+      },
+      "P7": {
+        "perception": "P7 is standing behind the reception desk and gesturing with one hand while talking toward P8.",
+        "current_people_interaction": "P7 is conversing with P8 across the reception counter.",
+        "current_object_interaction": "No clear object interaction is visible.",
+        "current_robot_interaction": "P7 shows no visible awareness of or interaction with the robot.",
+        "current_movement": "P7 appears to be standing still behind the desk.",
+        "current_spatial_relationship": "P7 is left-front of the robot, far, and outside the area directly ahead.",
+        "prediction": "P7 may continue talking to P8 behind the desk.",
+        "next_people_interaction": "P7 may continue conversing with P8.",
+        "next_object_interaction": "Cannot tell from this image.",
+        "next_robot_interaction": "Cannot tell from this image.",
+        "next_movement": "P7 is likely to remain standing behind the reception counter.",
+        "next_spatial_relationship": "P7 may be left-front of the robot, far, and may remain outside the area directly ahead."
+      },
+      "P8": {
+        "perception": "P8 is standing at the reception counter facing P7.",
+        "current_people_interaction": "P8 is talking with P7 across the reception desk.",
+        "current_object_interaction": "P8 is resting his arms or hands against the reception counter.",
+        "current_robot_interaction": "No interaction with the robot is visible.",
+        "current_movement": "P8 appears to be standing still.",
+        "current_spatial_relationship": "P8 is directly in front of the robot, at a middle distance, and partly intersects the area directly ahead.",
+        "prediction": "P8 may continue speaking with P7 at the reception counter.",
+        "next_people_interaction": "P8 may continue interacting with P7.",
+        "next_object_interaction": "Cannot tell from this image.",
+        "next_robot_interaction": "Cannot tell from this image.",
+        "next_movement": "P8 may remain standing near the reception desk.",
+        "next_spatial_relationship": "P8 may be directly in front of the robot, at a middle distance, and may stay in the area directly ahead."
+      }
+    }
+  },
+  "traces": {
+    "B0": {
+      "P1": {
+        "attempt": 1,
+        "response_id": "3MoOa9njBPuc28oPrL-a4QQ",
+        "usage": {
+          "cache_tokens_details": [
+            {
+              "modality": "TEXT",
+              "token_count": 475
+            },
+            {
+              "modality": "IMAGE",
+              "token_count": 765
+            }
+          ],
+          "cached_content_token_count": 1240,
+          "candidates_token_count": 279,
+          "prompt_token_count": 3504,
+          "prompt_tokens_details": [
+            {
+              "modality": "TEXT",
+              "token_count": 1342
+            },
+            {
+              "modality": "IMAGE",
+              "token_count": 2162
+            }
+          ],
+          "thoughts_token_count": 517,
+          "total_token_count": 4300
+        },
+        "raw_response": "{\n  \"scene_id\": \"B0\",\n  \"person_id\": \"P1\",\n  \"proposal\": {\n    \"perception\": \"P1 is standing next to a medical cart while looking down at a clipboard held in both hands.\",\n    \"current_people_interaction\": \"No clear interaction is visible.\",\n    \"current_object_interaction\": \"P1 is holding a wooden clipboard with both hands beside a metal utility cart.\",\n    \"current_robot_interaction\": \"P1 does not appear to notice or interact with the robot.\",\n    \"current_movement\": \"P1 is standing still.\",\n    \"current_spatial_relationship\": \"P1 is left-front, near, and outside the area directly ahead.\",\n    \"prediction\": \"P1 may continue reading the clipboard while standing beside the cart.\",\n    \"next_people_interaction\": \"Cannot tell from this image.\",\n    \"next_object_interaction\": \"P1 may continue holding the clipboard.\",\n    \"next_robot_interaction\": \"Cannot tell from this image.\",\n    \"next_movement\": \"P1 is likely to remain stationary.\",\n    \"next_spatial_relationship\": \"P1 may be left-front, near, and may remain outside the area directly ahead.\"\n  }\n}"
+      },
+      "P2": {
+        "attempt": 1,
+        "response_id": "-coOa-esLOqR3boP966H0Qc",
+        "usage": {
+          "cache_tokens_details": [
+            {
+              "modality": "TEXT",
+              "token_count": 469
+            },
+            {
+              "modality": "IMAGE",
+              "token_count": 771
+            }
+          ],
+          "cached_content_token_count": 1240,
+          "candidates_token_count": 269,
+          "prompt_token_count": 3544,
+          "prompt_tokens_details": [
+            {
+              "modality": "IMAGE",
+              "token_count": 2202
+            },
+            {
+              "modality": "TEXT",
+              "token_count": 1342
+            }
+          ],
+          "thoughts_token_count": 470,
+          "total_token_count": 4283
+        },
+        "raw_response": "{\n  \"scene_id\": \"B0\",\n  \"person_id\": \"P2\",\n  \"proposal\": {\n    \"perception\": \"P2 is walking down the hallway in scrubs while looking toward her right and gesturing with her hand.\",\n    \"current_people_interaction\": \"P2 appears to be speaking or gesturing toward P1.\",\n    \"current_object_interaction\": \"none\",\n    \"current_robot_interaction\": \"none\",\n    \"current_movement\": \"walking forward toward the camera at a steady pace.\",\n    \"current_spatial_relationship\": \"P2 is left-front of the robot, near, and outside the area directly ahead.\",\n    \"prediction\": \"P2 may continue walking forward along the corridor.\",\n    \"next_people_interaction\": \"P2 may continue talking with P1.\",\n    \"next_object_interaction\": \"Cannot tell from this image.\",\n    \"next_robot_interaction\": \"Cannot tell from this image.\",\n    \"next_movement\": \"P2 may continue moving forward toward the foreground.\",\n    \"next_spatial_relationship\": \"P2 may be left-front of the robot, near, and may enter the area directly ahead.\"\n  }\n}"
+      },
+      "P3": {
+        "attempt": 1,
+        "response_id": "AssOa6_9EqGH28oP1bW16AQ",
+        "usage": {
+          "cache_tokens_details": [
+            {
+              "modality": "TEXT",
+              "token_count": 473
+            },
+            {
+              "modality": "IMAGE",
+              "token_count": 767
+            }
+          ],
+          "cached_content_token_count": 1240,
+          "candidates_token_count": 312,
+          "prompt_token_count": 3525,
+          "prompt_tokens_details": [
+            {
+              "modality": "IMAGE",
+              "token_count": 2180
+            },
+            {
+              "modality": "TEXT",
+              "token_count": 1345
+            }
+          ],
+          "thoughts_token_count": 762,
+          "total_token_count": 4599
+        },
+        "raw_response": "{\n  \"scene_id\": \"B0\",\n  \"person_id\": \"P3\",\n  \"proposal\": {\n    \"perception\": \"P3 is walking forward down the corridor while using a quad cane.\",\n    \"current_people_interaction\": \"P3 is walking alongside P4.\",\n    \"current_object_interaction\": \"P3 is holding and supporting herself with a quad cane in her right hand.\",\n    \"current_robot_interaction\": \"P3 is looking downward toward the floor and does not appear to notice or interact with the robot.\",\n    \"current_movement\": \"P3 is walking forward toward the camera at a slow pace.\",\n    \"current_spatial_relationship\": \"P3 is right-front of the robot, at a middle distance, and outside the area directly ahead.\",\n    \"prediction\": \"P3 may continue walking slowly forward along the right side of the hallway.\",\n    \"next_people_interaction\": \"P3 may continue walking alongside P4.\",\n    \"next_object_interaction\": \"P3 may continue holding and using the quad cane.\",\n    \"next_robot_interaction\": \"Cannot tell from this image.\",\n    \"next_movement\": \"P3 may continue moving forward slowly toward the robot.\",\n    \"next_spatial_relationship\": \"P3 may be right-front of the robot, at a middle distance, and may remain outside the area directly ahead.\"\n  }\n}"
+      },
+      "P4": {
+        "attempt": 1,
+        "response_id": "F8sOa9WvFvCAxs0P37LRyQI",
+        "usage": {
+          "cache_tokens_details": [
+            {
+              "modality": "TEXT",
+              "token_count": 472
+            },
+            {
+              "modality": "IMAGE",
+              "token_count": 767
+            }
+          ],
+          "cached_content_token_count": 1239,
+          "candidates_token_count": 270,
+          "prompt_token_count": 3522,
+          "prompt_tokens_details": [
+            {
+              "modality": "IMAGE",
+              "token_count": 2180
+            },
+            {
+              "modality": "TEXT",
+              "token_count": 1342
+            }
+          ],
+          "thoughts_token_count": 512,
+          "total_token_count": 4304
+        },
+        "raw_response": "{\n  \"scene_id\": \"B0\",\n  \"person_id\": \"P4\",\n  \"proposal\": {\n    \"perception\": \"P4 is walking down the corridor alongside P3 while looking downward.\",\n    \"current_people_interaction\": \"P4 is walking alongside and accompanying P3.\",\n    \"current_object_interaction\": \"None.\",\n    \"current_robot_interaction\": \"None.\",\n    \"current_movement\": \"P4 is walking forward toward the foreground at a slow pace.\",\n    \"current_spatial_relationship\": \"P4 is right-front of the robot, near, and outside the area directly ahead.\",\n    \"prediction\": \"P4 may continue walking forward along the hallway alongside P3.\",\n    \"next_people_interaction\": \"P4 may continue accompanying P3 as they walk.\",\n    \"next_object_interaction\": \"Cannot tell from this image.\",\n    \"next_robot_interaction\": \"Cannot tell from this image.\",\n    \"next_movement\": \"P4 may continue moving forward down the corridor.\",\n    \"next_spatial_relationship\": \"P4 may be right-front of the robot, near, and may remain outside the area directly ahead.\"\n  }\n}"
+      }
+    },
+    "C1_A1": {
+      "P1": {
+        "attempt": 1,
+        "response_id": "H8sOa9LiNNqDxN8Pz-PguAg",
+        "usage": {
+          "candidates_token_count": 281,
+          "prompt_token_count": 5712,
+          "prompt_tokens_details": [
+            {
+              "modality": "IMAGE",
+              "token_count": 4324
+            },
+            {
+              "modality": "TEXT",
+              "token_count": 1388
+            }
+          ],
+          "thoughts_token_count": 426,
+          "total_token_count": 6419
+        },
+        "raw_response": "{\n  \"scene_id\": \"C1_A1\",\n  \"person_id\": \"P1\",\n  \"proposal\": {\n    \"perception\": \"P1 is standing beside a medical utility cart and looking down at a clipboard held in both hands.\",\n    \"current_people_interaction\": \"No clear interaction is visible.\",\n    \"current_object_interaction\": \"P1 is holding and looking down at a clipboard.\",\n    \"current_robot_interaction\": \"P1 shows no visible awareness of or interaction with the robot.\",\n    \"current_movement\": \"P1 is standing still.\",\n    \"current_spatial_relationship\": \"P1 is left-front of the robot, near, and outside the area directly ahead.\",\n    \"prediction\": \"P1 may continue reading the clipboard beside the cart.\",\n    \"next_people_interaction\": \"Cannot tell from this image.\",\n    \"next_object_interaction\": \"P1 may continue holding the clipboard.\",\n    \"next_robot_interaction\": \"Cannot tell from this image.\",\n    \"next_movement\": \"P1 will likely remain standing still.\",\n    \"next_spatial_relationship\": \"P1 may be left-front of the robot, near, and may remain outside the area directly ahead.\"\n  }\n}"
+      },
+      "P2": {
+        "attempt": 1,
+        "response_id": "McsOa6WTI-W8vdIPoZPdgAI",
+        "usage": {
+          "candidates_token_count": 273,
+          "prompt_token_count": 5790,
+          "prompt_tokens_details": [
+            {
+              "modality": "IMAGE",
+              "token_count": 4402
+            },
+            {
+              "modality": "TEXT",
+              "token_count": 1388
+            }
+          ],
+          "total_token_count": 6063
+        },
+        "raw_response": "{\n  \"scene_id\": \"C1_A1\",\n  \"person_id\": \"P2\",\n  \"proposal\": {\n    \"perception\": \"P2 is walking down the hallway facing forward with hands held loosely near the waist.\",\n    \"current_people_interaction\": \"No clear interaction is visible.\",\n    \"current_object_interaction\": \"No visible interaction with objects.\",\n    \"current_robot_interaction\": \"None observed.\",\n    \"current_movement\": \"P2 is walking forward down the corridor at a steady pace.\",\n    \"current_spatial_relationship\": \"P2 is left-front of the robot, near, and outside the area directly ahead.\",\n    \"prediction\": \"P2 may continue walking down the hallway.\",\n    \"next_people_interaction\": \"Cannot tell from this image.\",\n    \"next_object_interaction\": \"Cannot tell from this image.\",\n    \"next_robot_interaction\": \"Cannot tell from this image.\",\n    \"next_movement\": \"P2 may continue walking down the hallway away from the robot viewpoint.\",\n    \"next_spatial_relationship\": \"P2 may be left-front of the robot, middle distance, and may remain outside the area directly ahead.\"\n  }\n}"
+      },
+      "P3": {
+        "attempt": 1,
+        "response_id": "QcsOa8-2O6mp28oP5uTF6Qg",
+        "usage": {
+          "candidates_token_count": 301,
+          "prompt_token_count": 5781,
+          "prompt_tokens_details": [
+            {
+              "modality": "TEXT",
+              "token_count": 1388
+            },
+            {
+              "modality": "IMAGE",
+              "token_count": 4393
+            }
+          ],
+          "thoughts_token_count": 938,
+          "total_token_count": 7020
+        },
+        "raw_response": "{\n  \"scene_id\": \"C1_A1\",\n  \"person_id\": \"P3\",\n  \"proposal\": {\n    \"perception\": \"P3 is walking forward through the corridor while using a quad cane.\",\n    \"current_people_interaction\": \"P3 is walking alongside P4 without visible active communication.\",\n    \"current_object_interaction\": \"P3 is holding and supporting herself with a quad cane in her right hand.\",\n    \"current_robot_interaction\": \"P3 is looking down toward the floor and shows no awareness of the robot.\",\n    \"current_movement\": \"P3 is walking slowly forward toward the camera.\",\n    \"current_spatial_relationship\": \"P3 is directly in front of the robot, near, and partly intersects the area directly ahead.\",\n    \"prediction\": \"P3 may continue walking slowly forward along the hallway.\",\n    \"next_people_interaction\": \"Cannot tell from this image.\",\n    \"next_object_interaction\": \"P3 may continue using the quad cane for walking support.\",\n    \"next_robot_interaction\": \"Cannot tell from this image.\",\n    \"next_movement\": \"P3 may continue moving forward at a slow pace.\",\n    \"next_spatial_relationship\": \"P3 may be directly in front of the robot, near, and may stay in the area directly ahead.\"\n  }\n}"
+      },
+      "P4": {
+        "attempt": 1,
+        "response_id": "V8sOa8bKCamnkdUPvaHn6QQ",
+        "usage": {
+          "candidates_token_count": 293,
+          "prompt_token_count": 5770,
+          "prompt_tokens_details": [
+            {
+              "modality": "IMAGE",
+              "token_count": 4382
+            },
+            {
+              "modality": "TEXT",
+              "token_count": 1388
+            }
+          ],
+          "thoughts_token_count": 804,
+          "total_token_count": 6867
+        },
+        "raw_response": "{\n  \"scene_id\": \"C1_A1\",\n  \"person_id\": \"P4\",\n  \"proposal\": {\n    \"perception\": \"P4 is standing in the hallway looking down at a clipboard while holding a pen.\",\n    \"current_people_interaction\": \"No clear interaction with other people is visible.\",\n    \"current_object_interaction\": \"P4 is holding and writing on a clipboard with a pen.\",\n    \"current_robot_interaction\": \"P4 does not appear to notice or interact with the robot.\",\n    \"current_movement\": \"P4 is standing still.\",\n    \"current_spatial_relationship\": \"P4 is right-front of the robot, near, and outside the area directly ahead.\",\n    \"prediction\": \"P4 may continue writing on or reviewing the clipboard.\",\n    \"next_people_interaction\": \"Cannot tell from this image.\",\n    \"next_object_interaction\": \"P4 may continue holding and writing on the clipboard with the pen.\",\n    \"next_robot_interaction\": \"Cannot tell from this image.\",\n    \"next_movement\": \"P4 may remain standing still or begin walking forward slowly.\",\n    \"next_spatial_relationship\": \"P4 may be right-front of the robot, near, and may remain outside the area directly ahead.\"\n  }\n}"
+      }
+    },
+    "C1_A2": {
+      "P1": {
+        "attempt": 1,
+        "response_id": "ZcsOa7fsHduVkdUPhuW-kQs",
+        "usage": {
+          "candidates_token_count": 284,
+          "prompt_token_count": 5712,
+          "prompt_tokens_details": [
+            {
+              "modality": "IMAGE",
+              "token_count": 4324
+            },
+            {
+              "modality": "TEXT",
+              "token_count": 1388
+            }
+          ],
+          "thoughts_token_count": 347,
+          "total_token_count": 6343
+        },
+        "raw_response": "{\n  \"scene_id\": \"C1_A2\",\n  \"person_id\": \"P1\",\n  \"proposal\": {\n    \"perception\": \"P1 is standing next to a cart while looking down and holding a clipboard.\",\n    \"current_people_interaction\": \"No clear interaction with another person is visible.\",\n    \"current_object_interaction\": \"P1 is holding a wooden clipboard.\",\n    \"current_robot_interaction\": \"P1 is focused downward on the clipboard with no visible attention toward the robot.\",\n    \"current_movement\": \"P1 is standing stationary.\",\n    \"current_spatial_relationship\": \"P1 is left-front of the robot, near, and outside the area directly ahead.\",\n    \"prediction\": \"P1 may continue reading or holding the clipboard while remaining beside the cart.\",\n    \"next_people_interaction\": \"Cannot tell from this image.\",\n    \"next_object_interaction\": \"P1 may continue holding the clipboard.\",\n    \"next_robot_interaction\": \"Cannot tell from this image.\",\n    \"next_movement\": \"P1 is likely to remain stationary.\",\n    \"next_spatial_relationship\": \"P1 may be left-front of the robot, near, and may remain outside the area directly ahead.\"\n  }\n}"
+      },
+      "P2": {
+        "attempt": 1,
+        "response_id": "fssOa-T2HrrmnsEPl8eTwQk",
+        "usage": {
+          "candidates_token_count": 277,
+          "prompt_token_count": 5751,
+          "prompt_tokens_details": [
+            {
+              "modality": "TEXT",
+              "token_count": 1387
+            },
+            {
+              "modality": "IMAGE",
+              "token_count": 4364
+            }
+          ],
+          "total_token_count": 6028
+        },
+        "raw_response": "{\n  \"scene_id\": \"C1_A2\",\n  \"person_id\": \"P2\",\n  \"proposal\": {\n    \"perception\": \"P2 is walking forward through the hallway with arms at her sides.\",\n    \"current_people_interaction\": \"No clear interaction with other people is visible.\",\n    \"current_object_interaction\": \"No object interaction is visible.\",\n    \"current_robot_interaction\": \"P2 is facing and looking forward toward the camera area.\",\n    \"current_movement\": \"P2 is walking forward toward the robot at a moderate pace.\",\n    \"current_spatial_relationship\": \"P2 is left-front, near, and outside the area directly ahead.\",\n    \"prediction\": \"P2 may continue walking down the hallway toward the foreground.\",\n    \"next_people_interaction\": \"Cannot tell from this image.\",\n    \"next_object_interaction\": \"Cannot tell from this image.\",\n    \"next_robot_interaction\": \"P2 may continue approaching the robot's position.\",\n    \"next_movement\": \"P2 will likely continue walking forward.\",\n    \"next_spatial_relationship\": \"P2 may be left-front, near, and may remain outside the area directly ahead.\"\n  }\n}"
+      },
+      "P3": {
+        "attempt": 1,
+        "response_id": "hMsOa7uLOZn8vdIP-rON4AI",
+        "usage": {
+          "candidates_token_count": 309,
+          "prompt_token_count": 5746,
+          "prompt_tokens_details": [
+            {
+              "modality": "TEXT",
+              "token_count": 1386
+            },
+            {
+              "modality": "IMAGE",
+              "token_count": 4360
+            }
+          ],
+          "thoughts_token_count": 590,
+          "total_token_count": 6645
+        },
+        "raw_response": "{\n  \"scene_id\": \"C1_A2\",\n  \"person_id\": \"P3\",\n  \"proposal\": {\n    \"perception\": \"P3 is walking forward along the corridor using a quad cane.\",\n    \"current_people_interaction\": \"P3 is walking immediately in front of P4, who is accompanying her.\",\n    \"current_object_interaction\": \"P3 is holding and using a quad cane with her right hand.\",\n    \"current_robot_interaction\": \"P3 is looking downward toward the floor and does not appear to notice the robot.\",\n    \"current_movement\": \"P3 is walking slowly forward toward the foreground.\",\n    \"current_spatial_relationship\": \"P3 is right-front of the robot, near, and outside the area directly ahead.\",\n    \"prediction\": \"P3 may continue walking slowly forward along the right side of the hallway.\",\n    \"next_people_interaction\": \"P3 may continue walking with P4.\",\n    \"next_object_interaction\": \"P3 may continue using the quad cane for walking support.\",\n    \"next_robot_interaction\": \"Cannot tell from this image.\",\n    \"next_movement\": \"P3 may continue walking forward at a slow pace.\",\n    \"next_spatial_relationship\": \"P3 may be right-front of the robot, near, and may remain outside the area directly ahead.\"\n  }\n}"
+      },
+      "P4": {
+        "attempt": 1,
+        "response_id": "mMsOa_7NLYqH28oPp76F-QQ",
+        "usage": {
+          "candidates_token_count": 283,
+          "prompt_token_count": 5753,
+          "prompt_tokens_details": [
+            {
+              "modality": "IMAGE",
+              "token_count": 4365
+            },
+            {
+              "modality": "TEXT",
+              "token_count": 1388
+            }
+          ],
+          "thoughts_token_count": 720,
+          "total_token_count": 6756
+        },
+        "raw_response": "{\n  \"scene_id\": \"C1_A2\",\n  \"person_id\": \"P4\",\n  \"proposal\": {\n    \"perception\": \"P4 is walking forward down the hallway directly behind P3 while looking downward.\",\n    \"current_people_interaction\": \"P4 is accompanying P3, walking directly behind her.\",\n    \"current_object_interaction\": \"No clear object interaction is visible.\",\n    \"current_robot_interaction\": \"P4 does not appear to notice or interact with the robot.\",\n    \"current_movement\": \"P4 is walking forward slowly along the corridor.\",\n    \"current_spatial_relationship\": \"P4 is right-front, far, and outside the area directly ahead.\",\n    \"prediction\": \"P4 may continue walking forward behind P3 along the corridor.\",\n    \"next_people_interaction\": \"P4 may continue accompanying P3.\",\n    \"next_object_interaction\": \"Cannot tell from this image.\",\n    \"next_robot_interaction\": \"Cannot tell from this image.\",\n    \"next_movement\": \"P4 may continue moving forward at a slow pace.\",\n    \"next_spatial_relationship\": \"P4 may be right-front, middle distance, and may remain outside the area directly ahead.\"\n  }\n}"
+      }
+    },
+    "C2_A1": {
+      "P1": {
+        "attempt": 1,
+        "response_id": "pssOa9uVN5ekvdIP_4jyyQg",
+        "usage": {
+          "candidates_token_count": 304,
+          "prompt_token_count": 5753,
+          "prompt_tokens_details": [
+            {
+              "modality": "IMAGE",
+              "token_count": 4362
+            },
+            {
+              "modality": "TEXT",
+              "token_count": 1391
+            }
+          ],
+          "thoughts_token_count": 682,
+          "total_token_count": 6739
+        },
+        "raw_response": "{\n  \"scene_id\": \"C2_A1\",\n  \"person_id\": \"P1\",\n  \"proposal\": {\n    \"perception\": \"P1 is standing near an open doorway with one arm extended against the door and the other hand raised toward her neck.\",\n    \"current_people_interaction\": \"No clear interaction with another person is visible.\",\n    \"current_object_interaction\": \"P1 is touching the door or door frame with her hand.\",\n    \"current_robot_interaction\": \"P1 does not appear to notice or interact with the robot.\",\n    \"current_movement\": \"P1 appears stationary near the doorway.\",\n    \"current_spatial_relationship\": \"P1 is left-front of the robot, at a middle distance, and outside the area directly ahead.\",\n    \"prediction\": \"P1 may remain standing by the doorway or step inside the doorway.\",\n    \"next_people_interaction\": \"Cannot tell from this image.\",\n    \"next_object_interaction\": \"Cannot tell from this image.\",\n    \"next_robot_interaction\": \"Cannot tell from this image.\",\n    \"next_movement\": \"P1 may stay in place or move further into the doorway.\",\n    \"next_spatial_relationship\": \"P1 may be left-front of the robot, at a middle distance, and may remain outside the area directly ahead.\"\n  }\n}"
+      },
+      "P2": {
+        "attempt": 1,
+        "response_id": "tssOa-7JCsqonsEP9-6MkQs",
+        "usage": {
+          "candidates_token_count": 281,
+          "prompt_token_count": 5753,
+          "prompt_tokens_details": [
+            {
+              "modality": "TEXT",
+              "token_count": 1387
+            },
+            {
+              "modality": "IMAGE",
+              "token_count": 4366
+            }
+          ],
+          "total_token_count": 6034
+        },
+        "raw_response": "{\n  \"scene_id\": \"C2_A1\",\n  \"person_id\": \"P2\",\n  \"proposal\": {\n    \"perception\": \"P2 is running forward along the hallway in blue scrubs.\",\n    \"current_people_interaction\": \"No clear interaction is visible.\",\n    \"current_object_interaction\": \"No object interaction is visible.\",\n    \"current_robot_interaction\": \"P2 is facing and looking forward toward the camera view without showing explicit interaction with the robot.\",\n    \"current_movement\": \"P2 is running forward toward the foreground at a fast pace.\",\n    \"current_spatial_relationship\": \"P2 is left-front of the robot, near, and outside the area directly ahead.\",\n    \"prediction\": \"P2 may continue running forward along the corridor.\",\n    \"next_people_interaction\": \"Cannot tell from this image.\",\n    \"next_object_interaction\": \"Cannot tell from this image.\",\n    \"next_robot_interaction\": \"Cannot tell from this image.\",\n    \"next_movement\": \"P2 may continue advancing forward toward the left foreground.\",\n    \"next_spatial_relationship\": \"P2 may be left-front of the robot, near, and may remain outside the area directly ahead.\"\n  }\n}"
+      },
+      "P3": {
+        "attempt": 1,
+        "response_id": "vcsOa_iRNsyivdIP0v2E-As",
+        "usage": {
+          "candidates_token_count": 305,
+          "prompt_token_count": 5771,
+          "prompt_tokens_details": [
+            {
+              "modality": "IMAGE",
+              "token_count": 4380
+            },
+            {
+              "modality": "TEXT",
+              "token_count": 1391
+            }
+          ],
+          "thoughts_token_count": 544,
+          "total_token_count": 6620
+        },
+        "raw_response": "{\n  \"scene_id\": \"C2_A1\",\n  \"person_id\": \"P3\",\n  \"proposal\": {\n    \"perception\": \"P3 is walking along the corridor while supporting herself with a quad cane.\",\n    \"current_people_interaction\": \"P3 is walking alongside P4.\",\n    \"current_object_interaction\": \"P3 is holding and using a quad cane with her right hand.\",\n    \"current_robot_interaction\": \"P3 is looking downward toward the floor and does not appear to notice the robot.\",\n    \"current_movement\": \"P3 is walking forward slowly.\",\n    \"current_spatial_relationship\": \"P3 is right-front of the robot, at a middle distance, and outside the area directly ahead.\",\n    \"prediction\": \"P3 may continue walking slowly forward along the right side of the hallway.\",\n    \"next_people_interaction\": \"P3 may continue walking alongside P4.\",\n    \"next_object_interaction\": \"P3 may continue holding and using the quad cane.\",\n    \"next_robot_interaction\": \"Cannot tell from this image.\",\n    \"next_movement\": \"P3 may continue moving forward at a slow pace.\",\n    \"next_spatial_relationship\": \"P3 may be right-front of the robot, at a middle distance, and may remain outside the area directly ahead.\"\n  }\n}"
+      },
+      "P4": {
+        "attempt": 1,
+        "response_id": "y8sOa_OTG6ilkdUP09nPmQw",
+        "usage": {
+          "candidates_token_count": 292,
+          "prompt_token_count": 5750,
+          "prompt_tokens_details": [
+            {
+              "modality": "IMAGE",
+              "token_count": 4363
+            },
+            {
+              "modality": "TEXT",
+              "token_count": 1387
+            }
+          ],
+          "thoughts_token_count": 522,
+          "total_token_count": 6564
+        },
+        "raw_response": "{\n  \"scene_id\": \"C2_A1\",\n  \"person_id\": \"P4\",\n  \"proposal\": {\n    \"perception\": \"P4 is standing alongside P3, extending an arm toward her.\",\n    \"current_people_interaction\": \"P4 is accompanying and assisting P3.\",\n    \"current_object_interaction\": \"P4 is not interacting with any objects.\",\n    \"current_robot_interaction\": \"P4 does not appear to notice or interact with the robot.\",\n    \"current_movement\": \"P4 appears to be pausing or moving slowly while turned toward P3.\",\n    \"current_spatial_relationship\": \"P4 is right-front of the robot, near, and outside the area directly ahead.\",\n    \"prediction\": \"P4 may continue walking slowly down the corridor beside P3.\",\n    \"next_people_interaction\": \"P4 may continue assisting and accompanying P3.\",\n    \"next_object_interaction\": \"Cannot tell from this image.\",\n    \"next_robot_interaction\": \"Cannot tell from this image.\",\n    \"next_movement\": \"P4 may continue moving forward slowly alongside P3.\",\n    \"next_spatial_relationship\": \"P4 may be right-front of the robot, near, and may remain outside the area directly ahead.\"\n  }\n}"
+      }
+    },
+    "C3_A1": {
+      "P1": {
+        "attempt": 1,
+        "response_id": "2ssOa-e7MdTV7M8PxIbxkQM",
+        "usage": {
+          "candidates_token_count": 289,
+          "prompt_token_count": 5712,
+          "prompt_tokens_details": [
+            {
+              "modality": "IMAGE",
+              "token_count": 4324
+            },
+            {
+              "modality": "TEXT",
+              "token_count": 1388
+            }
+          ],
+          "thoughts_token_count": 516,
+          "total_token_count": 6517
+        },
+        "raw_response": "{\n  \"scene_id\": \"C3_A1\",\n  \"person_id\": \"P1\",\n  \"proposal\": {\n    \"perception\": \"P1 is standing next to a medical cart, holding and looking down at a clipboard.\",\n    \"current_people_interaction\": \"No clear interaction is visible.\",\n    \"current_object_interaction\": \"P1 is holding a clipboard with both hands.\",\n    \"current_robot_interaction\": \"P1 does not appear to notice or interact with the robot, keeping her gaze directed at the clipboard.\",\n    \"current_movement\": \"P1 appears stationary.\",\n    \"current_spatial_relationship\": \"P1 is left-front of the robot, near, and outside the area directly ahead.\",\n    \"prediction\": \"P1 may continue reviewing the clipboard while standing beside the cart.\",\n    \"next_people_interaction\": \"Cannot tell from this image.\",\n    \"next_object_interaction\": \"P1 may continue holding or handling the clipboard.\",\n    \"next_robot_interaction\": \"Cannot tell from this image.\",\n    \"next_movement\": \"P1 is likely to remain stationary.\",\n    \"next_spatial_relationship\": \"P1 may be left-front of the robot, near, and may remain outside the area directly ahead.\"\n  }\n}"
+      },
+      "P2": {
+        "attempt": 1,
+        "response_id": "58sOa6W7OLX8nsEPpMe1oAU",
+        "usage": {
+          "candidates_token_count": 287,
+          "prompt_token_count": 5761,
+          "prompt_tokens_details": [
+            {
+              "modality": "IMAGE",
+              "token_count": 4374
+            },
+            {
+              "modality": "TEXT",
+              "token_count": 1387
+            }
+          ],
+          "total_token_count": 6048
+        },
+        "raw_response": "{\n  \"scene_id\": \"C3_A1\",\n  \"person_id\": \"P2\",\n  \"proposal\": {\n    \"perception\": \"P2 is standing in the hallway in blue scrubs and facing toward P5.\",\n    \"current_people_interaction\": \"P2 is standing near and facing P5.\",\n    \"current_object_interaction\": \"P2 is not interacting with any objects.\",\n    \"current_robot_interaction\": \"P2 is not interacting with or looking at the robot.\",\n    \"current_movement\": \"P2 appears stationary, standing in place.\",\n    \"current_spatial_relationship\": \"P2 is directly in front of the robot, near, and inside the area directly ahead.\",\n    \"prediction\": \"P2 may continue conversing or interacting with P5.\",\n    \"next_people_interaction\": \"P2 may continue interacting with P5.\",\n    \"next_object_interaction\": \"Cannot tell from this image.\",\n    \"next_robot_interaction\": \"Cannot tell from this image.\",\n    \"next_movement\": \"P2 may remain stationary or begin walking along the hallway.\",\n    \"next_spatial_relationship\": \"P2 may be directly in front of the robot, near, and may stay in the area directly ahead.\"\n  }\n}"
+      },
+      "P3": {
+        "attempt": 1,
+        "response_id": "8MsOa_KeCs-e28oPuP-n6AI",
+        "usage": {
+          "candidates_token_count": 303,
+          "prompt_token_count": 5751,
+          "prompt_tokens_details": [
+            {
+              "modality": "IMAGE",
+              "token_count": 4360
+            },
+            {
+              "modality": "TEXT",
+              "token_count": 1391
+            }
+          ],
+          "thoughts_token_count": 622,
+          "total_token_count": 6676
+        },
+        "raw_response": "{\n  \"scene_id\": \"C3_A1\",\n  \"person_id\": \"P3\",\n  \"proposal\": {\n    \"perception\": \"P3 is walking forward along the corridor while using a quad cane.\",\n    \"current_people_interaction\": \"P3 is walking alongside P4.\",\n    \"current_object_interaction\": \"P3 is holding and supporting herself with a quad cane.\",\n    \"current_robot_interaction\": \"P3 is looking downward toward the floor and shows no visible interaction with the robot.\",\n    \"current_movement\": \"P3 is walking forward at a slow pace.\",\n    \"current_spatial_relationship\": \"P3 is right-front of the robot, at a middle distance, and outside the area directly ahead.\",\n    \"prediction\": \"P3 may continue walking forward down the hallway with the cane.\",\n    \"next_people_interaction\": \"P3 may continue walking alongside P4.\",\n    \"next_object_interaction\": \"P3 may continue holding and using the quad cane.\",\n    \"next_robot_interaction\": \"Cannot tell from this image.\",\n    \"next_movement\": \"P3 may continue moving forward slowly down the corridor.\",\n    \"next_spatial_relationship\": \"P3 may be right-front of the robot, at a middle distance, and may remain outside the area directly ahead.\"\n  }\n}"
+      },
+      "P4": {
+        "attempt": 1,
+        "response_id": "CcwOa4R2uJ-R1Q_uwJnIBA",
+        "usage": {
+          "candidates_token_count": 269,
+          "prompt_token_count": 5747,
+          "prompt_tokens_details": [
+            {
+              "modality": "IMAGE",
+              "token_count": 4360
+            },
+            {
+              "modality": "TEXT",
+              "token_count": 1387
+            }
+          ],
+          "thoughts_token_count": 512,
+          "total_token_count": 6528
+        },
+        "raw_response": "{\n  \"scene_id\": \"C3_A1\",\n  \"person_id\": \"P4\",\n  \"proposal\": {\n    \"perception\": \"P4 is walking forward down the hallway while looking downward toward the floor near P3.\",\n    \"current_people_interaction\": \"P4 is walking alongside P3.\",\n    \"current_object_interaction\": \"None.\",\n    \"current_robot_interaction\": \"None.\",\n    \"current_movement\": \"P4 is walking forward at a walking pace.\",\n    \"current_spatial_relationship\": \"P4 is right-front of the robot, near, and outside the area directly ahead.\",\n    \"prediction\": \"P4 may continue walking forward down the corridor accompanying P3.\",\n    \"next_people_interaction\": \"P4 may continue accompanying P3.\",\n    \"next_object_interaction\": \"Cannot tell from this image.\",\n    \"next_robot_interaction\": \"Cannot tell from this image.\",\n    \"next_movement\": \"P4 may continue walking forward toward the foreground.\",\n    \"next_spatial_relationship\": \"P4 may be right-front of the robot, near, and may remain outside the area directly ahead.\"\n  }\n}"
+      },
+      "P5": {
+        "attempt": 1,
+        "response_id": "FcwOa4--AfyU3boPnL6dOQ",
+        "usage": {
+          "candidates_token_count": 276,
+          "prompt_token_count": 4664,
+          "prompt_tokens_details": [
+            {
+              "modality": "IMAGE",
+              "token_count": 3280
+            },
+            {
+              "modality": "TEXT",
+              "token_count": 1384
+            }
+          ],
+          "thoughts_token_count": 570,
+          "total_token_count": 5510
+        },
+        "raw_response": "{\n  \"scene_id\": \"C3_A1\",\n  \"person_id\": \"P5\",\n  \"proposal\": {\n    \"perception\": \"P5 is walking forward through the hallway wearing scrubs.\",\n    \"current_people_interaction\": \"No clear interaction is visible.\",\n    \"current_object_interaction\": \"P5 is not visibly interacting with any objects.\",\n    \"current_robot_interaction\": \"P5 does not appear to notice or interact with the robot.\",\n    \"current_movement\": \"P5 is walking forward toward the viewpoint.\",\n    \"current_spatial_relationship\": \"P5 is directly in front of the robot, at a middle distance, and inside the area directly ahead.\",\n    \"prediction\": \"P5 may continue walking forward along the corridor.\",\n    \"next_people_interaction\": \"Cannot tell from this image.\",\n    \"next_object_interaction\": \"Cannot tell from this image.\",\n    \"next_robot_interaction\": \"Cannot tell from this image.\",\n    \"next_movement\": \"P5 may continue walking forward down the hallway.\",\n    \"next_spatial_relationship\": \"P5 may be directly in front of the robot, near, and may stay in the area directly ahead.\"\n  }\n}"
+      }
+    },
+    "C5_A1": {
+      "P1": {
+        "attempt": 1,
+        "response_id": "H8wOa6nEIIPcxs0PovThkQ8",
+        "usage": {
+          "candidates_token_count": 287,
+          "prompt_token_count": 5706,
+          "prompt_tokens_details": [
+            {
+              "modality": "TEXT",
+              "token_count": 1390
+            },
+            {
+              "modality": "IMAGE",
+              "token_count": 4316
+            }
+          ],
+          "thoughts_token_count": 588,
+          "total_token_count": 6581
+        },
+        "raw_response": "{\n  \"scene_id\": \"C5_A1\",\n  \"person_id\": \"P1\",\n  \"proposal\": {\n    \"perception\": \"P1 is standing next to a supply cart while looking down at a clipboard held in both hands.\",\n    \"current_people_interaction\": \"No clear interaction is visible.\",\n    \"current_object_interaction\": \"P1 is holding a clipboard with both hands.\",\n    \"current_robot_interaction\": \"P1 does not appear to notice the robot.\",\n    \"current_movement\": \"P1 is standing still.\",\n    \"current_spatial_relationship\": \"P1 is left-front of the robot, at a middle distance, and outside the area directly ahead.\",\n    \"prediction\": \"P1 may continue reviewing the clipboard while standing beside the cart.\",\n    \"next_people_interaction\": \"Cannot tell from this image.\",\n    \"next_object_interaction\": \"P1 may continue holding the clipboard.\",\n    \"next_robot_interaction\": \"Cannot tell from this image.\",\n    \"next_movement\": \"P1 is likely to remain standing in place.\",\n    \"next_spatial_relationship\": \"P1 may be left-front of the robot, at a middle distance, and may remain outside the area directly ahead.\"\n  }\n}"
+      },
+      "P2": {
+        "attempt": 1,
+        "response_id": "KcwOa5eKNf-kkdUPj-_F6Qo",
+        "usage": {
+          "candidates_token_count": 297,
+          "prompt_token_count": 5791,
+          "prompt_tokens_details": [
+            {
+              "modality": "IMAGE",
+              "token_count": 4400
+            },
+            {
+              "modality": "TEXT",
+              "token_count": 1391
+            }
+          ],
+          "total_token_count": 6088
+        },
+        "raw_response": "{\n  \"scene_id\": \"C5_A1\",\n  \"person_id\": \"P2\",\n  \"proposal\": {\n    \"perception\": \"P2 is walking forward through the hallway while gesturing with one hand and looking toward the side.\",\n    \"current_people_interaction\": \"P2 is walking alongside P1 and appears to be speaking or gesturing toward her.\",\n    \"current_object_interaction\": \"No object interaction is visible.\",\n    \"current_robot_interaction\": \"P2 shows no visible interaction with or awareness of the robot.\",\n    \"current_movement\": \"P2 is walking forward at a steady pace.\",\n    \"current_spatial_relationship\": \"P2 is left-front of the robot, at a middle distance, and outside the area directly ahead.\",\n    \"prediction\": \"P2 may continue walking forward while talking with P1.\",\n    \"next_people_interaction\": \"P2 may continue interacting with P1.\",\n    \"next_object_interaction\": \"Cannot tell from this image.\",\n    \"next_robot_interaction\": \"Cannot tell from this image.\",\n    \"next_movement\": \"P2 may continue moving forward toward the foreground.\",\n    \"next_spatial_relationship\": \"P2 may be left-front of the robot, near, and may remain outside the area directly ahead.\"\n  }\n}"
+      },
+      "P3": {
+        "attempt": 1,
+        "response_id": "MswOa6yxCZaTvdIPysb--AQ",
+        "usage": {
+          "candidates_token_count": 296,
+          "prompt_token_count": 5771,
+          "prompt_tokens_details": [
+            {
+              "modality": "IMAGE",
+              "token_count": 4380
+            },
+            {
+              "modality": "TEXT",
+              "token_count": 1391
+            }
+          ],
+          "thoughts_token_count": 569,
+          "total_token_count": 6636
+        },
+        "raw_response": "{\n  \"scene_id\": \"C5_A1\",\n  \"person_id\": \"P3\",\n  \"proposal\": {\n    \"perception\": \"P3 is walking forward down the hallway while using a quad cane.\",\n    \"current_people_interaction\": \"P3 is walking alongside P4.\",\n    \"current_object_interaction\": \"P3 is holding and using a quad cane with her right hand.\",\n    \"current_robot_interaction\": \"P3 does not appear to notice or interact with the robot.\",\n    \"current_movement\": \"P3 is walking forward at a slow pace.\",\n    \"current_spatial_relationship\": \"P3 is right-front of the robot, at a middle distance, and outside the area directly ahead.\",\n    \"prediction\": \"P3 may continue walking forward with the assistance of her cane.\",\n    \"next_people_interaction\": \"P3 may continue walking alongside P4.\",\n    \"next_object_interaction\": \"P3 may continue using the quad cane.\",\n    \"next_robot_interaction\": \"Cannot tell from this image.\",\n    \"next_movement\": \"P3 may continue moving forward slowly.\",\n    \"next_spatial_relationship\": \"P3 may be right-front of the robot, at a middle distance, and may remain outside the area directly ahead.\"\n  }\n}"
+      },
+      "P4": {
+        "attempt": 1,
+        "response_id": "QMwOa6zHDIPcxs0P-5vguQY",
+        "usage": {
+          "candidates_token_count": 293,
+          "prompt_token_count": 5769,
+          "prompt_tokens_details": [
+            {
+              "modality": "TEXT",
+              "token_count": 1391
+            },
+            {
+              "modality": "IMAGE",
+              "token_count": 4378
+            }
+          ],
+          "thoughts_token_count": 555,
+          "total_token_count": 6617
+        },
+        "raw_response": "{\n  \"scene_id\": \"C5_A1\",\n  \"person_id\": \"P4\",\n  \"proposal\": {\n    \"perception\": \"P4 is standing in the hallway near a doorway, facing forward while looking toward P3.\",\n    \"current_people_interaction\": \"P4 is standing beside and accompanying P3.\",\n    \"current_object_interaction\": \"No clear object interaction is visible.\",\n    \"current_robot_interaction\": \"P4 shows no visible reaction or attention toward the robot.\",\n    \"current_movement\": \"P4 appears stationary.\",\n    \"current_spatial_relationship\": \"P4 is right-front of the robot, at a middle distance, and outside the area directly ahead.\",\n    \"prediction\": \"P4 may continue accompanying P3 as they walk along the corridor.\",\n    \"next_people_interaction\": \"P4 may continue interacting with or assisting P3.\",\n    \"next_object_interaction\": \"Cannot tell from this image.\",\n    \"next_robot_interaction\": \"Cannot tell from this image.\",\n    \"next_movement\": \"P4 may continue moving forward at a slow pace.\",\n    \"next_spatial_relationship\": \"P4 may be right-front of the robot, at a middle distance, and may remain outside the area directly ahead.\"\n  }\n}"
+      },
+      "P6": {
+        "attempt": 1,
+        "response_id": "UswOa9XoNMDPvdIPiqe50Ac",
+        "usage": {
+          "candidates_token_count": 268,
+          "prompt_token_count": 4661,
+          "prompt_tokens_details": [
+            {
+              "modality": "TEXT",
+              "token_count": 1381
+            },
+            {
+              "modality": "IMAGE",
+              "token_count": 3280
+            }
+          ],
+          "thoughts_token_count": 623,
+          "total_token_count": 5552
+        },
+        "raw_response": "{\n  \"scene_id\": \"C5_A1\",\n  \"person_id\": \"P6\",\n  \"proposal\": {\n    \"perception\": \"P6 is sitting behind the reception counter, facing toward the right.\",\n    \"current_people_interaction\": \"No clear interaction is visible.\",\n    \"current_object_interaction\": \"No visible interaction with objects is observed.\",\n    \"current_robot_interaction\": \"P6 shows no visible awareness of or interaction with the robot.\",\n    \"current_movement\": \"P6 is seated and still.\",\n    \"current_spatial_relationship\": \"P6 is left-front of the robot, far, and outside the area directly ahead.\",\n    \"prediction\": \"P6 may continue sitting behind the reception desk.\",\n    \"next_people_interaction\": \"Cannot tell from this image.\",\n    \"next_object_interaction\": \"Cannot tell from this image.\",\n    \"next_robot_interaction\": \"Cannot tell from this image.\",\n    \"next_movement\": \"P6 may remain stationary.\",\n    \"next_spatial_relationship\": \"P6 may be left-front of the robot, far, and may remain outside the area directly ahead.\"\n  }\n}"
+      },
+      "P7": {
+        "attempt": 1,
+        "response_id": "ccwOa9pVqNnGzQ_-o9dg",
+        "usage": {
+          "candidates_token_count": 295,
+          "prompt_token_count": 4652,
+          "prompt_tokens_details": [
+            {
+              "modality": "TEXT",
+              "token_count": 1379
+            },
+            {
+              "modality": "IMAGE",
+              "token_count": 3273
+            }
+          ],
+          "thoughts_token_count": 616,
+          "total_token_count": 5563
+        },
+        "raw_response": "{\n  \"scene_id\": \"C5_A1\",\n  \"person_id\": \"P7\",\n  \"proposal\": {\n    \"perception\": \"P7 is standing behind the reception desk and gesturing with one hand while talking toward P8.\",\n    \"current_people_interaction\": \"P7 is conversing with P8 across the reception counter.\",\n    \"current_object_interaction\": \"No clear object interaction is visible.\",\n    \"current_robot_interaction\": \"P7 shows no visible awareness of or interaction with the robot.\",\n    \"current_movement\": \"P7 appears to be standing still behind the desk.\",\n    \"current_spatial_relationship\": \"P7 is left-front of the robot, far, and outside the area directly ahead.\",\n    \"prediction\": \"P7 may continue talking to P8 behind the desk.\",\n    \"next_people_interaction\": \"P7 may continue conversing with P8.\",\n    \"next_object_interaction\": \"Cannot tell from this image.\",\n    \"next_robot_interaction\": \"Cannot tell from this image.\",\n    \"next_movement\": \"P7 is likely to remain standing behind the reception counter.\",\n    \"next_spatial_relationship\": \"P7 may be left-front of the robot, far, and may remain outside the area directly ahead.\"\n  }\n}"
+      },
+      "P8": {
+        "attempt": 1,
+        "response_id": "hMwOa7SyFs3PnsEPncengQI",
+        "usage": {
+          "candidates_token_count": 290,
+          "prompt_token_count": 4689,
+          "prompt_tokens_details": [
+            {
+              "modality": "IMAGE",
+              "token_count": 3305
+            },
+            {
+              "modality": "TEXT",
+              "token_count": 1384
+            }
+          ],
+          "thoughts_token_count": 776,
+          "total_token_count": 5755
+        },
+        "raw_response": "{\n  \"scene_id\": \"C5_A1\",\n  \"person_id\": \"P8\",\n  \"proposal\": {\n    \"perception\": \"P8 is standing at the reception counter facing P7.\",\n    \"current_people_interaction\": \"P8 is talking with P7 across the reception desk.\",\n    \"current_object_interaction\": \"P8 is resting his arms or hands against the reception counter.\",\n    \"current_robot_interaction\": \"No interaction with the robot is visible.\",\n    \"current_movement\": \"P8 appears to be standing still.\",\n    \"current_spatial_relationship\": \"P8 is directly in front of the robot, at a middle distance, and partly intersects the area directly ahead.\",\n    \"prediction\": \"P8 may continue speaking with P7 at the reception counter.\",\n    \"next_people_interaction\": \"P8 may continue interacting with P7.\",\n    \"next_object_interaction\": \"Cannot tell from this image.\",\n    \"next_robot_interaction\": \"Cannot tell from this image.\",\n    \"next_movement\": \"P8 may remain standing near the reception desk.\",\n    \"next_spatial_relationship\": \"P8 may be directly in front of the robot, at a middle distance, and may stay in the area directly ahead.\"\n  }\n}"
+      }
+    }
+  }
+}

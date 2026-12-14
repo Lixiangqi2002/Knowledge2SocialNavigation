@@ -1,0 +1,1114 @@
+{
+  "generator": "vision-language model",
+  "provider": "luna",
+  "model": "gpt-6-luna",
+  "api_base": null,
+  "prompt_version": "person-state-v6-salient-objects",
+  "generated_at": "2026-12-10T13:10:02.600414+00:00",
+  "baseline_scene_id": "B0",
+  "requested_scenes": [
+    "B0",
+    "C1_A1",
+    "C1_A2",
+    "C2_A1",
+    "C3_A1",
+    "C5_A1"
+  ],
+  "proposals": {
+    "B0": {
+      "P1": {
+        "contextual_role": "A healthcare worker wearing scrubs who appears to be checking a clipboard.",
+        "current_social_cues": "P1 looks down at the clipboard and faces generally toward the camera.",
+        "perception": "P1 stands beside a wheeled supply cart and reads or writes on a clipboard.",
+        "current_people_interaction": "No clear interaction with another person is visible.",
+        "current_object_interaction": "P1 holds a clipboard with both hands and appears to write on it.",
+        "current_salient_objects": "clipboard, wheeled supply cart, papers, folded towels",
+        "current_robot_interaction": "P1 does not appear to look toward or interact with the robot.",
+        "current_movement": "P1 appears to be standing still.",
+        "current_spatial_relationship": "P1 is left-front, near, and outside the area directly ahead.",
+        "prediction": "P1 may continue reading or writing on the clipboard.",
+        "next_people_interaction": "Cannot tell from this image.",
+        "next_object_interaction": "P1 may continue using the clipboard.",
+        "next_robot_interaction": "Cannot tell from this image.",
+        "next_movement": "P1 may remain standing beside the cart.",
+        "next_spatial_relationship": "P1 may be left-front, near, and may remain outside the area directly ahead."
+      },
+      "P2": {
+        "contextual_role": "A healthcare worker wearing blue scrubs.",
+        "current_social_cues": "She looks to her left and gestures with one hand while walking.",
+        "perception": "She is walking along the hallway.",
+        "current_people_interaction": "No clear interaction with another person is visible.",
+        "current_object_interaction": "She is not visibly holding or using an object.",
+        "current_salient_objects": "None visible.",
+        "current_robot_interaction": "She is looking to her left, not toward the robot.",
+        "current_movement": "She is walking forward at a moderate pace.",
+        "current_spatial_relationship": "P2 is left-front, near, and outside the area directly ahead.",
+        "prediction": "She may continue walking along the hallway.",
+        "next_people_interaction": "Cannot tell from this image.",
+        "next_object_interaction": "Cannot tell from this image.",
+        "next_robot_interaction": "Cannot tell from this image.",
+        "next_movement": "She may continue walking forward.",
+        "next_spatial_relationship": "P2 may be left-front, near, and may remain outside the area directly ahead."
+      },
+      "P3": {
+        "contextual_role": "An older patient in a hospital gown, walking with a cane.",
+        "current_social_cues": "She looks down toward the floor and holds her body upright while stepping with a cane.",
+        "perception": "She is walking down the hallway with a cane.",
+        "current_people_interaction": "P4 is walking immediately beside her, but no clear interaction is visible.",
+        "current_object_interaction": "She holds and uses a cane for support.",
+        "current_salient_objects": "cane, hospital gown",
+        "current_robot_interaction": "She is looking downward and does not appear to notice the robot.",
+        "current_movement": "She appears to be moving slowly forward down the hallway.",
+        "current_spatial_relationship": "P3 is right-front, middle distance, and outside the area directly ahead.",
+        "prediction": "She may continue walking slowly with the cane.",
+        "next_people_interaction": "Cannot tell from this image.",
+        "next_object_interaction": "She may continue using the cane as she walks.",
+        "next_robot_interaction": "Cannot tell from this image.",
+        "next_movement": "She may continue moving slowly forward.",
+        "next_spatial_relationship": "P3 may be right-front, middle distance, and may remain outside the area directly ahead."
+      },
+      "P4": {
+        "contextual_role": "He appears to be a staff member in a hospital corridor, wearing a uniform shirt and ID badge.",
+        "current_social_cues": "His head and gaze are angled downward, and his body faces generally toward the camera.",
+        "perception": "He is walking beside P3 in the corridor.",
+        "current_people_interaction": "He is walking alongside P3, though no clear direct interaction is visible.",
+        "current_object_interaction": "He is not visibly holding or using an object.",
+        "current_salient_objects": "doorway, wall-mounted dispenser",
+        "current_robot_interaction": "He does not appear to be looking toward or interacting with the robot.",
+        "current_movement": "He appears to be walking toward the camera at a slow pace.",
+        "current_spatial_relationship": "P4 is right-front, near, and outside the area directly ahead.",
+        "prediction": "He may continue walking slowly along the corridor beside P3.",
+        "next_people_interaction": "Cannot tell from this image.",
+        "next_object_interaction": "Cannot tell from this image.",
+        "next_robot_interaction": "Cannot tell from this image.",
+        "next_movement": "He may continue walking slowly toward the camera.",
+        "next_spatial_relationship": "P4 may be right-front, near, and may remain outside the area directly ahead."
+      }
+    },
+    "C1_A1": {
+      "P1": {
+        "contextual_role": "A healthcare worker in dark blue scrubs is standing beside a supply cart.",
+        "current_social_cues": "P1 looks down at a clipboard held in front of her, with her body oriented slightly toward it.",
+        "perception": "P1 is reading or checking a clipboard.",
+        "current_people_interaction": "No clear interaction with another person is visible.",
+        "current_object_interaction": "P1 holds and looks at a clipboard.",
+        "current_salient_objects": "clipboard, metal supply cart, stacked folders, bottles",
+        "current_robot_interaction": "P1 does not appear to look toward or interact with the robot.",
+        "current_movement": "P1 appears to be standing still.",
+        "current_spatial_relationship": "P1 is left-front, near, and outside the area directly ahead.",
+        "prediction": "P1 may continue checking the clipboard.",
+        "next_people_interaction": "Cannot tell from this image.",
+        "next_object_interaction": "P1 may continue holding and looking at the clipboard.",
+        "next_robot_interaction": "Cannot tell from this image.",
+        "next_movement": "P1 may remain standing beside the cart.",
+        "next_spatial_relationship": "P1 may be left-front, near, and may remain outside the area directly ahead."
+      },
+      "P2": {
+        "contextual_role": "A healthcare worker wearing blue scrubs is walking in a hospital corridor.",
+        "current_social_cues": "P2 faces left and looks toward the wall or corridor beside her, with one hand slightly extended.",
+        "perception": "P2 is walking along the corridor with her hand extended near the wall rail.",
+        "current_people_interaction": "No clear interaction with another person is visible.",
+        "current_object_interaction": "P2 is not visibly holding or using an object.",
+        "current_salient_objects": "wall handrail, doorway",
+        "current_robot_interaction": "P2 is looking away from the camera and does not appear to notice the robot.",
+        "current_movement": "P2 is walking toward the left side of the image at a steady pace.",
+        "current_spatial_relationship": "P2 is left-front, near, and outside the area directly ahead.",
+        "prediction": "P2 may continue walking toward the left side of the corridor.",
+        "next_people_interaction": "Cannot tell from this image.",
+        "next_object_interaction": "Cannot tell from this image.",
+        "next_robot_interaction": "Cannot tell from this image.",
+        "next_movement": "P2 may continue walking toward the left.",
+        "next_spatial_relationship": "P2 may be left-front, near, and may remain outside the area directly ahead."
+      },
+      "P3": {
+        "contextual_role": "She appears to be a patient in a hospital gown walking with a mobility aid.",
+        "current_social_cues": "She faces forward with her gaze angled down toward the floor.",
+        "perception": "She is walking forward while using a wheeled walker.",
+        "current_people_interaction": "No clear interaction with another person is visible.",
+        "current_object_interaction": "She grips and uses a wheeled walker for support.",
+        "current_salient_objects": "wheeled walker, doorway",
+        "current_robot_interaction": "She does not appear to be looking toward the robot.",
+        "current_movement": "She is moving forward slowly with the walker.",
+        "current_spatial_relationship": "P3 is directly in front, near, and partly intersects the area directly ahead.",
+        "prediction": "She may continue walking forward with the walker.",
+        "next_people_interaction": "Cannot tell from this image.",
+        "next_object_interaction": "She may continue using the wheeled walker.",
+        "next_robot_interaction": "Cannot tell from this image.",
+        "next_movement": "She may continue moving forward slowly.",
+        "next_spatial_relationship": "P3 may be directly in front, near, and may stay in the area directly ahead."
+      },
+      "P4": {
+        "contextual_role": "He appears to be a staff member in a hospital corridor.",
+        "current_social_cues": "He is looking down at a clipboard and holding it in front of his body.",
+        "perception": "He is writing or reading on a clipboard while standing.",
+        "current_people_interaction": "No clear interaction with another person is visible.",
+        "current_object_interaction": "He is holding and using a clipboard with a pen.",
+        "current_salient_objects": "clipboard, pen, doorway",
+        "current_robot_interaction": "He is looking down and does not appear to notice the robot.",
+        "current_movement": "He appears to be standing still.",
+        "current_spatial_relationship": "P4 is right-front, near, and outside the area directly ahead.",
+        "prediction": "He may continue writing or reading on the clipboard.",
+        "next_people_interaction": "Cannot tell from this image.",
+        "next_object_interaction": "He may continue using the clipboard and pen.",
+        "next_robot_interaction": "Cannot tell from this image.",
+        "next_movement": "He may remain standing in place.",
+        "next_spatial_relationship": "P4 may be right-front, near, and may remain outside the area directly ahead."
+      }
+    },
+    "C1_A2": {
+      "P1": {
+        "contextual_role": "A healthcare worker wearing scrubs and holding a clipboard in a hospital corridor.",
+        "current_social_cues": "P1 is looking down at the clipboard, with her body oriented toward it.",
+        "perception": "P1 is standing beside a medical cart and looking at a clipboard.",
+        "current_people_interaction": "No clear interaction with other people is visible.",
+        "current_object_interaction": "P1 is holding and looking at a clipboard.",
+        "current_salient_objects": "clipboard, medical cart, papers, handrail",
+        "current_robot_interaction": "P1 does not appear to be looking toward or interacting with the robot.",
+        "current_movement": "P1 appears to be standing still.",
+        "current_spatial_relationship": "P1 is left-front, near, and outside the area directly ahead.",
+        "prediction": "P1 may continue looking at the clipboard.",
+        "next_people_interaction": "Cannot tell from this image.",
+        "next_object_interaction": "P1 may continue holding and looking at the clipboard.",
+        "next_robot_interaction": "Cannot tell from this image.",
+        "next_movement": "P1 may remain standing beside the cart.",
+        "next_spatial_relationship": "P1 may be left-front, near, and may remain outside the area directly ahead."
+      },
+      "P2": {
+        "contextual_role": "A healthcare worker wearing blue scrubs is in a hospital corridor.",
+        "current_social_cues": "Her body faces mostly forward, and she looks toward her left.",
+        "perception": "She is walking along the corridor with her hands near her sides.",
+        "current_people_interaction": "No clear interaction with another person is visible.",
+        "current_object_interaction": "She is not visibly holding or using an object.",
+        "current_salient_objects": "door, wall handrail",
+        "current_robot_interaction": "She does not appear to be looking toward the robot.",
+        "current_movement": "She appears to be walking slowly forward.",
+        "current_spatial_relationship": "P2 is left-front, near, and outside the area directly ahead.",
+        "prediction": "She may continue walking forward along the corridor.",
+        "next_people_interaction": "Cannot tell from this image.",
+        "next_object_interaction": "Cannot tell from this image.",
+        "next_robot_interaction": "Cannot tell from this image.",
+        "next_movement": "She may continue moving forward at a slow pace.",
+        "next_spatial_relationship": "P2 may be left-front, near, and may remain outside the area directly ahead."
+      },
+      "P3": {
+        "contextual_role": "An older patient in a hospital gown is walking in a hospital corridor.",
+        "current_social_cues": "P3 faces forward with her gaze angled down and holds a cane at her side.",
+        "perception": "P3 is walking with a cane.",
+        "current_people_interaction": "P4 is directly behind P3, but no clear interaction between them is visible.",
+        "current_object_interaction": "P3 is using a cane for support.",
+        "current_salient_objects": "cane, wall-mounted dispenser",
+        "current_robot_interaction": "P3 is looking down and does not appear to notice the robot.",
+        "current_movement": "P3 is walking slowly toward the camera.",
+        "current_spatial_relationship": "P3 is right-front, near, and outside the area directly ahead.",
+        "prediction": "P3 may continue walking slowly with the cane.",
+        "next_people_interaction": "Cannot tell from this image.",
+        "next_object_interaction": "P3 may continue using the cane.",
+        "next_robot_interaction": "Cannot tell from this image.",
+        "next_movement": "P3 may continue moving slowly forward.",
+        "next_spatial_relationship": "P3 may be right-front, near, and may remain outside the area directly ahead."
+      },
+      "P4": {
+        "contextual_role": "He appears to be a hospital staff member wearing a gray uniform shirt and ID badge.",
+        "current_social_cues": "He is oriented toward P3 and looking downward toward P3.",
+        "perception": "He is walking closely behind P3.",
+        "current_people_interaction": "He is walking alongside P3, though no clear physical interaction is visible.",
+        "current_object_interaction": "He is not visibly holding or using an object.",
+        "current_salient_objects": "walking cane, doorway",
+        "current_robot_interaction": "He is not visibly looking toward or responding to the robot.",
+        "current_movement": "He appears to be walking forward behind P3.",
+        "current_spatial_relationship": "P4 is right-front, far, and outside the area directly ahead.",
+        "prediction": "He may continue walking behind P3.",
+        "next_people_interaction": "He may continue alongside P3.",
+        "next_object_interaction": "Cannot tell from this image.",
+        "next_robot_interaction": "Cannot tell from this image.",
+        "next_movement": "He may continue moving forward at a slow walking pace.",
+        "next_spatial_relationship": "P4 may be right-front, far, and may remain outside the area directly ahead."
+      }
+    },
+    "C2_A1": {
+      "P1": {
+        "contextual_role": "P1 appears to be a healthcare worker wearing dark scrubs in a hospital corridor.",
+        "current_social_cues": "P1 is turned toward the corridor and looking to the side, with one hand raised near the face.",
+        "perception": "P1 stands near a doorway with a hand near the face.",
+        "current_people_interaction": "No clear interaction with another person is visible.",
+        "current_object_interaction": "P1 is not visibly holding or using an object.",
+        "current_salient_objects": "doorway, wall-mounted dispenser",
+        "current_robot_interaction": "P1 is not visibly looking toward or responding to the robot.",
+        "current_movement": "P1 appears to be standing still.",
+        "current_spatial_relationship": "P1 is left-front, at a middle distance, and outside the area directly ahead.",
+        "prediction": "P1 may remain standing near the doorway.",
+        "next_people_interaction": "Cannot tell from this image.",
+        "next_object_interaction": "Cannot tell from this image.",
+        "next_robot_interaction": "Cannot tell from this image.",
+        "next_movement": "P1 may remain in place.",
+        "next_spatial_relationship": "P1 may be left-front, at a middle distance, and may remain outside the area directly ahead."
+      },
+      "P2": {
+        "contextual_role": "She appears to be a healthcare worker wearing blue scrubs.",
+        "current_social_cues": "Her body is angled toward the left side of the image, and she looks slightly left with one hand raised near her chest.",
+        "perception": "She is walking through the hallway.",
+        "current_people_interaction": "No clear interaction with another person is visible.",
+        "current_object_interaction": "She is not visibly holding or using an object.",
+        "current_salient_objects": "emergency door, wall-mounted dispenser",
+        "current_robot_interaction": "She does not appear to be looking toward the robot.",
+        "current_movement": "She is walking toward the left-front at a brisk pace.",
+        "current_spatial_relationship": "P2 is left-front, near, and outside the area directly ahead.",
+        "prediction": "She may continue walking toward the left side of the image.",
+        "next_people_interaction": "Cannot tell from this image.",
+        "next_object_interaction": "Cannot tell from this image.",
+        "next_robot_interaction": "Cannot tell from this image.",
+        "next_movement": "She may continue moving toward the left-front.",
+        "next_spatial_relationship": "P2 may be left-front, near, and may remain outside the area directly ahead."
+      },
+      "P3": {
+        "contextual_role": "A hospital patient wearing a patterned gown and socks.",
+        "current_social_cues": "P3 faces generally forward with her gaze directed downward.",
+        "perception": "P3 is standing and using a walker.",
+        "current_people_interaction": "P4 stands beside P3, but no clear interaction is visible.",
+        "current_object_interaction": "P3 is holding and using a walker.",
+        "current_salient_objects": "walker, doorway",
+        "current_robot_interaction": "P3 does not appear to look toward or interact with the robot.",
+        "current_movement": "P3 appears to be standing still.",
+        "current_spatial_relationship": "P3 is right-front, middle distance, and outside the area directly ahead.",
+        "prediction": "P3 may continue standing with support from the walker.",
+        "next_people_interaction": "P3 may remain beside P4; further interaction cannot be determined from this image.",
+        "next_object_interaction": "P3 may continue using the walker.",
+        "next_robot_interaction": "Cannot tell from this image.",
+        "next_movement": "P3 may remain standing in place.",
+        "next_spatial_relationship": "P3 may be right-front, middle distance, and may remain outside the area directly ahead."
+      },
+      "P4": {
+        "contextual_role": "He appears to be a staff member in a hospital, wearing a gray polo and ID badge.",
+        "current_social_cues": "He is turned toward P3 and looks toward her while extending an arm toward her.",
+        "perception": "He stands beside P3 and reaches toward her arm.",
+        "current_people_interaction": "He appears to be interacting with P3, with his hand near her arm.",
+        "current_object_interaction": "No clear object interaction is visible.",
+        "current_salient_objects": "doorway, wall-mounted dispenser, handrail",
+        "current_robot_interaction": "He is not looking toward the camera or robot.",
+        "current_movement": "He appears to be standing still, leaning slightly toward P3.",
+        "current_spatial_relationship": "P4 is right-front, near, and outside the area directly ahead.",
+        "prediction": "He may continue attending to P3 beside him.",
+        "next_people_interaction": "He may continue interacting with P3.",
+        "next_object_interaction": "Cannot tell from this image.",
+        "next_robot_interaction": "Cannot tell from this image.",
+        "next_movement": "He may remain beside P3 and continue leaning toward her.",
+        "next_spatial_relationship": "P4 may be right-front, near, and may remain outside the area directly ahead."
+      }
+    },
+    "C3_A1": {
+      "P1": {
+        "contextual_role": "A healthcare worker in scrubs is standing beside a medical supply cart.",
+        "current_social_cues": "P1 is looking down at a clipboard while facing slightly toward it.",
+        "perception": "P1 is standing and reading or writing on a clipboard.",
+        "current_people_interaction": "No clear interaction with other people is visible.",
+        "current_object_interaction": "P1 is holding and using a clipboard.",
+        "current_salient_objects": "clipboard, medical supply cart, stacked papers, folded towels",
+        "current_robot_interaction": "P1 is looking down at the clipboard, not toward the robot.",
+        "current_movement": "P1 appears to be standing still.",
+        "current_spatial_relationship": "P1 is left-front, near, and outside the area directly ahead.",
+        "prediction": "P1 may continue reading or writing on the clipboard.",
+        "next_people_interaction": "Cannot tell from this image.",
+        "next_object_interaction": "P1 may continue using the clipboard.",
+        "next_robot_interaction": "Cannot tell from this image.",
+        "next_movement": "P1 may remain standing beside the cart.",
+        "next_spatial_relationship": "P1 may be left-front, near, and may remain outside the area directly ahead."
+      },
+      "P2": {
+        "contextual_role": "She appears to be a healthcare worker wearing blue scrubs.",
+        "current_social_cues": "Her body is turned toward P5, and she is looking in that direction with her hands held together in front of her.",
+        "perception": "She stands beside P5 with her hands together, looking toward P5.",
+        "current_people_interaction": "She is oriented toward P5, though no clear interaction is visible.",
+        "current_object_interaction": "No object interaction is visible.",
+        "current_salient_objects": "None visible.",
+        "current_robot_interaction": "She is not looking toward the robot.",
+        "current_movement": "She appears to be standing still.",
+        "current_spatial_relationship": "P2 is directly in front, near, and inside the area directly ahead.",
+        "prediction": "She may remain standing beside P5.",
+        "next_people_interaction": "She may continue attending to P5, but a clear interaction cannot be determined from this image.",
+        "next_object_interaction": "Cannot tell from this image.",
+        "next_robot_interaction": "Cannot tell from this image.",
+        "next_movement": "She may remain standing in place.",
+        "next_spatial_relationship": "P2 may be directly in front, near, and may stay in the area directly ahead."
+      },
+      "P3": {
+        "contextual_role": "She appears to be a patient in a hospital gown, walking with a cane.",
+        "current_social_cues": "She is looking downward, with her body facing generally toward the camera.",
+        "perception": "She is walking with the support of a cane.",
+        "current_people_interaction": "P4 is beside her, but no clear interaction between them is visible.",
+        "current_object_interaction": "She is holding and using a cane for support.",
+        "current_salient_objects": "cane, hospital gown",
+        "current_robot_interaction": "She does not appear to be looking toward the robot.",
+        "current_movement": "She appears to be moving slowly forward with the cane.",
+        "current_spatial_relationship": "P3 is right-front, middle distance, and outside the area directly ahead.",
+        "prediction": "She may continue walking slowly with the cane.",
+        "next_people_interaction": "Cannot tell from this image.",
+        "next_object_interaction": "She may continue using the cane.",
+        "next_robot_interaction": "Cannot tell from this image.",
+        "next_movement": "She may continue moving slowly forward.",
+        "next_spatial_relationship": "P3 may be right-front, middle distance, and may remain outside the area directly ahead."
+      },
+      "P4": {
+        "contextual_role": "He appears to be a staff member in a hospital corridor, wearing a gray polo and an ID badge.",
+        "current_social_cues": "His head and gaze are angled downward toward P3, and his body faces generally toward the camera.",
+        "perception": "He is walking beside P3 in the corridor.",
+        "current_people_interaction": "He is walking alongside P3, though no clear interaction is visible.",
+        "current_object_interaction": "No clear object interaction is visible.",
+        "current_salient_objects": "doorway, wall-mounted dispenser",
+        "current_robot_interaction": "He is not visibly looking toward or interacting with the robot.",
+        "current_movement": "He appears to be walking slowly toward the camera.",
+        "current_spatial_relationship": "P4 is right-front, near, and outside the area directly ahead.",
+        "prediction": "He may continue walking alongside P3.",
+        "next_people_interaction": "He may continue alongside P3.",
+        "next_object_interaction": "Cannot tell from this image.",
+        "next_robot_interaction": "Cannot tell from this image.",
+        "next_movement": "He may continue walking slowly toward the camera.",
+        "next_spatial_relationship": "P4 may be right-front, near, and may remain outside the area directly ahead."
+      },
+      "P5": {
+        "contextual_role": "A healthcare worker wearing dark-blue scrubs and an ID badge.",
+        "current_social_cues": "P5 faces generally toward the camera, with her gaze angled slightly to her left.",
+        "perception": "P5 is walking alongside the other people in the hallway.",
+        "current_people_interaction": "P5 is walking close beside P2, P3, and P4, but no clear interaction is visible.",
+        "current_object_interaction": "P5 is not visibly holding or using an object.",
+        "current_salient_objects": "walking cane",
+        "current_robot_interaction": "P5 is not clearly looking toward or interacting with the robot.",
+        "current_movement": "P5 appears to be walking forward at a slow pace.",
+        "current_spatial_relationship": "P5 is directly in front, at a middle distance, and inside the area directly ahead.",
+        "prediction": "P5 may continue walking forward alongside the nearby people.",
+        "next_people_interaction": "P5 may continue walking near P2, P3, and P4, but a further interaction cannot be determined from this image.",
+        "next_object_interaction": "Cannot tell from this image.",
+        "next_robot_interaction": "Cannot tell from this image.",
+        "next_movement": "P5 may continue moving forward at a slow pace.",
+        "next_spatial_relationship": "P5 may be directly in front, at a middle distance, and may stay in the area directly ahead."
+      }
+    },
+    "C5_A1": {
+      "P1": {
+        "contextual_role": "She appears to be a healthcare worker wearing scrubs and holding a clipboard.",
+        "current_social_cues": "She is looking down at the clipboard, with her body facing generally toward the camera.",
+        "perception": "She is standing beside a wheeled supply cart and reading or checking a clipboard.",
+        "current_people_interaction": "No clear interaction with another person is visible.",
+        "current_object_interaction": "She holds and looks at a clipboard with both hands.",
+        "current_salient_objects": "clipboard, wheeled supply cart, stacked folders, folded linens",
+        "current_robot_interaction": "She is looking down at the clipboard rather than toward the robot.",
+        "current_movement": "She appears to be standing still.",
+        "current_spatial_relationship": "P1 is left-front, middle distance, and outside the area directly ahead.",
+        "prediction": "She may continue checking the clipboard while standing beside the cart.",
+        "next_people_interaction": "Cannot tell from this image.",
+        "next_object_interaction": "She may continue holding and looking at the clipboard.",
+        "next_robot_interaction": "Cannot tell from this image.",
+        "next_movement": "She may remain standing beside the cart.",
+        "next_spatial_relationship": "P1 may be left-front, middle distance, and may remain outside the area directly ahead."
+      },
+      "P2": {
+        "contextual_role": "She appears to be a healthcare worker wearing blue scrubs.",
+        "current_social_cues": "She is turned toward P1 and looks to her left, with one hand raised near her waist.",
+        "perception": "She is walking while looking toward P1.",
+        "current_people_interaction": "She is near P1, but no clear interaction between them is visible.",
+        "current_object_interaction": "She is not visibly holding or using an object.",
+        "current_salient_objects": "None visible.",
+        "current_robot_interaction": "She does not appear to be looking toward or interacting with the robot.",
+        "current_movement": "She appears to be walking slowly toward the foreground.",
+        "current_spatial_relationship": "P2 is left-front, middle distance, and outside the area directly ahead.",
+        "prediction": "She may continue walking toward the foreground.",
+        "next_people_interaction": "Cannot tell from this image.",
+        "next_object_interaction": "Cannot tell from this image.",
+        "next_robot_interaction": "Cannot tell from this image.",
+        "next_movement": "She may continue moving toward the foreground.",
+        "next_spatial_relationship": "P2 may be left-front, middle distance, and may remain outside the area directly ahead."
+      },
+      "P3": {
+        "contextual_role": "She appears to be a hospital patient wearing a gown and socks.",
+        "current_social_cues": "She is turned toward P4 and looking in his direction.",
+        "perception": "She is standing with a cane beside her.",
+        "current_people_interaction": "She is near P4, but no clear interaction is visible.",
+        "current_object_interaction": "She holds and uses a cane for support.",
+        "current_salient_objects": "cane, doorway",
+        "current_robot_interaction": "She is not visibly looking toward or responding to the robot.",
+        "current_movement": "She appears to be standing still.",
+        "current_spatial_relationship": "P3 is right-front, middle distance, and outside the area directly ahead.",
+        "prediction": "She may remain standing beside her cane.",
+        "next_people_interaction": "Cannot tell from this image.",
+        "next_object_interaction": "She may continue using the cane for support.",
+        "next_robot_interaction": "Cannot tell from this image.",
+        "next_movement": "She may remain still.",
+        "next_spatial_relationship": "P3 may be right-front, middle distance, and may remain outside the area directly ahead."
+      },
+      "P4": {
+        "contextual_role": "He appears to be a staff member wearing a gray polo and an ID badge in a hospital or clinic.",
+        "current_social_cues": "He is turned toward the doorway and looking to his left, away from the camera.",
+        "perception": "He stands beside the doorway, facing toward it.",
+        "current_people_interaction": "P3 is nearby, but no clear interaction between them is visible.",
+        "current_object_interaction": "He is not visibly holding or using an object.",
+        "current_salient_objects": "doorway, wall-mounted dispenser",
+        "current_robot_interaction": "He does not appear to be looking toward or responding to the robot.",
+        "current_movement": "He appears to be standing still.",
+        "current_spatial_relationship": "P4 is right-front, middle distance, and outside the area directly ahead.",
+        "prediction": "He may remain standing beside the doorway.",
+        "next_people_interaction": "Cannot tell from this image.",
+        "next_object_interaction": "Cannot tell from this image.",
+        "next_robot_interaction": "Cannot tell from this image.",
+        "next_movement": "He may stay in place.",
+        "next_spatial_relationship": "P4 may be right-front, middle distance, and may remain outside the area directly ahead."
+      },
+      "P6": {
+        "contextual_role": "She appears to be a hospital staff member wearing dark-blue scrubs.",
+        "current_social_cues": "Her body is turned toward the reception desk, and she looks to her right.",
+        "perception": "She stands behind the reception desk with her upper body visible above the counter.",
+        "current_people_interaction": "No clear interaction with another person is visible.",
+        "current_object_interaction": "No object use or handling by P6 is clearly visible.",
+        "current_salient_objects": "reception counter",
+        "current_robot_interaction": "She does not appear to be looking toward the robot.",
+        "current_movement": "She appears to be standing still.",
+        "current_spatial_relationship": "P6 is left-front, far, and outside the area directly ahead.",
+        "prediction": "She may remain standing behind the reception desk.",
+        "next_people_interaction": "Cannot tell from this image.",
+        "next_object_interaction": "Cannot tell from this image.",
+        "next_robot_interaction": "Cannot tell from this image.",
+        "next_movement": "She may remain still.",
+        "next_spatial_relationship": "P6 may be left-front, far, and may remain outside the area directly ahead."
+      },
+      "P7": {
+        "contextual_role": "She appears to be a receptionist or staff member at the hospital desk.",
+        "current_social_cues": "She is turned slightly toward the right and looking that way, with one hand raised in a gesture.",
+        "perception": "She stands behind the reception desk and gestures with one hand.",
+        "current_people_interaction": "No clear interaction with another person is visible.",
+        "current_object_interaction": "No object interaction is clearly visible.",
+        "current_salient_objects": "reception desk, computer monitor",
+        "current_robot_interaction": "She does not appear to be looking toward the robot.",
+        "current_movement": "She appears to be standing still.",
+        "current_spatial_relationship": "P7 is left-front, far, and outside the area directly ahead.",
+        "prediction": "She may continue standing at the desk and gesturing.",
+        "next_people_interaction": "Cannot tell from this image.",
+        "next_object_interaction": "Cannot tell from this image.",
+        "next_robot_interaction": "Cannot tell from this image.",
+        "next_movement": "She may remain standing in place.",
+        "next_spatial_relationship": "P7 may be left-front, far, and may remain outside the area directly ahead."
+      },
+      "P8": {
+        "contextual_role": "He appears to be a visitor speaking with staff at a hospital reception desk.",
+        "current_social_cues": "He faces the reception staff and looks toward them while one hand is raised near the desk.",
+        "perception": "He is standing at the reception desk and conversing with a staff member.",
+        "current_people_interaction": "He is interacting with P7 at the reception desk.",
+        "current_object_interaction": "No clear object interaction is visible.",
+        "current_salient_objects": "reception desk, paper or document, computer monitor",
+        "current_robot_interaction": "He is not visibly looking toward or responding to the robot.",
+        "current_movement": "He appears to be standing still.",
+        "current_spatial_relationship": "P8 is directly in front, middle distance, and partly intersects the area directly ahead.",
+        "prediction": "He may continue speaking with P7 at the reception desk.",
+        "next_people_interaction": "He may continue interacting with P7.",
+        "next_object_interaction": "Cannot tell from this image.",
+        "next_robot_interaction": "Cannot tell from this image.",
+        "next_movement": "He may remain standing at the desk.",
+        "next_spatial_relationship": "P8 may be directly in front, middle distance, and may stay in the area directly ahead."
+      }
+    }
+  },
+  "traces": {
+    "B0": {
+      "P1": {
+        "attempt": 1,
+        "response_id": "chatcmpl-EtYAIXry677NpdGOfYO1KoKBmzD4O",
+        "usage": {
+          "completion_tokens": 321,
+          "prompt_tokens": 2850,
+          "total_tokens": 3171,
+          "completion_tokens_details": {
+            "accepted_prediction_tokens": 0,
+            "audio_tokens": 0,
+            "reasoning_tokens": 0,
+            "rejected_prediction_tokens": 0
+          },
+          "prompt_tokens_details": {
+            "audio_tokens": 0,
+            "cached_tokens": 2847,
+            "cache_write_tokens": 0
+          }
+        },
+        "raw_response": "{\n  \"scene_id\": \"B0\",\n  \"person_id\": \"P1\",\n  \"proposal\": {\n    \"contextual_role\": \"A healthcare worker wearing scrubs who appears to be checking a clipboard.\",\n    \"current_social_cues\": \"P1 looks down at the clipboard and faces generally toward the camera.\",\n    \"perception\": \"P1 stands beside a wheeled supply cart and reads or writes on a clipboard.\",\n    \"current_people_interaction\": \"No clear interaction with another person is visible.\",\n    \"current_object_interaction\": \"P1 holds a clipboard with both hands and appears to write on it.\",\n    \"current_salient_objects\": \"clipboard, wheeled supply cart, papers, folded towels\",\n    \"current_robot_interaction\": \"P1 does not appear to look toward or interact with the robot.\",\n    \"current_movement\": \"P1 appears to be standing still.\",\n    \"current_spatial_relationship\": \"P1 is left-front, near, and outside the area directly ahead.\",\n    \"prediction\": \"P1 may continue reading or writing on the clipboard.\",\n    \"next_people_interaction\": \"Cannot tell from this image.\",\n    \"next_object_interaction\": \"P1 may continue using the clipboard.\",\n    \"next_robot_interaction\": \"Cannot tell from this image.\",\n    \"next_movement\": \"P1 may remain standing beside the cart.\",\n    \"next_spatial_relationship\": \"P1 may be left-front, near, and may remain outside the area directly ahead.\"\n  }\n}"
+      },
+      "P2": {
+        "attempt": 1,
+        "response_id": "chatcmpl-EtYAMP8vrVlYA6PKv4fBhShOv7W4y",
+        "usage": {
+          "completion_tokens": 281,
+          "prompt_tokens": 2864,
+          "total_tokens": 3145,
+          "completion_tokens_details": {
+            "accepted_prediction_tokens": 0,
+            "audio_tokens": 0,
+            "reasoning_tokens": 0,
+            "rejected_prediction_tokens": 0
+          },
+          "prompt_tokens_details": {
+            "audio_tokens": 0,
+            "cached_tokens": 2861,
+            "cache_write_tokens": 0
+          }
+        },
+        "raw_response": "{\n  \"scene_id\": \"B0\",\n  \"person_id\": \"P2\",\n  \"proposal\": {\n    \"contextual_role\": \"A healthcare worker wearing blue scrubs.\",\n    \"current_social_cues\": \"She looks to her left and gestures with one hand while walking.\",\n    \"perception\": \"She is walking along the hallway.\",\n    \"current_people_interaction\": \"No clear interaction with another person is visible.\",\n    \"current_object_interaction\": \"She is not visibly holding or using an object.\",\n    \"current_salient_objects\": \"None visible.\",\n    \"current_robot_interaction\": \"She is looking to her left, not toward the robot.\",\n    \"current_movement\": \"She is walking forward at a moderate pace.\",\n    \"current_spatial_relationship\": \"P2 is left-front, near, and outside the area directly ahead.\",\n    \"prediction\": \"She may continue walking along the hallway.\",\n    \"next_people_interaction\": \"Cannot tell from this image.\",\n    \"next_object_interaction\": \"Cannot tell from this image.\",\n    \"next_robot_interaction\": \"Cannot tell from this image.\",\n    \"next_movement\": \"She may continue walking forward.\",\n    \"next_spatial_relationship\": \"P2 may be left-front, near, and may remain outside the area directly ahead.\"\n  }\n}"
+      },
+      "P3": {
+        "attempt": 1,
+        "response_id": "chatcmpl-EtYAQKhJTJE0waI4EYTH3xEdN0ytu",
+        "usage": {
+          "completion_tokens": 312,
+          "prompt_tokens": 2809,
+          "total_tokens": 3121,
+          "completion_tokens_details": {
+            "accepted_prediction_tokens": 0,
+            "audio_tokens": 0,
+            "reasoning_tokens": 0,
+            "rejected_prediction_tokens": 0
+          },
+          "prompt_tokens_details": {
+            "audio_tokens": 0,
+            "cached_tokens": 2806,
+            "cache_write_tokens": 0
+          }
+        },
+        "raw_response": "{\n  \"scene_id\": \"B0\",\n  \"person_id\": \"P3\",\n  \"proposal\": {\n    \"contextual_role\": \"An older patient in a hospital gown, walking with a cane.\",\n    \"current_social_cues\": \"She looks down toward the floor and holds her body upright while stepping with a cane.\",\n    \"perception\": \"She is walking down the hallway with a cane.\",\n    \"current_people_interaction\": \"P4 is walking immediately beside her, but no clear interaction is visible.\",\n    \"current_object_interaction\": \"She holds and uses a cane for support.\",\n    \"current_salient_objects\": \"cane, hospital gown\",\n    \"current_robot_interaction\": \"She is looking downward and does not appear to notice the robot.\",\n    \"current_movement\": \"She appears to be moving slowly forward down the hallway.\",\n    \"current_spatial_relationship\": \"P3 is right-front, middle distance, and outside the area directly ahead.\",\n    \"prediction\": \"She may continue walking slowly with the cane.\",\n    \"next_people_interaction\": \"Cannot tell from this image.\",\n    \"next_object_interaction\": \"She may continue using the cane as she walks.\",\n    \"next_robot_interaction\": \"Cannot tell from this image.\",\n    \"next_movement\": \"She may continue moving slowly forward.\",\n    \"next_spatial_relationship\": \"P3 may be right-front, middle distance, and may remain outside the area directly ahead.\"\n  }\n}"
+      },
+      "P4": {
+        "attempt": 1,
+        "response_id": "chatcmpl-EtYATqF4nx6xq3gwou3oZcAzPi8mQ",
+        "usage": {
+          "completion_tokens": 323,
+          "prompt_tokens": 2812,
+          "total_tokens": 3135,
+          "completion_tokens_details": {
+            "accepted_prediction_tokens": 0,
+            "audio_tokens": 0,
+            "reasoning_tokens": 0,
+            "rejected_prediction_tokens": 0
+          },
+          "prompt_tokens_details": {
+            "audio_tokens": 0,
+            "cached_tokens": 2809,
+            "cache_write_tokens": 0
+          }
+        },
+        "raw_response": "{\n  \"scene_id\": \"B0\",\n  \"person_id\": \"P4\",\n  \"proposal\": {\n    \"contextual_role\": \"He appears to be a staff member in a hospital corridor, wearing a uniform shirt and ID badge.\",\n    \"current_social_cues\": \"His head and gaze are angled downward, and his body faces generally toward the camera.\",\n    \"perception\": \"He is walking beside P3 in the corridor.\",\n    \"current_people_interaction\": \"He is walking alongside P3, though no clear direct interaction is visible.\",\n    \"current_object_interaction\": \"He is not visibly holding or using an object.\",\n    \"current_salient_objects\": \"doorway, wall-mounted dispenser\",\n    \"current_robot_interaction\": \"He does not appear to be looking toward or interacting with the robot.\",\n    \"current_movement\": \"He appears to be walking toward the camera at a slow pace.\",\n    \"current_spatial_relationship\": \"P4 is right-front, near, and outside the area directly ahead.\",\n    \"prediction\": \"He may continue walking slowly along the corridor beside P3.\",\n    \"next_people_interaction\": \"Cannot tell from this image.\",\n    \"next_object_interaction\": \"Cannot tell from this image.\",\n    \"next_robot_interaction\": \"Cannot tell from this image.\",\n    \"next_movement\": \"He may continue walking slowly toward the camera.\",\n    \"next_spatial_relationship\": \"P4 may be right-front, near, and may remain outside the area directly ahead.\"\n  }\n}"
+      }
+    },
+    "C1_A1": {
+      "P1": {
+        "attempt": 1,
+        "response_id": "chatcmpl-EtYAXqUF5DgQcvbOemWq5EkyYEAMV",
+        "usage": {
+          "completion_tokens": 316,
+          "prompt_tokens": 4253,
+          "total_tokens": 4569,
+          "completion_tokens_details": {
+            "accepted_prediction_tokens": 0,
+            "audio_tokens": 0,
+            "reasoning_tokens": 0,
+            "rejected_prediction_tokens": 0
+          },
+          "prompt_tokens_details": {
+            "audio_tokens": 0,
+            "cached_tokens": 0,
+            "cache_write_tokens": 4250
+          }
+        },
+        "raw_response": "{\n  \"scene_id\": \"C1_A1\",\n  \"person_id\": \"P1\",\n  \"proposal\": {\n    \"contextual_role\": \"A healthcare worker in dark blue scrubs is standing beside a supply cart.\",\n    \"current_social_cues\": \"P1 looks down at a clipboard held in front of her, with her body oriented slightly toward it.\",\n    \"perception\": \"P1 is reading or checking a clipboard.\",\n    \"current_people_interaction\": \"No clear interaction with another person is visible.\",\n    \"current_object_interaction\": \"P1 holds and looks at a clipboard.\",\n    \"current_salient_objects\": \"clipboard, metal supply cart, stacked folders, bottles\",\n    \"current_robot_interaction\": \"P1 does not appear to look toward or interact with the robot.\",\n    \"current_movement\": \"P1 appears to be standing still.\",\n    \"current_spatial_relationship\": \"P1 is left-front, near, and outside the area directly ahead.\",\n    \"prediction\": \"P1 may continue checking the clipboard.\",\n    \"next_people_interaction\": \"Cannot tell from this image.\",\n    \"next_object_interaction\": \"P1 may continue holding and looking at the clipboard.\",\n    \"next_robot_interaction\": \"Cannot tell from this image.\",\n    \"next_movement\": \"P1 may remain standing beside the cart.\",\n    \"next_spatial_relationship\": \"P1 may be left-front, near, and may remain outside the area directly ahead.\"\n  }\n}"
+      },
+      "P2": {
+        "attempt": 1,
+        "response_id": "chatcmpl-EtYAc8DxaOivqp3GZS1MQxMhZehy6",
+        "usage": {
+          "completion_tokens": 329,
+          "prompt_tokens": 4245,
+          "total_tokens": 4574,
+          "completion_tokens_details": {
+            "accepted_prediction_tokens": 0,
+            "audio_tokens": 0,
+            "reasoning_tokens": 0,
+            "rejected_prediction_tokens": 0
+          },
+          "prompt_tokens_details": {
+            "audio_tokens": 0,
+            "cached_tokens": 0,
+            "cache_write_tokens": 4242
+          }
+        },
+        "raw_response": "{\n  \"scene_id\": \"C1_A1\",\n  \"person_id\": \"P2\",\n  \"proposal\": {\n    \"contextual_role\": \"A healthcare worker wearing blue scrubs is walking in a hospital corridor.\",\n    \"current_social_cues\": \"P2 faces left and looks toward the wall or corridor beside her, with one hand slightly extended.\",\n    \"perception\": \"P2 is walking along the corridor with her hand extended near the wall rail.\",\n    \"current_people_interaction\": \"No clear interaction with another person is visible.\",\n    \"current_object_interaction\": \"P2 is not visibly holding or using an object.\",\n    \"current_salient_objects\": \"wall handrail, doorway\",\n    \"current_robot_interaction\": \"P2 is looking away from the camera and does not appear to notice the robot.\",\n    \"current_movement\": \"P2 is walking toward the left side of the image at a steady pace.\",\n    \"current_spatial_relationship\": \"P2 is left-front, near, and outside the area directly ahead.\",\n    \"prediction\": \"P2 may continue walking toward the left side of the corridor.\",\n    \"next_people_interaction\": \"Cannot tell from this image.\",\n    \"next_object_interaction\": \"Cannot tell from this image.\",\n    \"next_robot_interaction\": \"Cannot tell from this image.\",\n    \"next_movement\": \"P2 may continue walking toward the left.\",\n    \"next_spatial_relationship\": \"P2 may be left-front, near, and may remain outside the area directly ahead.\"\n  }\n}"
+      },
+      "P3": {
+        "attempt": 1,
+        "response_id": "chatcmpl-EtYAh52H9PJ2o4pNmnvQwCDJjQGnh",
+        "usage": {
+          "completion_tokens": 306,
+          "prompt_tokens": 4281,
+          "total_tokens": 4587,
+          "completion_tokens_details": {
+            "accepted_prediction_tokens": 0,
+            "audio_tokens": 0,
+            "reasoning_tokens": 0,
+            "rejected_prediction_tokens": 0
+          },
+          "prompt_tokens_details": {
+            "audio_tokens": 0,
+            "cached_tokens": 0,
+            "cache_write_tokens": 4278
+          }
+        },
+        "raw_response": "{\n  \"scene_id\": \"C1_A1\",\n  \"person_id\": \"P3\",\n  \"proposal\": {\n    \"contextual_role\": \"She appears to be a patient in a hospital gown walking with a mobility aid.\",\n    \"current_social_cues\": \"She faces forward with her gaze angled down toward the floor.\",\n    \"perception\": \"She is walking forward while using a wheeled walker.\",\n    \"current_people_interaction\": \"No clear interaction with another person is visible.\",\n    \"current_object_interaction\": \"She grips and uses a wheeled walker for support.\",\n    \"current_salient_objects\": \"wheeled walker, doorway\",\n    \"current_robot_interaction\": \"She does not appear to be looking toward the robot.\",\n    \"current_movement\": \"She is moving forward slowly with the walker.\",\n    \"current_spatial_relationship\": \"P3 is directly in front, near, and partly intersects the area directly ahead.\",\n    \"prediction\": \"She may continue walking forward with the walker.\",\n    \"next_people_interaction\": \"Cannot tell from this image.\",\n    \"next_object_interaction\": \"She may continue using the wheeled walker.\",\n    \"next_robot_interaction\": \"Cannot tell from this image.\",\n    \"next_movement\": \"She may continue moving forward slowly.\",\n    \"next_spatial_relationship\": \"P3 may be directly in front, near, and may stay in the area directly ahead.\"\n  }\n}"
+      },
+      "P4": {
+        "attempt": 1,
+        "response_id": "chatcmpl-EtYAl5FU5WlENn0T2T61t66Xwy7qz",
+        "usage": {
+          "completion_tokens": 303,
+          "prompt_tokens": 4183,
+          "total_tokens": 4486,
+          "completion_tokens_details": {
+            "accepted_prediction_tokens": 0,
+            "audio_tokens": 0,
+            "reasoning_tokens": 0,
+            "rejected_prediction_tokens": 0
+          },
+          "prompt_tokens_details": {
+            "audio_tokens": 0,
+            "cached_tokens": 0,
+            "cache_write_tokens": 4180
+          }
+        },
+        "raw_response": "{\n  \"scene_id\": \"C1_A1\",\n  \"person_id\": \"P4\",\n  \"proposal\": {\n    \"contextual_role\": \"He appears to be a staff member in a hospital corridor.\",\n    \"current_social_cues\": \"He is looking down at a clipboard and holding it in front of his body.\",\n    \"perception\": \"He is writing or reading on a clipboard while standing.\",\n    \"current_people_interaction\": \"No clear interaction with another person is visible.\",\n    \"current_object_interaction\": \"He is holding and using a clipboard with a pen.\",\n    \"current_salient_objects\": \"clipboard, pen, doorway\",\n    \"current_robot_interaction\": \"He is looking down and does not appear to notice the robot.\",\n    \"current_movement\": \"He appears to be standing still.\",\n    \"current_spatial_relationship\": \"P4 is right-front, near, and outside the area directly ahead.\",\n    \"prediction\": \"He may continue writing or reading on the clipboard.\",\n    \"next_people_interaction\": \"Cannot tell from this image.\",\n    \"next_object_interaction\": \"He may continue using the clipboard and pen.\",\n    \"next_robot_interaction\": \"Cannot tell from this image.\",\n    \"next_movement\": \"He may remain standing in place.\",\n    \"next_spatial_relationship\": \"P4 may be right-front, near, and may remain outside the area directly ahead.\"\n  }\n}"
+      }
+    },
+    "C1_A2": {
+      "P1": {
+        "attempt": 1,
+        "response_id": "chatcmpl-EtYAp3t58DWwwGGgJSMELd2c2BjLI",
+        "usage": {
+          "completion_tokens": 318,
+          "prompt_tokens": 4253,
+          "total_tokens": 4571,
+          "completion_tokens_details": {
+            "accepted_prediction_tokens": 0,
+            "audio_tokens": 0,
+            "reasoning_tokens": 0,
+            "rejected_prediction_tokens": 0
+          },
+          "prompt_tokens_details": {
+            "audio_tokens": 0,
+            "cached_tokens": 0,
+            "cache_write_tokens": 4250
+          }
+        },
+        "raw_response": "{\n  \"scene_id\": \"C1_A2\",\n  \"person_id\": \"P1\",\n  \"proposal\": {\n    \"contextual_role\": \"A healthcare worker wearing scrubs and holding a clipboard in a hospital corridor.\",\n    \"current_social_cues\": \"P1 is looking down at the clipboard, with her body oriented toward it.\",\n    \"perception\": \"P1 is standing beside a medical cart and looking at a clipboard.\",\n    \"current_people_interaction\": \"No clear interaction with other people is visible.\",\n    \"current_object_interaction\": \"P1 is holding and looking at a clipboard.\",\n    \"current_salient_objects\": \"clipboard, medical cart, papers, handrail\",\n    \"current_robot_interaction\": \"P1 does not appear to be looking toward or interacting with the robot.\",\n    \"current_movement\": \"P1 appears to be standing still.\",\n    \"current_spatial_relationship\": \"P1 is left-front, near, and outside the area directly ahead.\",\n    \"prediction\": \"P1 may continue looking at the clipboard.\",\n    \"next_people_interaction\": \"Cannot tell from this image.\",\n    \"next_object_interaction\": \"P1 may continue holding and looking at the clipboard.\",\n    \"next_robot_interaction\": \"Cannot tell from this image.\",\n    \"next_movement\": \"P1 may remain standing beside the cart.\",\n    \"next_spatial_relationship\": \"P1 may be left-front, near, and may remain outside the area directly ahead.\"\n  }\n}"
+      },
+      "P2": {
+        "attempt": 1,
+        "response_id": "chatcmpl-EtYAu8lxa8C6knpwS0bzXREEVy9fp",
+        "usage": {
+          "completion_tokens": 300,
+          "prompt_tokens": 4235,
+          "total_tokens": 4535,
+          "completion_tokens_details": {
+            "accepted_prediction_tokens": 0,
+            "audio_tokens": 0,
+            "reasoning_tokens": 0,
+            "rejected_prediction_tokens": 0
+          },
+          "prompt_tokens_details": {
+            "audio_tokens": 0,
+            "cached_tokens": 0,
+            "cache_write_tokens": 4232
+          }
+        },
+        "raw_response": "{\n  \"scene_id\": \"C1_A2\",\n  \"person_id\": \"P2\",\n  \"proposal\": {\n    \"contextual_role\": \"A healthcare worker wearing blue scrubs is in a hospital corridor.\",\n    \"current_social_cues\": \"Her body faces mostly forward, and she looks toward her left.\",\n    \"perception\": \"She is walking along the corridor with her hands near her sides.\",\n    \"current_people_interaction\": \"No clear interaction with another person is visible.\",\n    \"current_object_interaction\": \"She is not visibly holding or using an object.\",\n    \"current_salient_objects\": \"door, wall handrail\",\n    \"current_robot_interaction\": \"She does not appear to be looking toward the robot.\",\n    \"current_movement\": \"She appears to be walking slowly forward.\",\n    \"current_spatial_relationship\": \"P2 is left-front, near, and outside the area directly ahead.\",\n    \"prediction\": \"She may continue walking forward along the corridor.\",\n    \"next_people_interaction\": \"Cannot tell from this image.\",\n    \"next_object_interaction\": \"Cannot tell from this image.\",\n    \"next_robot_interaction\": \"Cannot tell from this image.\",\n    \"next_movement\": \"She may continue moving forward at a slow pace.\",\n    \"next_spatial_relationship\": \"P2 may be left-front, near, and may remain outside the area directly ahead.\"\n  }\n}"
+      },
+      "P3": {
+        "attempt": 1,
+        "response_id": "chatcmpl-EtYB0Y4C3VGC4dmOEtJ42PgyuQY85",
+        "usage": {
+          "completion_tokens": 313,
+          "prompt_tokens": 4187,
+          "total_tokens": 4500,
+          "completion_tokens_details": {
+            "accepted_prediction_tokens": 0,
+            "audio_tokens": 0,
+            "reasoning_tokens": 0,
+            "rejected_prediction_tokens": 0
+          },
+          "prompt_tokens_details": {
+            "audio_tokens": 0,
+            "cached_tokens": 0,
+            "cache_write_tokens": 4184
+          }
+        },
+        "raw_response": "{\n  \"scene_id\": \"C1_A2\",\n  \"person_id\": \"P3\",\n  \"proposal\": {\n    \"contextual_role\": \"An older patient in a hospital gown is walking in a hospital corridor.\",\n    \"current_social_cues\": \"P3 faces forward with her gaze angled down and holds a cane at her side.\",\n    \"perception\": \"P3 is walking with a cane.\",\n    \"current_people_interaction\": \"P4 is directly behind P3, but no clear interaction between them is visible.\",\n    \"current_object_interaction\": \"P3 is using a cane for support.\",\n    \"current_salient_objects\": \"cane, wall-mounted dispenser\",\n    \"current_robot_interaction\": \"P3 is looking down and does not appear to notice the robot.\",\n    \"current_movement\": \"P3 is walking slowly toward the camera.\",\n    \"current_spatial_relationship\": \"P3 is right-front, near, and outside the area directly ahead.\",\n    \"prediction\": \"P3 may continue walking slowly with the cane.\",\n    \"next_people_interaction\": \"Cannot tell from this image.\",\n    \"next_object_interaction\": \"P3 may continue using the cane.\",\n    \"next_robot_interaction\": \"Cannot tell from this image.\",\n    \"next_movement\": \"P3 may continue moving slowly forward.\",\n    \"next_spatial_relationship\": \"P3 may be right-front, near, and may remain outside the area directly ahead.\"\n  }\n}"
+      },
+      "P4": {
+        "attempt": 1,
+        "response_id": "chatcmpl-EtYB4vDR6bII8VjXPCsUHPDBGew1h",
+        "usage": {
+          "completion_tokens": 308,
+          "prompt_tokens": 4123,
+          "total_tokens": 4431,
+          "completion_tokens_details": {
+            "accepted_prediction_tokens": 0,
+            "audio_tokens": 0,
+            "reasoning_tokens": 0,
+            "rejected_prediction_tokens": 0
+          },
+          "prompt_tokens_details": {
+            "audio_tokens": 0,
+            "cached_tokens": 0,
+            "cache_write_tokens": 4120
+          }
+        },
+        "raw_response": "{\n  \"scene_id\": \"C1_A2\",\n  \"person_id\": \"P4\",\n  \"proposal\": {\n    \"contextual_role\": \"He appears to be a hospital staff member wearing a gray uniform shirt and ID badge.\",\n    \"current_social_cues\": \"He is oriented toward P3 and looking downward toward P3.\",\n    \"perception\": \"He is walking closely behind P3.\",\n    \"current_people_interaction\": \"He is walking alongside P3, though no clear physical interaction is visible.\",\n    \"current_object_interaction\": \"He is not visibly holding or using an object.\",\n    \"current_salient_objects\": \"walking cane, doorway\",\n    \"current_robot_interaction\": \"He is not visibly looking toward or responding to the robot.\",\n    \"current_movement\": \"He appears to be walking forward behind P3.\",\n    \"current_spatial_relationship\": \"P4 is right-front, far, and outside the area directly ahead.\",\n    \"prediction\": \"He may continue walking behind P3.\",\n    \"next_people_interaction\": \"He may continue alongside P3.\",\n    \"next_object_interaction\": \"Cannot tell from this image.\",\n    \"next_robot_interaction\": \"Cannot tell from this image.\",\n    \"next_movement\": \"He may continue moving forward at a slow walking pace.\",\n    \"next_spatial_relationship\": \"P4 may be right-front, far, and may remain outside the area directly ahead.\"\n  }\n}"
+      }
+    },
+    "C2_A1": {
+      "P1": {
+        "attempt": 1,
+        "response_id": "chatcmpl-EtYBAKzMFWNhhXg1MCSyXqtqUk2HH",
+        "usage": {
+          "completion_tokens": 319,
+          "prompt_tokens": 4182,
+          "total_tokens": 4501,
+          "completion_tokens_details": {
+            "accepted_prediction_tokens": 0,
+            "audio_tokens": 0,
+            "reasoning_tokens": 0,
+            "rejected_prediction_tokens": 0
+          },
+          "prompt_tokens_details": {
+            "audio_tokens": 0,
+            "cached_tokens": 0,
+            "cache_write_tokens": 4179
+          }
+        },
+        "raw_response": "{\n  \"scene_id\": \"C2_A1\",\n  \"person_id\": \"P1\",\n  \"proposal\": {\n    \"contextual_role\": \"P1 appears to be a healthcare worker wearing dark scrubs in a hospital corridor.\",\n    \"current_social_cues\": \"P1 is turned toward the corridor and looking to the side, with one hand raised near the face.\",\n    \"perception\": \"P1 stands near a doorway with a hand near the face.\",\n    \"current_people_interaction\": \"No clear interaction with another person is visible.\",\n    \"current_object_interaction\": \"P1 is not visibly holding or using an object.\",\n    \"current_salient_objects\": \"doorway, wall-mounted dispenser\",\n    \"current_robot_interaction\": \"P1 is not visibly looking toward or responding to the robot.\",\n    \"current_movement\": \"P1 appears to be standing still.\",\n    \"current_spatial_relationship\": \"P1 is left-front, at a middle distance, and outside the area directly ahead.\",\n    \"prediction\": \"P1 may remain standing near the doorway.\",\n    \"next_people_interaction\": \"Cannot tell from this image.\",\n    \"next_object_interaction\": \"Cannot tell from this image.\",\n    \"next_robot_interaction\": \"Cannot tell from this image.\",\n    \"next_movement\": \"P1 may remain in place.\",\n    \"next_spatial_relationship\": \"P1 may be left-front, at a middle distance, and may remain outside the area directly ahead.\"\n  }\n}"
+      },
+      "P2": {
+        "attempt": 1,
+        "response_id": "chatcmpl-EtYBErprxBEf8QNlJg0NLELN4mLE0",
+        "usage": {
+          "completion_tokens": 313,
+          "prompt_tokens": 4267,
+          "total_tokens": 4580,
+          "completion_tokens_details": {
+            "accepted_prediction_tokens": 0,
+            "audio_tokens": 0,
+            "reasoning_tokens": 0,
+            "rejected_prediction_tokens": 0
+          },
+          "prompt_tokens_details": {
+            "audio_tokens": 0,
+            "cached_tokens": 0,
+            "cache_write_tokens": 4264
+          }
+        },
+        "raw_response": "{\n  \"scene_id\": \"C2_A1\",\n  \"person_id\": \"P2\",\n  \"proposal\": {\n    \"contextual_role\": \"She appears to be a healthcare worker wearing blue scrubs.\",\n    \"current_social_cues\": \"Her body is angled toward the left side of the image, and she looks slightly left with one hand raised near her chest.\",\n    \"perception\": \"She is walking through the hallway.\",\n    \"current_people_interaction\": \"No clear interaction with another person is visible.\",\n    \"current_object_interaction\": \"She is not visibly holding or using an object.\",\n    \"current_salient_objects\": \"emergency door, wall-mounted dispenser\",\n    \"current_robot_interaction\": \"She does not appear to be looking toward the robot.\",\n    \"current_movement\": \"She is walking toward the left-front at a brisk pace.\",\n    \"current_spatial_relationship\": \"P2 is left-front, near, and outside the area directly ahead.\",\n    \"prediction\": \"She may continue walking toward the left side of the image.\",\n    \"next_people_interaction\": \"Cannot tell from this image.\",\n    \"next_object_interaction\": \"Cannot tell from this image.\",\n    \"next_robot_interaction\": \"Cannot tell from this image.\",\n    \"next_movement\": \"She may continue moving toward the left-front.\",\n    \"next_spatial_relationship\": \"P2 may be left-front, near, and may remain outside the area directly ahead.\"\n  }\n}"
+      },
+      "P3": {
+        "attempt": 1,
+        "response_id": "chatcmpl-EtYBIHKgG7XR2H8lvVDO7nlHbvQHB",
+        "usage": {
+          "completion_tokens": 311,
+          "prompt_tokens": 4168,
+          "total_tokens": 4479,
+          "completion_tokens_details": {
+            "accepted_prediction_tokens": 0,
+            "audio_tokens": 0,
+            "reasoning_tokens": 0,
+            "rejected_prediction_tokens": 0
+          },
+          "prompt_tokens_details": {
+            "audio_tokens": 0,
+            "cached_tokens": 0,
+            "cache_write_tokens": 4165
+          }
+        },
+        "raw_response": "{\n  \"scene_id\": \"C2_A1\",\n  \"person_id\": \"P3\",\n  \"proposal\": {\n    \"contextual_role\": \"A hospital patient wearing a patterned gown and socks.\",\n    \"current_social_cues\": \"P3 faces generally forward with her gaze directed downward.\",\n    \"perception\": \"P3 is standing and using a walker.\",\n    \"current_people_interaction\": \"P4 stands beside P3, but no clear interaction is visible.\",\n    \"current_object_interaction\": \"P3 is holding and using a walker.\",\n    \"current_salient_objects\": \"walker, doorway\",\n    \"current_robot_interaction\": \"P3 does not appear to look toward or interact with the robot.\",\n    \"current_movement\": \"P3 appears to be standing still.\",\n    \"current_spatial_relationship\": \"P3 is right-front, middle distance, and outside the area directly ahead.\",\n    \"prediction\": \"P3 may continue standing with support from the walker.\",\n    \"next_people_interaction\": \"P3 may remain beside P4; further interaction cannot be determined from this image.\",\n    \"next_object_interaction\": \"P3 may continue using the walker.\",\n    \"next_robot_interaction\": \"Cannot tell from this image.\",\n    \"next_movement\": \"P3 may remain standing in place.\",\n    \"next_spatial_relationship\": \"P3 may be right-front, middle distance, and may remain outside the area directly ahead.\"\n  }\n}"
+      },
+      "P4": {
+        "attempt": 1,
+        "response_id": "chatcmpl-EtYBNFIQ7Pfm7ur4S84gDgOH6w6uT",
+        "usage": {
+          "completion_tokens": 325,
+          "prompt_tokens": 4177,
+          "total_tokens": 4502,
+          "completion_tokens_details": {
+            "accepted_prediction_tokens": 0,
+            "audio_tokens": 0,
+            "reasoning_tokens": 0,
+            "rejected_prediction_tokens": 0
+          },
+          "prompt_tokens_details": {
+            "audio_tokens": 0,
+            "cached_tokens": 0,
+            "cache_write_tokens": 4174
+          }
+        },
+        "raw_response": "{\n  \"scene_id\": \"C2_A1\",\n  \"person_id\": \"P4\",\n  \"proposal\": {\n    \"contextual_role\": \"He appears to be a staff member in a hospital, wearing a gray polo and ID badge.\",\n    \"current_social_cues\": \"He is turned toward P3 and looks toward her while extending an arm toward her.\",\n    \"perception\": \"He stands beside P3 and reaches toward her arm.\",\n    \"current_people_interaction\": \"He appears to be interacting with P3, with his hand near her arm.\",\n    \"current_object_interaction\": \"No clear object interaction is visible.\",\n    \"current_salient_objects\": \"doorway, wall-mounted dispenser, handrail\",\n    \"current_robot_interaction\": \"He is not looking toward the camera or robot.\",\n    \"current_movement\": \"He appears to be standing still, leaning slightly toward P3.\",\n    \"current_spatial_relationship\": \"P4 is right-front, near, and outside the area directly ahead.\",\n    \"prediction\": \"He may continue attending to P3 beside him.\",\n    \"next_people_interaction\": \"He may continue interacting with P3.\",\n    \"next_object_interaction\": \"Cannot tell from this image.\",\n    \"next_robot_interaction\": \"Cannot tell from this image.\",\n    \"next_movement\": \"He may remain beside P3 and continue leaning toward her.\",\n    \"next_spatial_relationship\": \"P4 may be right-front, near, and may remain outside the area directly ahead.\"\n  }\n}"
+      }
+    },
+    "C3_A1": {
+      "P1": {
+        "attempt": 1,
+        "response_id": "chatcmpl-EtYBSQwgjDwQzvo5N5cq58GLdOweS",
+        "usage": {
+          "completion_tokens": 312,
+          "prompt_tokens": 4253,
+          "total_tokens": 4565,
+          "completion_tokens_details": {
+            "accepted_prediction_tokens": 0,
+            "audio_tokens": 0,
+            "reasoning_tokens": 0,
+            "rejected_prediction_tokens": 0
+          },
+          "prompt_tokens_details": {
+            "audio_tokens": 0,
+            "cached_tokens": 0,
+            "cache_write_tokens": 4250
+          }
+        },
+        "raw_response": "{\n  \"scene_id\": \"C3_A1\",\n  \"person_id\": \"P1\",\n  \"proposal\": {\n    \"contextual_role\": \"A healthcare worker in scrubs is standing beside a medical supply cart.\",\n    \"current_social_cues\": \"P1 is looking down at a clipboard while facing slightly toward it.\",\n    \"perception\": \"P1 is standing and reading or writing on a clipboard.\",\n    \"current_people_interaction\": \"No clear interaction with other people is visible.\",\n    \"current_object_interaction\": \"P1 is holding and using a clipboard.\",\n    \"current_salient_objects\": \"clipboard, medical supply cart, stacked papers, folded towels\",\n    \"current_robot_interaction\": \"P1 is looking down at the clipboard, not toward the robot.\",\n    \"current_movement\": \"P1 appears to be standing still.\",\n    \"current_spatial_relationship\": \"P1 is left-front, near, and outside the area directly ahead.\",\n    \"prediction\": \"P1 may continue reading or writing on the clipboard.\",\n    \"next_people_interaction\": \"Cannot tell from this image.\",\n    \"next_object_interaction\": \"P1 may continue using the clipboard.\",\n    \"next_robot_interaction\": \"Cannot tell from this image.\",\n    \"next_movement\": \"P1 may remain standing beside the cart.\",\n    \"next_spatial_relationship\": \"P1 may be left-front, near, and may remain outside the area directly ahead.\"\n  }\n}"
+      },
+      "P2": {
+        "attempt": 1,
+        "response_id": "chatcmpl-EtYBWmIHB9SEXfXmtTor7LHg764vt",
+        "usage": {
+          "completion_tokens": 318,
+          "prompt_tokens": 4208,
+          "total_tokens": 4526,
+          "completion_tokens_details": {
+            "accepted_prediction_tokens": 0,
+            "audio_tokens": 0,
+            "reasoning_tokens": 0,
+            "rejected_prediction_tokens": 0
+          },
+          "prompt_tokens_details": {
+            "audio_tokens": 0,
+            "cached_tokens": 0,
+            "cache_write_tokens": 4205
+          }
+        },
+        "raw_response": "{\n  \"scene_id\": \"C3_A1\",\n  \"person_id\": \"P2\",\n  \"proposal\": {\n    \"contextual_role\": \"She appears to be a healthcare worker wearing blue scrubs.\",\n    \"current_social_cues\": \"Her body is turned toward P5, and she is looking in that direction with her hands held together in front of her.\",\n    \"perception\": \"She stands beside P5 with her hands together, looking toward P5.\",\n    \"current_people_interaction\": \"She is oriented toward P5, though no clear interaction is visible.\",\n    \"current_object_interaction\": \"No object interaction is visible.\",\n    \"current_salient_objects\": \"None visible.\",\n    \"current_robot_interaction\": \"She is not looking toward the robot.\",\n    \"current_movement\": \"She appears to be standing still.\",\n    \"current_spatial_relationship\": \"P2 is directly in front, near, and inside the area directly ahead.\",\n    \"prediction\": \"She may remain standing beside P5.\",\n    \"next_people_interaction\": \"She may continue attending to P5, but a clear interaction cannot be determined from this image.\",\n    \"next_object_interaction\": \"Cannot tell from this image.\",\n    \"next_robot_interaction\": \"Cannot tell from this image.\",\n    \"next_movement\": \"She may remain standing in place.\",\n    \"next_spatial_relationship\": \"P2 may be directly in front, near, and may stay in the area directly ahead.\"\n  }\n}"
+      },
+      "P3": {
+        "attempt": 1,
+        "response_id": "chatcmpl-EtYBbxlE77lvAGLoa4nhyYgQVaA8A",
+        "usage": {
+          "completion_tokens": 310,
+          "prompt_tokens": 4168,
+          "total_tokens": 4478,
+          "completion_tokens_details": {
+            "accepted_prediction_tokens": 0,
+            "audio_tokens": 0,
+            "reasoning_tokens": 0,
+            "rejected_prediction_tokens": 0
+          },
+          "prompt_tokens_details": {
+            "audio_tokens": 0,
+            "cached_tokens": 0,
+            "cache_write_tokens": 4165
+          }
+        },
+        "raw_response": "{\n  \"scene_id\": \"C3_A1\",\n  \"person_id\": \"P3\",\n  \"proposal\": {\n    \"contextual_role\": \"She appears to be a patient in a hospital gown, walking with a cane.\",\n    \"current_social_cues\": \"She is looking downward, with her body facing generally toward the camera.\",\n    \"perception\": \"She is walking with the support of a cane.\",\n    \"current_people_interaction\": \"P4 is beside her, but no clear interaction between them is visible.\",\n    \"current_object_interaction\": \"She is holding and using a cane for support.\",\n    \"current_salient_objects\": \"cane, hospital gown\",\n    \"current_robot_interaction\": \"She does not appear to be looking toward the robot.\",\n    \"current_movement\": \"She appears to be moving slowly forward with the cane.\",\n    \"current_spatial_relationship\": \"P3 is right-front, middle distance, and outside the area directly ahead.\",\n    \"prediction\": \"She may continue walking slowly with the cane.\",\n    \"next_people_interaction\": \"Cannot tell from this image.\",\n    \"next_object_interaction\": \"She may continue using the cane.\",\n    \"next_robot_interaction\": \"Cannot tell from this image.\",\n    \"next_movement\": \"She may continue moving slowly forward.\",\n    \"next_spatial_relationship\": \"P3 may be right-front, middle distance, and may remain outside the area directly ahead.\"\n  }\n}"
+      },
+      "P4": {
+        "attempt": 1,
+        "response_id": "chatcmpl-EtYBgCmYaqae7cJ3hz8i7bYHsp5of",
+        "usage": {
+          "completion_tokens": 317,
+          "prompt_tokens": 4177,
+          "total_tokens": 4494,
+          "completion_tokens_details": {
+            "accepted_prediction_tokens": 0,
+            "audio_tokens": 0,
+            "reasoning_tokens": 0,
+            "rejected_prediction_tokens": 0
+          },
+          "prompt_tokens_details": {
+            "audio_tokens": 0,
+            "cached_tokens": 0,
+            "cache_write_tokens": 4174
+          }
+        },
+        "raw_response": "{\n  \"scene_id\": \"C3_A1\",\n  \"person_id\": \"P4\",\n  \"proposal\": {\n    \"contextual_role\": \"He appears to be a staff member in a hospital corridor, wearing a gray polo and an ID badge.\",\n    \"current_social_cues\": \"His head and gaze are angled downward toward P3, and his body faces generally toward the camera.\",\n    \"perception\": \"He is walking beside P3 in the corridor.\",\n    \"current_people_interaction\": \"He is walking alongside P3, though no clear interaction is visible.\",\n    \"current_object_interaction\": \"No clear object interaction is visible.\",\n    \"current_salient_objects\": \"doorway, wall-mounted dispenser\",\n    \"current_robot_interaction\": \"He is not visibly looking toward or interacting with the robot.\",\n    \"current_movement\": \"He appears to be walking slowly toward the camera.\",\n    \"current_spatial_relationship\": \"P4 is right-front, near, and outside the area directly ahead.\",\n    \"prediction\": \"He may continue walking alongside P3.\",\n    \"next_people_interaction\": \"He may continue alongside P3.\",\n    \"next_object_interaction\": \"Cannot tell from this image.\",\n    \"next_robot_interaction\": \"Cannot tell from this image.\",\n    \"next_movement\": \"He may continue walking slowly toward the camera.\",\n    \"next_spatial_relationship\": \"P4 may be right-front, near, and may remain outside the area directly ahead.\"\n  }\n}"
+      },
+      "P5": {
+        "attempt": 1,
+        "response_id": "chatcmpl-EtYBlb2TJTTmxRJP2bUUNu19WVmPb",
+        "usage": {
+          "completion_tokens": 353,
+          "prompt_tokens": 4063,
+          "total_tokens": 4416,
+          "completion_tokens_details": {
+            "accepted_prediction_tokens": 0,
+            "audio_tokens": 0,
+            "reasoning_tokens": 0,
+            "rejected_prediction_tokens": 0
+          },
+          "prompt_tokens_details": {
+            "audio_tokens": 0,
+            "cached_tokens": 0,
+            "cache_write_tokens": 4060
+          }
+        },
+        "raw_response": "{\n  \"scene_id\": \"C3_A1\",\n  \"person_id\": \"P5\",\n  \"proposal\": {\n    \"contextual_role\": \"A healthcare worker wearing dark-blue scrubs and an ID badge.\",\n    \"current_social_cues\": \"P5 faces generally toward the camera, with her gaze angled slightly to her left.\",\n    \"perception\": \"P5 is walking alongside the other people in the hallway.\",\n    \"current_people_interaction\": \"P5 is walking close beside P2, P3, and P4, but no clear interaction is visible.\",\n    \"current_object_interaction\": \"P5 is not visibly holding or using an object.\",\n    \"current_salient_objects\": \"walking cane\",\n    \"current_robot_interaction\": \"P5 is not clearly looking toward or interacting with the robot.\",\n    \"current_movement\": \"P5 appears to be walking forward at a slow pace.\",\n    \"current_spatial_relationship\": \"P5 is directly in front, at a middle distance, and inside the area directly ahead.\",\n    \"prediction\": \"P5 may continue walking forward alongside the nearby people.\",\n    \"next_people_interaction\": \"P5 may continue walking near P2, P3, and P4, but a further interaction cannot be determined from this image.\",\n    \"next_object_interaction\": \"Cannot tell from this image.\",\n    \"next_robot_interaction\": \"Cannot tell from this image.\",\n    \"next_movement\": \"P5 may continue moving forward at a slow pace.\",\n    \"next_spatial_relationship\": \"P5 may be directly in front, at a middle distance, and may stay in the area directly ahead.\"\n  }\n}"
+      }
+    },
+    "C5_A1": {
+      "P1": {
+        "attempt": 1,
+        "response_id": "chatcmpl-EtYBqAJ2tG9xUVuvd2hN5NFJ3JZol",
+        "usage": {
+          "completion_tokens": 325,
+          "prompt_tokens": 4191,
+          "total_tokens": 4516,
+          "completion_tokens_details": {
+            "accepted_prediction_tokens": 0,
+            "audio_tokens": 0,
+            "reasoning_tokens": 0,
+            "rejected_prediction_tokens": 0
+          },
+          "prompt_tokens_details": {
+            "audio_tokens": 0,
+            "cached_tokens": 0,
+            "cache_write_tokens": 4188
+          }
+        },
+        "raw_response": "{\n  \"scene_id\": \"C5_A1\",\n  \"person_id\": \"P1\",\n  \"proposal\": {\n    \"contextual_role\": \"She appears to be a healthcare worker wearing scrubs and holding a clipboard.\",\n    \"current_social_cues\": \"She is looking down at the clipboard, with her body facing generally toward the camera.\",\n    \"perception\": \"She is standing beside a wheeled supply cart and reading or checking a clipboard.\",\n    \"current_people_interaction\": \"No clear interaction with another person is visible.\",\n    \"current_object_interaction\": \"She holds and looks at a clipboard with both hands.\",\n    \"current_salient_objects\": \"clipboard, wheeled supply cart, stacked folders, folded linens\",\n    \"current_robot_interaction\": \"She is looking down at the clipboard rather than toward the robot.\",\n    \"current_movement\": \"She appears to be standing still.\",\n    \"current_spatial_relationship\": \"P1 is left-front, middle distance, and outside the area directly ahead.\",\n    \"prediction\": \"She may continue checking the clipboard while standing beside the cart.\",\n    \"next_people_interaction\": \"Cannot tell from this image.\",\n    \"next_object_interaction\": \"She may continue holding and looking at the clipboard.\",\n    \"next_robot_interaction\": \"Cannot tell from this image.\",\n    \"next_movement\": \"She may remain standing beside the cart.\",\n    \"next_spatial_relationship\": \"P1 may be left-front, middle distance, and may remain outside the area directly ahead.\"\n  }\n}"
+      },
+      "P2": {
+        "attempt": 1,
+        "response_id": "chatcmpl-EtYBuA6RHGpz2mAelFBTpdYWJQJ6z",
+        "usage": {
+          "completion_tokens": 313,
+          "prompt_tokens": 4210,
+          "total_tokens": 4523,
+          "completion_tokens_details": {
+            "accepted_prediction_tokens": 0,
+            "audio_tokens": 0,
+            "reasoning_tokens": 0,
+            "rejected_prediction_tokens": 0
+          },
+          "prompt_tokens_details": {
+            "audio_tokens": 0,
+            "cached_tokens": 0,
+            "cache_write_tokens": 4207
+          }
+        },
+        "raw_response": "{\n  \"scene_id\": \"C5_A1\",\n  \"person_id\": \"P2\",\n  \"proposal\": {\n    \"contextual_role\": \"She appears to be a healthcare worker wearing blue scrubs.\",\n    \"current_social_cues\": \"She is turned toward P1 and looks to her left, with one hand raised near her waist.\",\n    \"perception\": \"She is walking while looking toward P1.\",\n    \"current_people_interaction\": \"She is near P1, but no clear interaction between them is visible.\",\n    \"current_object_interaction\": \"She is not visibly holding or using an object.\",\n    \"current_salient_objects\": \"P1, medical supply cart\",\n    \"current_robot_interaction\": \"She does not appear to be looking toward or interacting with the robot.\",\n    \"current_movement\": \"She appears to be walking slowly toward the foreground.\",\n    \"current_spatial_relationship\": \"P2 is left-front, middle distance, and outside the area directly ahead.\",\n    \"prediction\": \"She may continue walking toward the foreground.\",\n    \"next_people_interaction\": \"Cannot tell from this image.\",\n    \"next_object_interaction\": \"Cannot tell from this image.\",\n    \"next_robot_interaction\": \"Cannot tell from this image.\",\n    \"next_movement\": \"She may continue moving toward the foreground.\",\n    \"next_spatial_relationship\": \"P2 may be left-front, middle distance, and may remain outside the area directly ahead.\"\n  }\n}",
+        "salient_object_retry": {
+          "prompt_version": "person-state-v6.1-salient-objects",
+          "response_id": "chatcmpl-EtYEWAA4p81TwenoojxxZ8MhIzK5E",
+          "raw_response": "{\n  \"scene_id\": \"C5_A1\",\n  \"person_id\": \"P2\",\n  \"proposal\": {\n    \"contextual_role\": \"A healthcare worker wearing blue scrubs.\",\n    \"current_social_cues\": \"Her head and gaze are turned to her left, and one hand is raised near her torso.\",\n    \"perception\": \"She is walking through the lobby while looking to her left.\",\n    \"current_people_interaction\": \"No clear interaction with another person is visible.\",\n    \"current_object_interaction\": \"She is not visibly holding or using an object.\",\n    \"current_salient_objects\": \"None visible.\",\n    \"current_robot_interaction\": \"She does not appear to be looking toward or interacting with the robot.\",\n    \"current_movement\": \"She is walking, with one foot lifted; her direction and speed are not clear.\",\n    \"current_spatial_relationship\": \"P2 is left-front, middle distance, and outside the area directly ahead.\",\n    \"prediction\": \"She may continue walking through the lobby.\",\n    \"next_people_interaction\": \"Cannot tell from this image.\",\n    \"next_object_interaction\": \"Cannot tell from this image.\",\n    \"next_robot_interaction\": \"Cannot tell from this image.\",\n    \"next_movement\": \"She may continue walking.\",\n    \"next_spatial_relationship\": \"P2 may be left-front, middle distance, and may remain outside the area directly ahead.\"\n  }\n}"
+        }
+      },
+      "P3": {
+        "attempt": 1,
+        "response_id": "chatcmpl-EtYByEu6uqt5iQjTVM8uoc5Oesmjv",
+        "usage": {
+          "completion_tokens": 296,
+          "prompt_tokens": 4138,
+          "total_tokens": 4434,
+          "completion_tokens_details": {
+            "accepted_prediction_tokens": 0,
+            "audio_tokens": 0,
+            "reasoning_tokens": 0,
+            "rejected_prediction_tokens": 0
+          },
+          "prompt_tokens_details": {
+            "audio_tokens": 0,
+            "cached_tokens": 0,
+            "cache_write_tokens": 4135
+          }
+        },
+        "raw_response": "{\n  \"scene_id\": \"C5_A1\",\n  \"person_id\": \"P3\",\n  \"proposal\": {\n    \"contextual_role\": \"She appears to be a hospital patient wearing a gown and socks.\",\n    \"current_social_cues\": \"She is turned toward P4 and looking in his direction.\",\n    \"perception\": \"She is standing with a cane beside her.\",\n    \"current_people_interaction\": \"She is near P4, but no clear interaction is visible.\",\n    \"current_object_interaction\": \"She holds and uses a cane for support.\",\n    \"current_salient_objects\": \"cane, doorway\",\n    \"current_robot_interaction\": \"She is not visibly looking toward or responding to the robot.\",\n    \"current_movement\": \"She appears to be standing still.\",\n    \"current_spatial_relationship\": \"P3 is right-front, middle distance, and outside the area directly ahead.\",\n    \"prediction\": \"She may remain standing beside her cane.\",\n    \"next_people_interaction\": \"Cannot tell from this image.\",\n    \"next_object_interaction\": \"She may continue using the cane for support.\",\n    \"next_robot_interaction\": \"Cannot tell from this image.\",\n    \"next_movement\": \"She may remain still.\",\n    \"next_spatial_relationship\": \"P3 may be right-front, middle distance, and may remain outside the area directly ahead.\"\n  }\n}"
+      },
+      "P4": {
+        "attempt": 1,
+        "response_id": "chatcmpl-EtYC2DybI3tiNgYixlazr9p7lZlDW",
+        "usage": {
+          "completion_tokens": 314,
+          "prompt_tokens": 4153,
+          "total_tokens": 4467,
+          "completion_tokens_details": {
+            "accepted_prediction_tokens": 0,
+            "audio_tokens": 0,
+            "reasoning_tokens": 0,
+            "rejected_prediction_tokens": 0
+          },
+          "prompt_tokens_details": {
+            "audio_tokens": 0,
+            "cached_tokens": 0,
+            "cache_write_tokens": 4150
+          }
+        },
+        "raw_response": "{\n  \"scene_id\": \"C5_A1\",\n  \"person_id\": \"P4\",\n  \"proposal\": {\n    \"contextual_role\": \"He appears to be a staff member wearing a gray polo and an ID badge in a hospital or clinic.\",\n    \"current_social_cues\": \"He is turned toward the doorway and looking to his left, away from the camera.\",\n    \"perception\": \"He stands beside the doorway, facing toward it.\",\n    \"current_people_interaction\": \"P3 is nearby, but no clear interaction between them is visible.\",\n    \"current_object_interaction\": \"He is not visibly holding or using an object.\",\n    \"current_salient_objects\": \"doorway, wall-mounted dispenser\",\n    \"current_robot_interaction\": \"He does not appear to be looking toward or responding to the robot.\",\n    \"current_movement\": \"He appears to be standing still.\",\n    \"current_spatial_relationship\": \"P4 is right-front, middle distance, and outside the area directly ahead.\",\n    \"prediction\": \"He may remain standing beside the doorway.\",\n    \"next_people_interaction\": \"Cannot tell from this image.\",\n    \"next_object_interaction\": \"Cannot tell from this image.\",\n    \"next_robot_interaction\": \"Cannot tell from this image.\",\n    \"next_movement\": \"He may stay in place.\",\n    \"next_spatial_relationship\": \"P4 may be right-front, middle distance, and may remain outside the area directly ahead.\"\n  }\n}"
+      },
+      "P6": {
+        "attempt": 1,
+        "response_id": "chatcmpl-EtYC6lVs6b0P2h8yv7ZrltJWmu65K",
+        "usage": {
+          "completion_tokens": 300,
+          "prompt_tokens": 4020,
+          "total_tokens": 4320,
+          "completion_tokens_details": {
+            "accepted_prediction_tokens": 0,
+            "audio_tokens": 0,
+            "reasoning_tokens": 0,
+            "rejected_prediction_tokens": 0
+          },
+          "prompt_tokens_details": {
+            "audio_tokens": 0,
+            "cached_tokens": 0,
+            "cache_write_tokens": 4017
+          }
+        },
+        "raw_response": "{\n  \"scene_id\": \"C5_A1\",\n  \"person_id\": \"P6\",\n  \"proposal\": {\n    \"contextual_role\": \"She appears to be a hospital staff member wearing dark-blue scrubs.\",\n    \"current_social_cues\": \"Her body is turned toward the reception desk, and she looks to her right.\",\n    \"perception\": \"She stands behind the reception desk with her upper body visible above the counter.\",\n    \"current_people_interaction\": \"No clear interaction with another person is visible.\",\n    \"current_object_interaction\": \"No object use or handling by P6 is clearly visible.\",\n    \"current_salient_objects\": \"reception counter\",\n    \"current_robot_interaction\": \"She does not appear to be looking toward the robot.\",\n    \"current_movement\": \"She appears to be standing still.\",\n    \"current_spatial_relationship\": \"P6 is left-front, far, and outside the area directly ahead.\",\n    \"prediction\": \"She may remain standing behind the reception desk.\",\n    \"next_people_interaction\": \"Cannot tell from this image.\",\n    \"next_object_interaction\": \"Cannot tell from this image.\",\n    \"next_robot_interaction\": \"Cannot tell from this image.\",\n    \"next_movement\": \"She may remain still.\",\n    \"next_spatial_relationship\": \"P6 may be left-front, far, and may remain outside the area directly ahead.\"\n  }\n}"
+      },
+      "P7": {
+        "attempt": 1,
+        "response_id": "chatcmpl-EtYCBezAi2Lo9uoXiIHEsn9JScRSF",
+        "usage": {
+          "completion_tokens": 303,
+          "prompt_tokens": 4016,
+          "total_tokens": 4319,
+          "completion_tokens_details": {
+            "accepted_prediction_tokens": 0,
+            "audio_tokens": 0,
+            "reasoning_tokens": 0,
+            "rejected_prediction_tokens": 0
+          },
+          "prompt_tokens_details": {
+            "audio_tokens": 0,
+            "cached_tokens": 0,
+            "cache_write_tokens": 4013
+          }
+        },
+        "raw_response": "{\n  \"scene_id\": \"C5_A1\",\n  \"person_id\": \"P7\",\n  \"proposal\": {\n    \"contextual_role\": \"She appears to be a receptionist or staff member at the hospital desk.\",\n    \"current_social_cues\": \"She is turned slightly toward the right and looking that way, with one hand raised in a gesture.\",\n    \"perception\": \"She stands behind the reception desk and gestures with one hand.\",\n    \"current_people_interaction\": \"No clear interaction with another person is visible.\",\n    \"current_object_interaction\": \"No object interaction is clearly visible.\",\n    \"current_salient_objects\": \"reception desk, computer monitor\",\n    \"current_robot_interaction\": \"She does not appear to be looking toward the robot.\",\n    \"current_movement\": \"She appears to be standing still.\",\n    \"current_spatial_relationship\": \"P7 is left-front, far, and outside the area directly ahead.\",\n    \"prediction\": \"She may continue standing at the desk and gesturing.\",\n    \"next_people_interaction\": \"Cannot tell from this image.\",\n    \"next_object_interaction\": \"Cannot tell from this image.\",\n    \"next_robot_interaction\": \"Cannot tell from this image.\",\n    \"next_movement\": \"She may remain standing in place.\",\n    \"next_spatial_relationship\": \"P7 may be left-front, far, and may remain outside the area directly ahead.\"\n  }\n}"
+      },
+      "P8": {
+        "attempt": 1,
+        "response_id": "chatcmpl-EtYCFuG4GdN1SfEPk6gXRhEuB94cZ",
+        "usage": {
+          "completion_tokens": 321,
+          "prompt_tokens": 4463,
+          "total_tokens": 4784,
+          "completion_tokens_details": {
+            "accepted_prediction_tokens": 0,
+            "audio_tokens": 0,
+            "reasoning_tokens": 0,
+            "rejected_prediction_tokens": 0
+          },
+          "prompt_tokens_details": {
+            "audio_tokens": 0,
+            "cached_tokens": 0,
+            "cache_write_tokens": 4460
+          }
+        },
+        "raw_response": "{\n  \"scene_id\": \"C5_A1\",\n  \"person_id\": \"P8\",\n  \"proposal\": {\n    \"contextual_role\": \"He appears to be a visitor speaking with staff at a hospital reception desk.\",\n    \"current_social_cues\": \"He faces the reception staff and looks toward them while one hand is raised near the desk.\",\n    \"perception\": \"He is standing at the reception desk and conversing with a staff member.\",\n    \"current_people_interaction\": \"He is interacting with P7 at the reception desk.\",\n    \"current_object_interaction\": \"No clear object interaction is visible.\",\n    \"current_salient_objects\": \"reception desk, paper or document, computer monitor\",\n    \"current_robot_interaction\": \"He is not visibly looking toward or responding to the robot.\",\n    \"current_movement\": \"He appears to be standing still.\",\n    \"current_spatial_relationship\": \"P8 is directly in front, middle distance, and partly intersects the area directly ahead.\",\n    \"prediction\": \"He may continue speaking with P7 at the reception desk.\",\n    \"next_people_interaction\": \"He may continue interacting with P7.\",\n    \"next_object_interaction\": \"Cannot tell from this image.\",\n    \"next_robot_interaction\": \"Cannot tell from this image.\",\n    \"next_movement\": \"He may remain standing at the desk.\",\n    \"next_spatial_relationship\": \"P8 may be directly in front, middle distance, and may stay in the area directly ahead.\"\n  }\n}"
+      }
+    }
+  }
+}

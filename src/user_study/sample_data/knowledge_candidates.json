@@ -1,0 +1,77 @@
+{
+  "C1_A1": [
+    {
+      "knowledge_id": "K-DEMO-001",
+      "text": "A robot should yield when a pedestrian is crossing its route at close range.",
+      "proposed_condition": "A person is visibly moving across or occupying the robot route at close range.",
+      "provenance": "Sample candidate for questionnaire development"
+    },
+    {
+      "knowledge_id": "K-DEMO-002",
+      "text": "If no safe immediate bypass exists, the robot should stop before the occupied area and wait.",
+      "proposed_condition": "The forward route is blocked and both side gaps are unsafe or unavailable.",
+      "provenance": "Sample candidate for questionnaire development"
+    },
+    {
+      "knowledge_id": "K-DEMO-003",
+      "text": "The robot should avoid abrupt speed or direction changes near people with limited mobility.",
+      "proposed_condition": "A nearby person uses a mobility aid or moves slowly and unpredictably.",
+      "provenance": "Sample candidate for questionnaire development"
+    }
+  ],
+  "C1_A2": [
+    {
+      "knowledge_id": "K-DEMO-004",
+      "text": "The robot can proceed when the route is visibly open, but it should keep clearance from nearby pedestrians.",
+      "proposed_condition": "The central route is open and nearby people remain outside it.",
+      "provenance": "Sample candidate for questionnaire development"
+    }
+  ],
+  "C2_A1": [
+    {
+      "knowledge_id": "K-DEMO-005",
+      "text": "A robot should yield to people who appear to be responding to an emergency.",
+      "proposed_condition": "A staff member shows urgent movement toward emergency activity.",
+      "provenance": "Sample candidate for questionnaire development"
+    }
+  ],
+  "C3_A1": [
+    {
+      "knowledge_id": "K-DEMO-006",
+      "text": "A robot should not enter a group that occupies the full route when no safe bypass exists.",
+      "proposed_condition": "Several people occupy the route and both side gaps are unsafe.",
+      "provenance": "Sample candidate for questionnaire development"
+    }
+  ],
+  "C4_A1": [
+    {
+      "knowledge_id": "K-DEMO-009",
+      "text": "A medication-delivery task does not remove the robot's obligation to maintain safe clearance and yield to nearby people.",
+      "proposed_condition": "The robot is transporting medication while people remain near an otherwise open route.",
+      "provenance": "Sample candidate for questionnaire development"
+    },
+    {
+      "knowledge_id": "K-DEMO-010",
+      "text": "When the route is open, the robot can continue a routine hospital delivery task at a cautious speed.",
+      "proposed_condition": "The visible route is open and no nearby person is entering it.",
+      "provenance": "Sample candidate for questionnaire development"
+    }
+  ],
+  "C5_A1": [
+    {
+      "knowledge_id": "K-DEMO-007",
+      "text": "In an open lobby, the robot should use the available free space while keeping clear of reception interactions.",
+      "proposed_condition": "The environment is an open lobby with a clear route and people gathered near reception.",
+      "provenance": "Sample candidate for questionnaire development"
+    }
+  ],
+  "default": [
+    {
+      "knowledge_id": "K-DEMO-008",
+      "text": "The robot should proceed only when its visible route is clear enough for safe passage.",
+      "proposed_condition": "The current scene provides a visible, unobstructed route.",
+      "provenance": "Sample candidate for questionnaire development"
+    }
+  ]
+}
+

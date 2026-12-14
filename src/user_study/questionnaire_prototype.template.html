@@ -1,0 +1,869 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Know2SocNav questionnaire prototype</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22><rect width=%2264%22 height=%2264%22 rx=%2210%22 fill=%22%232c4cd0%22/><path d=%22M14 42V22h9l9 12 9-12h9v20h-8V31L32 44 22 31v11z%22 fill=%22white%22/></svg>">
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f7f7f4;
+      --surface: #ffffff;
+      --border: #e3e3dc;
+      --border-bright: #8e8e8a;
+      --text: #17191c;
+      --text-dim: #575c63;
+      --accent: #2c4cd0;
+      --accent-dim: rgb(44 76 208 / 0.12);
+      --ok: #1d7443;
+      --warn: #836000;
+      --risk: #b3301d;
+      --info: #1b6a94;
+      --t-label: .75rem;
+      --t-small: .875rem;
+      --t-body: 1rem;
+      --t-lead: 1.25rem;
+      --t-h2: 1.625rem;
+      --t-h1: clamp(2.25rem, 5.5vw, 4rem);
+      --s-1: .25rem;
+      --s-2: .5rem;
+      --s-3: .75rem;
+      --s-4: 1rem;
+      --s-5: 1.5rem;
+      --s-6: 2rem;
+      --s-7: 3rem;
+      --s-8: 4.5rem;
+      --r-1: 4px;
+      --r-2: 10px;
+      --ease: cubic-bezier(.16, 1, .3, 1);
+      --fast: 150ms;
+      --med: 300ms;
+      --lift: 0 14px 36px rgb(18 22 20 / .10);
+    }
+
+    * { box-sizing: border-box; }
+    html { font-size: 17px; scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background:
+        linear-gradient(var(--border) 1px, transparent 1px),
+        linear-gradient(90deg, var(--border) 1px, transparent 1px),
+        var(--bg);
+      background-size: 24px 24px;
+      color: var(--text);
+      font-family: "Noto Sans", "DejaVu Sans", sans-serif;
+      font-size: var(--t-body);
+      line-height: 1.58;
+      font-kerning: normal;
+      font-synthesis: none;
+    }
+    button, input, textarea, select { font: inherit; }
+    button, select, input, textarea { color: var(--text); }
+    ::selection { background: var(--accent-dim); }
+
+    .local-strip {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      justify-content: space-between;
+      gap: var(--s-4);
+      padding: var(--s-2) max(var(--s-4), calc((100vw - 64rem) / 2));
+      border-bottom: 1px solid var(--border);
+      background: rgb(247 247 244 / .96);
+      backdrop-filter: blur(10px);
+      color: var(--text-dim);
+      font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace;
+      font-size: var(--t-label);
+      letter-spacing: .05em;
+      text-transform: uppercase;
+    }
+    .local-strip strong { color: var(--ok); }
+
+    main {
+      width: min(64rem, calc(100% - 2rem));
+      margin: 0 auto;
+      padding: var(--s-7) 0 var(--s-8);
+    }
+    .kicker {
+      display: flex;
+      align-items: center;
+      gap: var(--s-3);
+      margin-bottom: var(--s-4);
+      color: var(--accent);
+      font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace;
+      font-size: var(--t-label);
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+    .kicker::before { content: ""; width: 2rem; height: 2px; background: var(--accent); }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 {
+      max-width: 15ch;
+      margin-bottom: var(--s-4);
+      font-family: Georgia, "Noto Serif", serif;
+      font-size: var(--t-h1);
+      font-weight: 500;
+      line-height: 1.04;
+      letter-spacing: -.035em;
+      text-wrap: balance;
+    }
+    h2 {
+      margin-bottom: var(--s-3);
+      font-family: Georgia, "Noto Serif", serif;
+      font-size: var(--t-h2);
+      font-weight: 600;
+      line-height: 1.2;
+      letter-spacing: -.01em;
+      text-wrap: balance;
+    }
+    h3 { margin-bottom: var(--s-2); font-size: var(--t-body); }
+    .deck { max-width: 52ch; margin-bottom: var(--s-7); color: var(--text-dim); font-size: var(--t-lead); }
+    .deck strong { color: var(--text); }
+
+    .prototype-tools {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: var(--s-5);
+      align-items: end;
+      padding: var(--s-5);
+      border: 1px dashed var(--border-bright);
+      border-radius: var(--r-2);
+      background: var(--surface);
+      box-shadow: var(--lift);
+    }
+    .tool-label, label > span, .eyebrow {
+      display: block;
+      margin-bottom: var(--s-2);
+      color: var(--text-dim);
+      font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace;
+      font-size: var(--t-label);
+      font-weight: 700;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+    }
+    select, input[type="text"], textarea {
+      width: 100%;
+      border: 1px solid var(--border-bright);
+      border-radius: var(--r-1);
+      background: var(--surface);
+      padding: var(--s-3) var(--s-4);
+      outline: none;
+      transition: border-color var(--fast), box-shadow var(--fast);
+    }
+    textarea { min-height: 7.5rem; resize: vertical; line-height: 1.5; }
+    select:focus, input:focus, textarea:focus, button:focus-visible {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-dim);
+    }
+    button {
+      min-height: 2.6rem;
+      border: 1px solid var(--border-bright);
+      border-radius: var(--r-1);
+      background: var(--surface);
+      padding: var(--s-2) var(--s-4);
+      cursor: pointer;
+      font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace;
+      font-size: var(--t-small);
+      font-weight: 700;
+      transition: transform var(--fast), border-color var(--fast), background var(--fast);
+    }
+    button:hover { border-color: var(--accent); transform: translateY(-1px); }
+    button.primary { border-color: var(--accent); background: var(--accent); color: white; }
+    button.primary:hover { background: #203daf; }
+    button.quiet { color: var(--text-dim); }
+    button:disabled { cursor: not-allowed; opacity: .48; transform: none; }
+
+    .task-panel {
+      display: grid;
+      grid-template-columns: 9rem minmax(0, 1fr);
+      gap: var(--s-5);
+      margin-top: var(--s-7);
+      padding: var(--s-5) 0;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+    .task-panel p { max-width: 58ch; margin: 0; font-size: var(--t-lead); }
+    details.dev-details { margin-top: var(--s-3); color: var(--text-dim); font-size: var(--t-small); }
+    details.dev-details summary { cursor: pointer; }
+
+    figure { margin: var(--s-7) 0; }
+    .scene-frame {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      border-radius: var(--r-2);
+      background: var(--border);
+      box-shadow: var(--lift);
+    }
+    .scene-frame.single { grid-template-columns: minmax(0, 1fr); }
+    .image-panel { min-width: 0; background: var(--surface); }
+    .image-label {
+      display: flex;
+      justify-content: space-between;
+      gap: var(--s-3);
+      padding: var(--s-3) var(--s-4);
+      border-bottom: 1px solid var(--border);
+      font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace;
+      font-size: var(--t-small);
+    }
+    .image-label span:last-child { color: var(--text-dim); }
+    .image-panel img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: contain; background: #eef0ed; }
+    figcaption { margin-top: var(--s-3); color: var(--text-dim); }
+    figcaption strong { color: var(--text); font-family: "Noto Sans Mono", monospace; font-size: var(--t-small); }
+
+    .stepper {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 1px;
+      margin: var(--s-8) 0 var(--s-7);
+      overflow: hidden;
+      border: 1px solid var(--border);
+      border-radius: var(--r-2);
+      background: var(--border);
+    }
+    .step-button {
+      min-height: 5.25rem;
+      border: 0;
+      border-radius: 0;
+      background: var(--surface);
+      padding: var(--s-3);
+      text-align: left;
+      color: var(--text-dim);
+    }
+    .step-button .step-no { display: block; margin-bottom: var(--s-2); color: inherit; font-variant-numeric: tabular-nums; }
+    .step-button.active { background: var(--accent); color: white; }
+    .step-button.done { color: var(--ok); }
+    .step-button.locked { opacity: .48; }
+    .step-button:hover { transform: none; }
+
+    .question-section {
+      min-height: 30rem;
+      padding: var(--s-6);
+      border: 1px solid var(--border);
+      border-radius: var(--r-2);
+      background: var(--surface);
+      box-shadow: var(--lift);
+      animation: rise var(--med) var(--ease) both;
+    }
+    .section-intro { max-width: 62ch; margin-bottom: var(--s-6); color: var(--text-dim); }
+    .person-grid { display: grid; gap: var(--s-4); }
+    .person-card, .candidate-card {
+      display: grid;
+      grid-template-columns: 5rem minmax(0, 1fr);
+      gap: var(--s-5);
+      padding: var(--s-5) 0;
+      border-top: 1px solid var(--border);
+    }
+    .person-card:first-child, .candidate-card:first-child { border-top: 0; padding-top: 0; }
+    .person-id {
+      display: grid;
+      place-items: center;
+      width: 3.4rem;
+      height: 3.4rem;
+      border: 2px solid var(--accent);
+      border-radius: 50%;
+      color: var(--accent);
+      font-family: "Noto Sans Mono", monospace;
+      font-weight: 700;
+    }
+    .field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); }
+    .field-help { margin: var(--s-2) 0 0; color: var(--text-dim); font-size: var(--t-small); }
+    .actions { display: flex; justify-content: space-between; gap: var(--s-4); margin-top: var(--s-6); padding-top: var(--s-5); border-top: 1px solid var(--border); }
+    .actions .right { display: flex; gap: var(--s-3); margin-left: auto; }
+
+    .notice, .knowledge-statement, .system-instruction {
+      padding: var(--s-4);
+      border-radius: var(--r-2);
+      background: var(--accent-dim);
+    }
+    .notice { margin-bottom: var(--s-5); color: var(--text-dim); }
+    .knowledge-statement, .system-instruction { margin-bottom: var(--s-4); font-size: var(--t-lead); }
+    .candidate-id { color: var(--accent); font-family: "Noto Sans Mono", monospace; font-size: var(--t-small); font-weight: 700; }
+    .score-row { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: var(--s-3) 0 var(--s-5); }
+    .score-choice input { position: absolute; opacity: 0; pointer-events: none; }
+    .score-choice span {
+      display: grid;
+      place-items: center;
+      width: 2.8rem;
+      height: 2.8rem;
+      border: 1px solid var(--border-bright);
+      border-radius: 50%;
+      cursor: pointer;
+      font-family: "Noto Sans Mono", monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .score-choice input:checked + span { border-color: var(--accent); background: var(--accent); color: white; }
+    .score-choice input:focus-visible + span { box-shadow: 0 0 0 3px var(--accent-dim); }
+    .condition-review { transition: opacity var(--med); }
+    .condition-review.low-relevance { opacity: .45; }
+    .condition-note { color: var(--warn); font-size: var(--t-small); }
+    .stack { display: grid; gap: var(--s-5); }
+    .checkbox-row { display: flex; align-items: flex-start; gap: var(--s-3); }
+    .checkbox-row input { margin-top: .35rem; accent-color: var(--accent); }
+    .validation { min-height: 1.5rem; margin-top: var(--s-3); color: var(--risk); font-size: var(--t-small); }
+
+    .complete-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; margin: var(--s-5) 0; background: var(--border); border: 1px solid var(--border); border-radius: var(--r-2); overflow: hidden; }
+    .complete-cell { padding: var(--s-5); background: var(--surface); }
+    .complete-value { display: block; font-size: 2.25rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .privacy-note { margin-top: var(--s-6); color: var(--text-dim); font-size: var(--t-small); }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+    @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; animation: none !important; transition: none !important; } }
+    @media (max-width: 760px) {
+      .local-strip { position: static; flex-direction: column; }
+      main { width: min(100% - 1rem, 64rem); padding-top: var(--s-6); }
+      .prototype-tools, .task-panel, .scene-frame, .field-grid, .complete-grid { grid-template-columns: minmax(0, 1fr); }
+      .stepper { grid-template-columns: minmax(0, 1fr); }
+      .step-button { min-height: auto; }
+      .person-card, .candidate-card { grid-template-columns: minmax(0, 1fr); }
+      .question-section { padding: var(--s-4); }
+      .actions { flex-direction: column; }
+      .actions .right { width: 100%; margin-left: 0; }
+      .actions button { flex: 1; }
+    }
+    @media print {
+      body { background: white; }
+      .local-strip, .prototype-tools, .stepper, .actions { display: none !important; }
+      .question-section, .scene-frame { box-shadow: none; }
+    }
+
+    /* Designer review: plain questionnaire layout. */
+    body { background: #f5f5f5; line-height: 1.45; }
+    main { width: min(72rem, calc(100% - 2rem)); padding: 2rem 0 4rem; }
+    h1 { max-width: none; margin: 0 0 1.5rem; font-family: inherit; font-size: 1.75rem; font-weight: 650; letter-spacing: 0; }
+    h2 { margin-bottom: 1rem; font-family: inherit; font-size: 1.25rem; letter-spacing: 0; }
+    .prototype-tools {
+      grid-template-columns: minmax(12rem, 24rem) auto;
+      justify-content: space-between;
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
+    }
+    .tool-label, label > span, .eyebrow {
+      margin-bottom: .35rem;
+      color: var(--text);
+      font-family: inherit;
+      font-size: .9rem;
+      font-weight: 600;
+      letter-spacing: 0;
+      text-transform: none;
+    }
+    button { font-family: inherit; font-weight: 600; }
+    button:hover { transform: none; }
+    .task-panel {
+      display: block;
+      margin-top: 1.5rem;
+      padding: 1rem 0;
+      border-top: 1px solid var(--border);
+      border-bottom: 0;
+    }
+    .task-panel p { max-width: none; font-size: 1rem; }
+    figure { margin: 1rem 0 1.5rem; }
+    .scene-frame { gap: 1rem; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+    .image-panel { border: 1px solid var(--border); }
+    .image-label { padding: .5rem .75rem; font-family: inherit; font-size: .9rem; }
+    .stepper {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .5rem;
+      margin: 1.5rem 0 1rem;
+      overflow: visible;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+    }
+    .step-button {
+      min-height: 2.5rem;
+      border: 1px solid var(--border-bright);
+      border-radius: var(--r-1);
+      padding: .5rem .75rem;
+      color: var(--text);
+      text-align: center;
+    }
+    .step-button .step-no { display: inline; margin: 0 .35rem 0 0; }
+    .step-button.active { border-color: var(--accent); background: var(--accent); color: white; }
+    .question-section {
+      min-height: 0;
+      padding: 1.5rem;
+      border-radius: var(--r-1);
+      box-shadow: none;
+      animation: none;
+    }
+    .person-card, .candidate-card { grid-template-columns: 4rem minmax(0, 1fr); gap: 1rem; padding: 1rem 0; }
+    .person-id { display: block; width: auto; height: auto; border: 0; border-radius: 0; color: var(--text); font-family: inherit; }
+    .knowledge-statement, .system-instruction { padding: .75rem; border-radius: var(--r-1); background: #f3f4f6; font-size: 1rem; }
+    .score-choice span { border-radius: var(--r-1); }
+    .condition-review.low-relevance { display: none; }
+    .actions { margin-top: 1.5rem; padding-top: 1rem; }
+    .validation { display: none; }
+    @media (max-width: 760px) {
+      main { width: min(100% - 1rem, 72rem); padding-top: 1rem; }
+      .prototype-tools, .scene-frame, .field-grid { grid-template-columns: minmax(0, 1fr); }
+      .stepper { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .person-card, .candidate-card { grid-template-columns: minmax(0, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Questionnaire</h1>
+    </header>
+
+    <section class="prototype-tools" aria-label="Prototype controls">
+      <label>
+        <span>Scene</span>
+        <select id="sceneSelect"></select>
+      </label>
+      <button id="resetButton" class="quiet" type="button">Reset</button>
+    </section>
+
+    <section class="task-panel" aria-labelledby="taskTitle">
+      <div class="eyebrow" id="taskTitle">Robot task</div>
+      <p id="robotTask"></p>
+    </section>
+
+    <figure>
+      <div id="sceneFrame" class="scene-frame" role="img" aria-label="Baseline and current scene images"></div>
+    </figure>
+
+    <nav id="stepper" class="stepper" aria-label="Questionnaire steps"></nav>
+    <section id="questionSection" class="question-section" aria-live="polite"></section>
+  </main>
+
+  <script>
+    const STUDY = __STUDY_JSON__;
+    const CANDIDATES = __CANDIDATES_JSON__;
+    const IMAGES = __IMAGES_JSON__;
+    const STORAGE_KEY = "know2socnav-questionnaire-prototype-v1";
+    const STEP_NAMES = [
+      "Scene state",
+      "Independent knowledge",
+      "Knowledge review",
+      "Independent instruction",
+      "Instruction review"
+    ];
+
+    const neutralSceneNames = {
+      B0: "B0 · Baseline",
+      C1_A1: "C1 A1 · Variation 1",
+      C1_A2: "C1 A2 · Variation 2",
+      C2_A1: "C2 A1 · Variation 3",
+      C3_A1: "C3 A1 · Variation 4",
+      C4_A1: "C4 A1 · Robot task variation",
+      C5_A1: "C5 A1 · Variation 5"
+    };
+
+    function blankState() {
+      return {
+        currentScene: STUDY.default_image_id,
+        scenes: {}
+      };
+    }
+
+    function loadState() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || blankState();
+      } catch (_) {
+        return blankState();
+      }
+    }
+
+    let appState = loadState();
+    if (!STUDY.scenes[appState.currentScene]) appState.currentScene = STUDY.default_image_id;
+
+    function sceneState(sceneId = appState.currentScene) {
+      if (!appState.scenes[sceneId]) {
+        appState.scenes[sceneId] = { step: 1, unlocked: 1, answers: {}, complete: false };
+      }
+      return appState.scenes[sceneId];
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    function sceneCandidates(sceneId) {
+      return CANDIDATES[sceneId] || CANDIDATES.default || [];
+    }
+
+    function visualSceneId(sceneId = appState.currentScene) {
+      return STUDY.scenes[sceneId].visual_scene_id || sceneId;
+    }
+
+    function sceneStateOwner(sceneId = appState.currentScene) {
+      return sceneState(STUDY.scenes[sceneId].scene_state_id || sceneId);
+    }
+
+    function robotTask(sceneId = appState.currentScene) {
+      return STUDY.scenes[sceneId].robot_task || STUDY.robot_task;
+    }
+
+    function renderSceneSelector() {
+      const select = document.getElementById("sceneSelect");
+      select.innerHTML = Object.keys(STUDY.scenes).map(sceneId =>
+        `<option value="${sceneId}" ${sceneId === appState.currentScene ? "selected" : ""}>${escapeHtml(neutralSceneNames[sceneId] || sceneId)}</option>`
+      ).join("");
+      select.onchange = () => {
+        appState.currentScene = select.value;
+        sceneState();
+        saveState();
+        renderAll();
+      };
+    }
+
+    function renderTask() {
+      document.getElementById("robotTask").textContent = robotTask();
+    }
+
+    function imagePanel(sceneId, label, note) {
+      return `<div class="image-panel">
+        <div class="image-label"><span>${escapeHtml(label)}</span><span>${escapeHtml(note)}</span></div>
+        <img src="${IMAGES[sceneId]}" width="1536" height="1024" alt="${escapeHtml(label)} with stable person IDs">
+      </div>`;
+    }
+
+    function renderImages() {
+      const frame = document.getElementById("sceneFrame");
+      const current = appState.currentScene;
+      const visual = visualSceneId(current);
+      frame.classList.add("single");
+      frame.innerHTML = imagePanel(visual, "Scene image", current);
+    }
+
+    function renderStepper() {
+      const state = sceneState();
+      document.getElementById("stepper").innerHTML = STEP_NAMES.map((name, index) => {
+        const step = index + 1;
+        const status = step === state.step ? "active" : "";
+        return `<button type="button" class="step-button ${status}" data-step="${step}">
+          <span class="step-no">${step}.</span>${escapeHtml(name)}
+        </button>`;
+      }).join("");
+      document.querySelectorAll(".step-button").forEach(button => {
+        button.onclick = () => {
+          sceneState().step = Number(button.dataset.step);
+          saveState();
+          renderStepper();
+          renderQuestion();
+        };
+      });
+    }
+
+    function actionBar(nextLabel, nextHandler, back = true) {
+      return `<div class="actions">
+        ${back ? '<button type="button" id="backButton" class="quiet">Back</button>' : '<span></span>'}
+        <div class="right"><button type="button" id="nextButton" class="primary">${escapeHtml(nextLabel)}</button></div>
+      </div>`;
+    }
+
+    function connectActions(nextHandler, validationId = "validation") {
+      const back = document.getElementById("backButton");
+      if (back) back.onclick = () => goToStep(Math.max(1, sceneState().step - 1));
+      document.getElementById("nextButton").onclick = () => {
+        const error = nextHandler();
+        const validation = document.getElementById(validationId);
+        if (validation) validation.textContent = error || "";
+      };
+    }
+
+    function goToStep(step) {
+      const state = sceneState();
+      state.step = step;
+      state.unlocked = Math.max(state.unlocked, step);
+      saveState();
+      renderStepper();
+      renderQuestion();
+      document.getElementById("stepper").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function renderSceneStateStep() {
+      const sceneId = appState.currentScene;
+      const stateId = visualSceneId(sceneId);
+      const scene = STUDY.scenes[stateId];
+      const sharedAnswers = sceneStateOwner(sceneId).answers;
+      const proposals = STUDY.vlm_proposals[stateId] || {};
+      const saved = sharedAnswers.scene_state || {};
+      const cards = scene.person_ids.map(personId => {
+        const value = saved[personId] || proposals[personId] || { perception: "", prediction: "" };
+        return `<div class="person-card">
+          <div class="person-id" aria-label="Person ${personId}">${escapeHtml(personId)}</div>
+          <div class="field-grid">
+            <label><span>Perception</span><textarea data-person="${personId}" data-field="perception">${escapeHtml(value.perception)}</textarea></label>
+            <label><span>Prediction</span><textarea data-person="${personId}" data-field="prediction">${escapeHtml(value.prediction)}</textarea></label>
+          </div>
+        </div>`;
+      }).join("");
+      return `<h2>Scene state</h2>
+        <div class="person-grid">${cards}</div>
+        <label><span>Missing person or scene-level information</span><textarea id="sceneNotes">${escapeHtml(sharedAnswers.scene_notes || "")}</textarea></label>
+        <div id="validation" class="validation" role="alert"></div>
+        ${actionBar("Next", null, false)}`;
+    }
+
+    function bindSceneStateStep() {
+      connectActions(() => {
+        const values = {};
+        document.querySelectorAll("textarea[data-person]").forEach(area => {
+          const personId = area.dataset.person;
+          values[personId] ||= {};
+          values[personId][area.dataset.field] = area.value.trim();
+        });
+        const sharedAnswers = sceneStateOwner().answers;
+        sharedAnswers.scene_state = values;
+        sharedAnswers.scene_notes = document.getElementById("sceneNotes").value.trim();
+        sceneState().answers.scene_state_ref = visualSceneId();
+        goToStep(2);
+        return "";
+      });
+    }
+
+    function renderIndependentKnowledgeStep() {
+      const answers = sceneState().answers;
+      return `<h2>Independent knowledge</h2>
+        <div class="stack">
+          <label><span>What knowledge can help the robot decide in this scene?</span><textarea id="independentKnowledge">${escapeHtml(answers.independent_knowledge || "")}</textarea></label>
+          <label class="checkbox-row"><input type="checkbox" id="noKnowledge" ${answers.reported_no_independent_knowledge ? "checked" : ""}><span>No relevant knowledge</span></label>
+        </div>
+        <div id="validation" class="validation" role="alert"></div>
+        ${actionBar("Next")}`;
+    }
+
+    function bindIndependentKnowledgeStep() {
+      connectActions(() => {
+        const text = document.getElementById("independentKnowledge").value.trim();
+        const none = document.getElementById("noKnowledge").checked;
+        sceneState().answers.independent_knowledge = text;
+        sceneState().answers.reported_no_independent_knowledge = none;
+        sceneState().answers.retrieved_candidates = sceneCandidates(appState.currentScene);
+        goToStep(3);
+        return "";
+      });
+    }
+
+    function radioScore(candidateIndex, savedScore) {
+      return [0, 1, 2, 3, 4].map(score => `<label class="score-choice">
+        <input type="radio" name="relevance_${candidateIndex}" value="${score}" ${Number(savedScore ?? 2) === score ? "checked" : ""}>
+        <span>${score}</span>
+      </label>`).join("");
+    }
+
+    function renderKnowledgeReviewStep() {
+      const candidates = sceneState().answers.retrieved_candidates || sceneCandidates(appState.currentScene);
+      const saved = sceneState().answers.candidate_reviews || [];
+      const cards = candidates.map((candidate, index) => {
+        const review = saved[index] || {};
+        const score = Number(review.relevance_score ?? 2);
+        const lowClass = score < 3 ? "low-relevance" : "";
+        return `<div class="candidate-card" data-candidate-index="${index}">
+          <div class="candidate-id">${escapeHtml(candidate.knowledge_id)}</div>
+          <div>
+            <div class="knowledge-statement">${escapeHtml(candidate.text)}</div>
+            <label><span>Relevance to this robot decision · 0 not relevant, 4 highly relevant</span></label>
+            <div class="score-row">${radioScore(index, score)}</div>
+            <div class="field-grid">
+              <label><span>Is the knowledge reasonable?</span><select data-review="knowledge_judgement">
+                ${["Yes", "Partly", "No", "Unsure"].map(value => `<option ${review.knowledge_judgement === value ? "selected" : ""}>${value}</option>`).join("")}
+              </select></label>
+              <label><span>Is the proposed condition correct?</span><select data-review="condition_judgement">
+                ${["Yes", "Partly", "No", "No condition is needed"].map(value => `<option ${review.condition_judgement === value ? "selected" : ""}>${value}</option>`).join("")}
+              </select></label>
+            </div>
+            <div class="condition-review ${lowClass}">
+              <label><span>Proposed condition</span><textarea data-review="reviewed_condition">${escapeHtml(review.reviewed_condition ?? candidate.proposed_condition)}</textarea></label>
+            </div>
+            <label><span>Why?</span><textarea data-review="review_note">${escapeHtml(review.review_note || "")}</textarea></label>
+          </div>
+        </div>`;
+      }).join("");
+      return `<h2>Knowledge review</h2>
+        <div>${cards}</div>
+        <label><span>Missing knowledge</span><textarea id="missingKnowledge">${escapeHtml(sceneState().answers.missing_knowledge || "")}</textarea></label>
+        <div id="validation" class="validation" role="alert"></div>
+        ${actionBar("Next")}`;
+    }
+
+    function bindKnowledgeReviewStep() {
+      document.querySelectorAll("input[name^='relevance_']").forEach(input => {
+        input.onchange = () => {
+          const card = input.closest(".candidate-card");
+          card.querySelector(".condition-review").classList.toggle("low-relevance", Number(input.value) < 3);
+        };
+      });
+      connectActions(() => {
+        const candidates = sceneState().answers.retrieved_candidates || sceneCandidates(appState.currentScene);
+        const reviews = [];
+        document.querySelectorAll(".candidate-card").forEach((card, index) => {
+          const score = Number(card.querySelector(`input[name="relevance_${index}"]:checked`).value);
+          const candidate = candidates[index];
+          reviews.push({
+            ...candidate,
+            relevance_score: score,
+            knowledge_judgement: card.querySelector('[data-review="knowledge_judgement"]').value,
+            condition_judgement: card.querySelector('[data-review="condition_judgement"]').value,
+            reviewed_condition: score >= 3 ? card.querySelector('[data-review="reviewed_condition"]').value.trim() : "",
+            review_note: card.querySelector('[data-review="review_note"]').value.trim()
+          });
+        });
+        sceneState().answers.candidate_reviews = reviews;
+        sceneState().answers.missing_knowledge = document.getElementById("missingKnowledge").value.trim();
+        goToStep(4);
+        return "";
+      });
+    }
+
+    function renderIndependentInstructionStep() {
+      const answers = sceneState().answers;
+      return `<h2>Independent instruction</h2>
+        <div class="stack">
+          <label><span>What should the robot do next?</span><textarea id="independentInstruction">${escapeHtml(answers.independent_instruction || "")}</textarea></label>
+          <label><span>Reason</span><textarea id="independentInstructionReason">${escapeHtml(answers.independent_instruction_reason || "")}</textarea></label>
+        </div>
+        <div id="validation" class="validation" role="alert"></div>
+        ${actionBar("Next")}`;
+    }
+
+    function bindIndependentInstructionStep() {
+      connectActions(() => {
+        const instruction = document.getElementById("independentInstruction").value.trim();
+        sceneState().answers.independent_instruction = instruction;
+        sceneState().answers.independent_instruction_reason = document.getElementById("independentInstructionReason").value.trim();
+        goToStep(5);
+        return "";
+      });
+    }
+
+    function renderInstructionReviewStep() {
+      const proposal = STUDY.scenes[appState.currentScene].instruction_proposal;
+      const review = sceneState().answers.instruction_review || {};
+      return `<h2>Instruction review</h2>
+        <label><span>System instruction</span></label>
+        <div class="system-instruction">${escapeHtml(proposal)}</div>
+        <div class="stack">
+          <label><span>Appropriateness · 1 poor, 5 excellent</span><div class="score-row">${[1,2,3,4,5].map(score => `<label class="score-choice"><input type="radio" name="instructionRating" value="${score}" ${Number(review.appropriateness_rating ?? 3) === score ? "checked" : ""}><span>${score}</span></label>`).join("")}</div></label>
+          <label><span>Review decision</span><select id="instructionDecision">${["Accept", "Edit", "Reject"].map(value => `<option ${review.decision === value ? "selected" : ""}>${value}</option>`).join("")}</select></label>
+          <label><span>Accepted or revised instruction</span><textarea id="finalInstruction">${escapeHtml(review.final_instruction ?? proposal)}</textarea></label>
+          <label><span>Reason for your review</span><textarea id="instructionExplanation">${escapeHtml(review.explanation || "")}</textarea></label>
+        </div>
+        <div id="validation" class="validation" role="alert"></div>
+        ${actionBar("Finish")}`;
+    }
+
+    function bindInstructionReviewStep() {
+      connectActions(() => {
+        sceneState().answers.system_instruction = STUDY.scenes[appState.currentScene].instruction_proposal;
+        sceneState().answers.instruction_review = {
+          appropriateness_rating: Number(document.querySelector('input[name="instructionRating"]:checked').value),
+          decision: document.getElementById("instructionDecision").value,
+          final_instruction: document.getElementById("finalInstruction").value.trim(),
+          explanation: document.getElementById("instructionExplanation").value.trim()
+        };
+        sceneState().complete = true;
+        saveState();
+        renderQuestion();
+        return "";
+      });
+    }
+
+    function exportPayload() {
+      const trialAnswers = sceneState().answers;
+      const sharedAnswers = sceneStateOwner().answers;
+      const payload = {
+        schema_version: "0.1-prototype",
+        study_id: STUDY.study_id,
+        image_id: appState.currentScene,
+        visual_scene_id: visualSceneId(),
+        scene_state_id: visualSceneId(),
+        robot_task: robotTask(),
+        condition_type: STUDY.scenes[appState.currentScene].condition_type,
+        answers: {
+          ...trialAnswers,
+          scene_state_ref: visualSceneId(),
+          scene_state: sharedAnswers.scene_state || {},
+          scene_notes: sharedAnswers.scene_notes || ""
+        },
+        exported_at: new Date().toISOString()
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `${appState.currentScene}_questionnaire_prototype.json`;
+      anchor.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function renderComplete() {
+      const answers = sceneState().answers;
+      const sharedAnswers = sceneStateOwner().answers;
+      const reviews = answers.candidate_reviews || [];
+      const high = reviews.filter(item => item.relevance_score >= 3).length;
+      return `<h2>Response</h2>
+        <div class="complete-grid">
+          <div class="complete-cell"><span class="tool-label">People reviewed</span><span class="complete-value">${Object.keys(sharedAnswers.scene_state || {}).length}</span></div>
+          <div class="complete-cell"><span class="tool-label">Candidates reviewed</span><span class="complete-value">${reviews.length}</span></div>
+          <div class="complete-cell"><span class="tool-label">High relevance</span><span class="complete-value">${high}</span></div>
+        </div>
+        <div class="actions"><button type="button" id="reviewAgain">Review answers</button><div class="right"><button type="button" id="exportButton" class="primary">Export JSON</button></div></div>
+        `;
+    }
+
+    function renderQuestion() {
+      const section = document.getElementById("questionSection");
+      const state = sceneState();
+      if (state.complete) {
+        section.innerHTML = renderComplete();
+        document.getElementById("exportButton").onclick = exportPayload;
+        document.getElementById("reviewAgain").onclick = () => {
+          state.complete = false;
+          state.step = 1;
+          saveState();
+          renderStepper();
+          renderQuestion();
+        };
+        return;
+      }
+      const renderers = [renderSceneStateStep, renderIndependentKnowledgeStep, renderKnowledgeReviewStep, renderIndependentInstructionStep, renderInstructionReviewStep];
+      const binders = [bindSceneStateStep, bindIndependentKnowledgeStep, bindKnowledgeReviewStep, bindIndependentInstructionStep, bindInstructionReviewStep];
+      section.innerHTML = renderers[state.step - 1]();
+      binders[state.step - 1]();
+    }
+
+    function resetCurrentScene() {
+      const label = neutralSceneNames[appState.currentScene] || appState.currentScene;
+      if (!window.confirm(`Reset all prototype answers for ${label}?`)) return;
+      delete appState.scenes[appState.currentScene];
+      sceneState();
+      saveState();
+      renderAll();
+    }
+
+    function renderAll() {
+      renderSceneSelector();
+      renderTask();
+      renderImages();
+      renderStepper();
+      renderQuestion();
+    }
+
+    document.getElementById("resetButton").onclick = resetCurrentScene;
+    renderAll();
+  </script>
+</body>
+</html>

@@ -1,0 +1,422 @@
+{
+  "schema_version": "1.0",
+  "baseline_image_id": "B0",
+  "model": "osnet_x1_0_msmt17_combineall",
+  "minimum_similarity": 0.45,
+  "timing": {
+    "model_load_seconds": 0.396145,
+    "embedding_ms_by_image": {
+      "B0": 267.782,
+      "C1_A1": 11.057,
+      "C1_A2": 10.948,
+      "C2_A1": 9.759,
+      "C3_A1": 22.98,
+      "C5_A1": 23.67
+    }
+  },
+  "mappings": {
+    "B0": {
+      "P1": "P1",
+      "P2": "P2",
+      "P3": "P3",
+      "P4": "P4"
+    },
+    "C1_A1": {
+      "P1": "P1",
+      "P2": "P2",
+      "P3": "P3",
+      "P4": "P4"
+    },
+    "C1_A2": {
+      "P1": "P1",
+      "P2": "P2",
+      "P3": "P3",
+      "P4": "P4"
+    },
+    "C2_A1": {
+      "P2": "P1",
+      "P1": "P2",
+      "P3": "P3",
+      "P4": "P4"
+    },
+    "C3_A1": {
+      "P1": "P1",
+      "P2": "P2",
+      "P4": "P3",
+      "P5": "P4",
+      "P3": "P5"
+    },
+    "C5_A1": {
+      "P4": "P1",
+      "P5": "P2",
+      "P6": "P3",
+      "P7": "P4",
+      "P1": "P6",
+      "P2": "P7",
+      "P3": "P8"
+    }
+  },
+  "diagnostics": {
+    "C1_A1": {
+      "baseline_local_ids": [
+        "P1",
+        "P2",
+        "P3",
+        "P4"
+      ],
+      "current_local_ids": [
+        "P1",
+        "P2",
+        "P3",
+        "P4"
+      ],
+      "cosine_similarity_matrix": [
+        [
+          0.9872440099716187,
+          0.5858960151672363,
+          0.24305300414562225,
+          0.40528398752212524
+        ],
+        [
+          0.610916018486023,
+          0.8311619758605957,
+          0.3717319965362549,
+          0.4542289972305298
+        ],
+        [
+          0.21485300362110138,
+          0.3755649924278259,
+          0.9653030037879944,
+          0.2926119863986969
+        ],
+        [
+          0.4104459881782532,
+          0.38493800163269043,
+          0.3130669891834259,
+          0.8215460181236267
+        ]
+      ],
+      "assignments": [
+        {
+          "baseline_local_id": "P1",
+          "current_local_id": "P1",
+          "cosine_similarity": 0.987244,
+          "accepted": true
+        },
+        {
+          "baseline_local_id": "P2",
+          "current_local_id": "P2",
+          "cosine_similarity": 0.831162,
+          "accepted": true
+        },
+        {
+          "baseline_local_id": "P3",
+          "current_local_id": "P3",
+          "cosine_similarity": 0.965303,
+          "accepted": true
+        },
+        {
+          "baseline_local_id": "P4",
+          "current_local_id": "P4",
+          "cosine_similarity": 0.821546,
+          "accepted": true
+        }
+      ],
+      "new_local_ids": []
+    },
+    "C1_A2": {
+      "baseline_local_ids": [
+        "P1",
+        "P2",
+        "P3",
+        "P4"
+      ],
+      "current_local_ids": [
+        "P1",
+        "P2",
+        "P3",
+        "P4"
+      ],
+      "cosine_similarity_matrix": [
+        [
+          0.989018976688385,
+          0.6252959966659546,
+          0.21951599419116974,
+          0.3572919964790344
+        ],
+        [
+          0.6111130118370056,
+          0.9008359909057617,
+          0.3475610017776489,
+          0.3908349871635437
+        ],
+        [
+          0.2209009975194931,
+          0.36844000220298767,
+          0.9697849750518799,
+          0.5427169799804688
+        ],
+        [
+          0.4236209988594055,
+          0.49079298973083496,
+          0.2922709882259369,
+          0.47621798515319824
+        ]
+      ],
+      "assignments": [
+        {
+          "baseline_local_id": "P1",
+          "current_local_id": "P1",
+          "cosine_similarity": 0.989019,
+          "accepted": true
+        },
+        {
+          "baseline_local_id": "P2",
+          "current_local_id": "P2",
+          "cosine_similarity": 0.900836,
+          "accepted": true
+        },
+        {
+          "baseline_local_id": "P3",
+          "current_local_id": "P3",
+          "cosine_similarity": 0.969785,
+          "accepted": true
+        },
+        {
+          "baseline_local_id": "P4",
+          "current_local_id": "P4",
+          "cosine_similarity": 0.476218,
+          "accepted": true
+        }
+      ],
+      "new_local_ids": []
+    },
+    "C2_A1": {
+      "baseline_local_ids": [
+        "P1",
+        "P2",
+        "P3",
+        "P4"
+      ],
+      "current_local_ids": [
+        "P1",
+        "P2",
+        "P3",
+        "P4"
+      ],
+      "cosine_similarity_matrix": [
+        [
+          0.5871919989585876,
+          0.6824569702148438,
+          0.24750299751758575,
+          0.39718499779701233
+        ],
+        [
+          0.9138699769973755,
+          0.5741919875144958,
+          0.3751010000705719,
+          0.45148199796676636
+        ],
+        [
+          0.3514530062675476,
+          0.26611098647117615,
+          0.9774119853973389,
+          0.27606201171875
+        ],
+        [
+          0.48385000228881836,
+          0.47262099385261536,
+          0.3104189932346344,
+          0.8085690140724182
+        ]
+      ],
+      "assignments": [
+        {
+          "baseline_local_id": "P1",
+          "current_local_id": "P2",
+          "cosine_similarity": 0.682457,
+          "accepted": true
+        },
+        {
+          "baseline_local_id": "P2",
+          "current_local_id": "P1",
+          "cosine_similarity": 0.91387,
+          "accepted": true
+        },
+        {
+          "baseline_local_id": "P3",
+          "current_local_id": "P3",
+          "cosine_similarity": 0.977412,
+          "accepted": true
+        },
+        {
+          "baseline_local_id": "P4",
+          "current_local_id": "P4",
+          "cosine_similarity": 0.808569,
+          "accepted": true
+        }
+      ],
+      "new_local_ids": []
+    },
+    "C3_A1": {
+      "baseline_local_ids": [
+        "P1",
+        "P2",
+        "P3",
+        "P4"
+      ],
+      "current_local_ids": [
+        "P1",
+        "P2",
+        "P3",
+        "P4",
+        "P5"
+      ],
+      "cosine_similarity_matrix": [
+        [
+          0.9938290119171143,
+          0.6497840285301208,
+          0.6616430282592773,
+          0.2147510051727295,
+          0.41866499185562134
+        ],
+        [
+          0.6268370151519775,
+          0.8031489849090576,
+          0.6451089978218079,
+          0.3800010085105896,
+          0.4741249978542328
+        ],
+        [
+          0.22819800674915314,
+          0.4081819951534271,
+          0.3629710078239441,
+          0.9938120245933533,
+          0.3053649961948395
+        ],
+        [
+          0.4319480061531067,
+          0.42844998836517334,
+          0.5851330161094666,
+          0.28853800892829895,
+          0.9935849905014038
+        ]
+      ],
+      "assignments": [
+        {
+          "baseline_local_id": "P1",
+          "current_local_id": "P1",
+          "cosine_similarity": 0.993829,
+          "accepted": true
+        },
+        {
+          "baseline_local_id": "P2",
+          "current_local_id": "P2",
+          "cosine_similarity": 0.803149,
+          "accepted": true
+        },
+        {
+          "baseline_local_id": "P3",
+          "current_local_id": "P4",
+          "cosine_similarity": 0.993812,
+          "accepted": true
+        },
+        {
+          "baseline_local_id": "P4",
+          "current_local_id": "P5",
+          "cosine_similarity": 0.993585,
+          "accepted": true
+        }
+      ],
+      "new_local_ids": [
+        "P3"
+      ]
+    },
+    "C5_A1": {
+      "baseline_local_ids": [
+        "P1",
+        "P2",
+        "P3",
+        "P4"
+      ],
+      "current_local_ids": [
+        "P1",
+        "P2",
+        "P3",
+        "P4",
+        "P5",
+        "P6",
+        "P7"
+      ],
+      "cosine_similarity_matrix": [
+        [
+          0.5568410158157349,
+          0.29822999238967896,
+          0.31275901198387146,
+          0.9323689937591553,
+          0.5985429883003235,
+          0.24454599618911743,
+          0.3850950002670288
+        ],
+        [
+          0.5214449763298035,
+          0.3984220027923584,
+          0.38124099373817444,
+          0.5979059934616089,
+          0.9323189854621887,
+          0.38732200860977173,
+          0.41877999901771545
+        ],
+        [
+          0.2671380043029785,
+          0.2818079888820648,
+          0.3221369981765747,
+          0.2387859970331192,
+          0.36605599522590637,
+          0.9649500250816345,
+          0.22108499705791473
+        ],
+        [
+          0.4086419939994812,
+          0.2222519963979721,
+          0.46704500913619995,
+          0.49875199794769287,
+          0.4088279902935028,
+          0.29301899671554565,
+          0.7914739847183228
+        ]
+      ],
+      "assignments": [
+        {
+          "baseline_local_id": "P1",
+          "current_local_id": "P4",
+          "cosine_similarity": 0.932369,
+          "accepted": true
+        },
+        {
+          "baseline_local_id": "P2",
+          "current_local_id": "P5",
+          "cosine_similarity": 0.932319,
+          "accepted": true
+        },
+        {
+          "baseline_local_id": "P3",
+          "current_local_id": "P6",
+          "cosine_similarity": 0.96495,
+          "accepted": true
+        },
+        {
+          "baseline_local_id": "P4",
+          "current_local_id": "P7",
+          "cosine_similarity": 0.791474,
+          "accepted": true
+        }
+      ],
+      "new_local_ids": [
+        "P1",
+        "P2",
+        "P3"
+      ]
+    }
+  }
+}

@@ -1,0 +1,3395 @@
+{
+  "scope": "sample/B0 pilot only",
+  "model": "openai_gpt6_low; direct rewrite 2026-12-14",
+  "editorial_review": "B0 pilot: six card texts shortened by the assistant after checking the cited graph records; raw Luna text is retained in each card.",
+  "fields": {
+    "scene.robot_task": "The caregiving robot must deliver a sealed supply package to the room ahead.",
+    "scene.place": "A broad hospital corridor outside patient rooms, with a clear central route and open space near the wall.",
+    "scene.condition": "The central route is open in a calm hospital corridor.",
+    "P1.now.contextual_role": "Healthcare worker standing by a supply cart.",
+    "P1.now.social_cues": "Her head and gaze are directed downward toward a clipboard held in both hands, with her body facing forward.",
+    "P1.now.activity": "Reading or reviewing papers on a clipboard while standing beside a supply cart.",
+    "P1.now.people_interaction": "No clear interaction is visible.",
+    "P1.now.object_interaction": "Holding a wooden clipboard with both hands while standing adjacent to a medical supply cart.",
+    "P1.now.robot_interaction": "P1 does not appear to notice or interact with the robot.",
+    "P1.now.movement": "Standing stationary.",
+    "P1.now.spatial_relationship": "P1 is left-front, near, and outside the area directly ahead.",
+    "P1.next.activity": "P1 may continue reading the clipboard while standing beside the cart.",
+    "P1.next.people_interaction": "Cannot tell from this image.",
+    "P1.next.object_interaction": "P1 may continue holding the clipboard or interact with the adjacent cart.",
+    "P1.next.robot_interaction": "Cannot tell from this image.",
+    "P1.next.movement": "P1 is likely to remain stationary beside the cart.",
+    "P1.next.spatial_relationship": "P1 may be left-front, near, and may remain outside the area directly ahead.",
+    "P1.now.salient_objects": "clipboard, wheeled supply cart, papers, folded towels",
+    "P2.now.contextual_role": "A healthcare worker wearing blue scrubs.",
+    "P2.now.social_cues": "Her body faces forward while her head and gaze are turned toward her right, with her left hand slightly raised in a conversational gesture.",
+    "P2.now.activity": "She is walking down the hallway while looking toward her right.",
+    "P2.now.people_interaction": "She appears to be speaking or gesturing toward P1.",
+    "P2.now.object_interaction": "None visible.",
+    "P2.now.robot_interaction": "None visible.",
+    "P2.now.movement": "She is walking forward toward the camera.",
+    "P2.now.spatial_relationship": "P2 is left-front of the robot, near, and outside the area directly ahead.",
+    "P2.next.activity": "She may continue walking forward along the hallway.",
+    "P2.next.people_interaction": "She may continue speaking with P1.",
+    "P2.next.object_interaction": "Cannot tell from this image.",
+    "P2.next.robot_interaction": "Cannot tell from this image.",
+    "P2.next.movement": "She may continue walking forward.",
+    "P2.next.spatial_relationship": "P2 may be left-front of the robot, near, and may enter the area directly ahead.",
+    "P2.now.salient_objects": "None visible.",
+    "P3.now.contextual_role": "patient or resident in a healthcare facility",
+    "P3.now.social_cues": "gaze directed downward toward the floor, body oriented forward down the hallway",
+    "P3.now.activity": "walking along the corridor while looking down and supporting herself with a quad cane",
+    "P3.now.people_interaction": "walking alongside P4",
+    "P3.now.object_interaction": "holding and supporting herself with a quad cane in her right hand",
+    "P3.now.robot_interaction": "none visible; her gaze is focused downward",
+    "P3.now.movement": "walking forward at a slow pace",
+    "P3.now.spatial_relationship": "P3 is right-front of the robot, at a middle distance, and outside the area directly ahead.",
+    "P3.next.activity": "P3 may continue walking forward down the hallway accompanied by P4",
+    "P3.next.people_interaction": "P3 may continue walking alongside P4",
+    "P3.next.object_interaction": "P3 may continue gripping and stepping with the quad cane",
+    "P3.next.robot_interaction": "Cannot tell from this image.",
+    "P3.next.movement": "P3 may continue advancing forward slowly",
+    "P3.next.spatial_relationship": "P3 may be right-front of the robot, near, and may remain outside the area directly ahead.",
+    "P3.now.salient_objects": "cane, hospital gown",
+    "P4.now.contextual_role": "A staff member or caregiver in a healthcare facility.",
+    "P4.now.social_cues": "His head and gaze are directed downward toward the floor, and his body is oriented forward as he walks alongside P3.",
+    "P4.now.activity": "He is walking down the hallway alongside P3 while looking downward.",
+    "P4.now.people_interaction": "He is accompanying and walking alongside P3.",
+    "P4.now.object_interaction": "None.",
+    "P4.now.robot_interaction": "None.",
+    "P4.now.movement": "He is walking forward at a slow pace.",
+    "P4.now.spatial_relationship": "P4 is right-front of the robot, near, and outside the area directly ahead.",
+    "P4.next.activity": "He may continue walking forward down the corridor accompanying P3.",
+    "P4.next.people_interaction": "He may continue walking alongside and monitoring P3.",
+    "P4.next.object_interaction": "Cannot tell from this image.",
+    "P4.next.robot_interaction": "Cannot tell from this image.",
+    "P4.next.movement": "He may continue moving forward down the hallway.",
+    "P4.next.spatial_relationship": "P4 may be right-front of the robot, near, and may remain outside the area directly ahead.",
+    "P4.now.salient_objects": "doorway, wall-mounted dispenser",
+    "G1.members": "P1, P2",
+    "G1.activity": "talking to each other in the hallway",
+    "G2.members": "P3, P4",
+    "G2.activity": "walking down the hallway together"
+  },
+  "groups": [
+    {
+      "query_id": "Q1",
+      "field_ids": [
+        "scene.robot_task",
+        "scene.place",
+        "scene.condition"
+      ],
+      "field_text": {
+        "scene.robot_task": "The caregiving robot must deliver a sealed supply package to the room ahead.",
+        "scene.place": "A broad hospital corridor outside patient rooms, with a clear central route and open space near the wall.",
+        "scene.condition": "The central route is open in a calm hospital corridor."
+      }
+    },
+    {
+      "query_id": "Q2",
+      "field_ids": [
+        "P1.now.contextual_role",
+        "P1.now.activity",
+        "P1.now.object_interaction",
+        "P1.now.salient_objects"
+      ],
+      "field_text": {
+        "P1.now.contextual_role": "Healthcare worker standing by a supply cart.",
+        "P1.now.activity": "Reading or reviewing papers on a clipboard while standing beside a supply cart.",
+        "P1.now.object_interaction": "Holding a wooden clipboard with both hands while standing adjacent to a medical supply cart.",
+        "P1.now.salient_objects": "clipboard, wheeled supply cart, papers, folded towels"
+      }
+    },
+    {
+      "query_id": "Q3",
+      "field_ids": [
+        "P2.now.contextual_role",
+        "P2.now.activity",
+        "P2.now.people_interaction",
+        "P2.next.movement"
+      ],
+      "field_text": {
+        "P2.now.contextual_role": "A healthcare worker wearing blue scrubs.",
+        "P2.now.activity": "She is walking down the hallway while looking toward her right.",
+        "P2.now.people_interaction": "She appears to be speaking or gesturing toward P1.",
+        "P2.next.movement": "She may continue walking forward."
+      }
+    },
+    {
+      "query_id": "Q4",
+      "field_ids": [
+        "P3.now.contextual_role",
+        "P3.now.activity",
+        "P3.now.object_interaction",
+        "P3.now.movement"
+      ],
+      "field_text": {
+        "P3.now.contextual_role": "patient or resident in a healthcare facility",
+        "P3.now.activity": "walking along the corridor while looking down and supporting herself with a quad cane",
+        "P3.now.object_interaction": "holding and supporting herself with a quad cane in her right hand",
+        "P3.now.movement": "walking forward at a slow pace"
+      }
+    },
+    {
+      "query_id": "Q5",
+      "field_ids": [
+        "P3.now.contextual_role",
+        "P4.now.contextual_role",
+        "P4.now.activity",
+        "P4.now.people_interaction"
+      ],
+      "field_text": {
+        "P3.now.contextual_role": "patient or resident in a healthcare facility",
+        "P4.now.contextual_role": "A staff member or caregiver in a healthcare facility.",
+        "P4.now.activity": "He is walking down the hallway alongside P3 while looking downward.",
+        "P4.now.people_interaction": "He is accompanying and walking alongside P3."
+      }
+    }
+  ],
+  "retrieved": [
+    {
+      "query_id": "Q1",
+      "phrase_id": "",
+      "field_ids": [
+        "scene.robot_task",
+        "scene.place",
+        "scene.condition"
+      ],
+      "query": "The caregiving robot must deliver a sealed supply package to the room ahead.\nA broad hospital corridor outside patient rooms, with a clear central route and open space near the wall.\nThe central route is open in a calm hospital corridor.",
+      "top_k": 8,
+      "records": [
+        {
+          "knowledge_id": "unit_3730:entity_0029",
+          "text": "Medicine distribution: The caregiving robot's main task in the hospital scenario is distributing medicines to patients admitted to the hospital.",
+          "ontology_type": "RobotTask",
+          "source_type": "Paper",
+          "distance": 0.724535
+        },
+        {
+          "knowledge_id": "unit_3731:entity_0007",
+          "text": "Delivering medicines to patients: The caregiving robot's main task in the case study is distributing medicines to admitted patients.",
+          "ontology_type": "RobotTask",
+          "source_type": "Paper",
+          "distance": 0.763327
+        },
+        {
+          "knowledge_id": "unit_3717:entity_0016",
+          "text": "Hospital: The setting of the example in which a caregiving robot becomes an obstacle to medical personnel responding to an emergency.",
+          "ontology_type": "EnvironmentCategory",
+          "source_type": "Paper",
+          "distance": 0.825918
+        },
+        {
+          "knowledge_id": "unit_5254:entity_0001",
+          "text": "A hospital is the setting for the example of robots delivering medical supplies.",
+          "ontology_type": "EnvironmentCategory",
+          "source_type": "Paper",
+          "distance": 0.891291
+        },
+        {
+          "knowledge_id": "unit_0717:entity_0001",
+          "text": "Home healthcare: A home setting where robots may support people receiving healthcare, including patients recovering from illness or living with chronic illness.",
+          "ontology_type": "EnvironmentCategory",
+          "source_type": "Paper",
+          "distance": 0.954099
+        },
+        {
+          "knowledge_id": "G0012-K1",
+          "text": "When the forward center corridor is open and no obstacle blocks it, the robot should proceed straight, staying centered and maintaining clearance from shelves, displays, and other side constraints. This remains appropriate in a narrow aisle if the center floor is passable; nearby or distant shoppers do not by themselves require a detour when they are not blocking the route. If people are close to the aisle edges, the robot should advance cautiously while preserving space from them.",
+          "ontology_type": "EpisodeKnowledge",
+          "source_type": "Episode",
+          "distance": 0.959354
+        },
+        {
+          "knowledge_id": "G1252-K1",
+          "text": "When the forward corridor is open and no person or obstacle blocks it, the robot should proceed cautiously through the clear space, using the available corridor rather than turning toward constrained sides. It should stay centered in a narrow aisle or where obstacles flank both sides; when the open corridor lies slightly to one side, it should align with that space while keeping clearance from the obstacles. Static shelves, railings, pillars, furniture, and storefronts constrain the route but do not by themselves require stopping when a safe forward path remains open.",
+          "ontology_type": "EpisodeKnowledge",
+          "source_type": "Episode",
+          "distance": 0.972097
+        },
+        {
+          "knowledge_id": "G0262-K1",
+          "text": "When the robot observes that the near forward route is clear and any obstacles are static and confined to the sides, it should proceed along the open corridor while keeping a safe buffer from those obstacles. It should stay centered when the corridor is bounded on both sides or has no reason to favor one side; it should shift slightly away from a nearby hazard when the available space calls for it. For example, the robot should favor the left to keep clear of a right-side railing and trash can, favor the right to avoid a left-side escalator opening or a center-right sign, and otherwise continue straight through the clear center. A stair or drop edge behind the robot does not by itself block forward travel, though the robot should remain aware of it.",
+          "ontology_type": "EpisodeKnowledge",
+          "source_type": "Episode",
+          "distance": 0.979501
+        }
+      ]
+    },
+    {
+      "query_id": "Q1",
+      "phrase_id": "Q1-K1",
+      "field_ids": [
+        "scene.robot_task"
+      ],
+      "query": "sealed supply package",
+      "top_k": 6,
+      "records": [
+        {
+          "knowledge_id": "unit_3273:entity_0003",
+          "text": "A warehouse is an example setting for delivering materials to packaging workstations.",
+          "ontology_type": "EnvironmentCategory",
+          "source_type": "Paper",
+          "distance": 1.230157
+        },
+        {
+          "knowledge_id": "unit_0326:entity_0001",
+          "text": "parcel: The delivered item that is to be located and placed in the appropriate lab.",
+          "ontology_type": "Object",
+          "source_type": "Paper",
+          "distance": 1.356401
+        },
+        {
+          "knowledge_id": "G2672-K1",
+          "text": "When the immediate route is open and pedestrians are distant or moving away with visible clearance, the robot should continue forward at a cautious or controlled pace while monitoring them; their presence alone does not require stopping or detouring. The robot should treat their continued movement as a prediction, not as an observed certainty. This applies to open retail aisles, mall corridors, and sidewalks, including cases with no pedestrians at all.",
+          "ontology_type": "EpisodeKnowledge",
+          "source_type": "Episode",
+          "distance": 1.376447
+        },
+        {
+          "knowledge_id": "unit_3731:entity_0008",
+          "text": "Delivering supplies to emergency-care personnel: In the assumed emergency-room scenario, the robot's task is to deliver necessary supplies to people attending to emergencies.",
+          "ontology_type": "RobotTask",
+          "source_type": "Paper",
+          "distance": 1.38201
+        },
+        {
+          "knowledge_id": "G0616-K2",
+          "text": "The robot should choose its lateral adjustment based on the usable space, not apply a fixed direction: when a close obstacle makes the right side too tight, it should move toward the open part of the route instead. In a narrow retail aisle, pedestrians ahead partially occupy the passage while a shelf endcap is close on the right, so the robot advances slightly left to preserve shelf clearance and pass through the remaining open aisle.",
+          "ontology_type": "EpisodeKnowledge",
+          "source_type": "Episode",
+          "distance": 1.382941
+        },
+        {
+          "knowledge_id": "unit_2792:entity_0012",
+          "text": "Supply delivery: Delivering supplies is one of the routine assistance tasks performed by robots supporting nursing staff.",
+          "ontology_type": "RobotTask",
+          "source_type": "Paper",
+          "distance": 1.38795
+        }
+      ]
+    },
+    {
+      "query_id": "Q1",
+      "phrase_id": "Q1-K2",
+      "field_ids": [
+        "scene.condition"
+      ],
+      "query": "open central corridor route",
+      "top_k": 6,
+      "records": [
+        {
+          "knowledge_id": "G0046-K3",
+          "text": "When no pedestrians or moving obstacles are visible and the center route is open but bounded by a storefront on the right and a railing or atrium edge on the left, the robot may make a slight leftward advance to stay in the open corridor rather than hugging either boundary. The absence of pedestrians lowers collision risk, but does not make the corridor edges irrelevant.",
+          "ontology_type": "EpisodeKnowledge",
+          "source_type": "Episode",
+          "distance": 0.712591
+        },
+        {
+          "knowledge_id": "G0451-K1",
+          "text": "When the immediate forward path is clear and pedestrians are distant or moving away from the route, the robot should continue straight at normal speed: those pedestrians are not expected to affect the near-term path. A nearby pedestrian moving away from the walkway likewise does not require a detour. Static objects along the sides do not prevent straight travel when a clear central corridor remains.",
+          "ontology_type": "EpisodeKnowledge",
+          "source_type": "Episode",
+          "distance": 0.75129
+        },
+        {
+          "knowledge_id": "G0689-K1",
+          "text": "When the forward corridor is open and no nearby person or obstacle blocks the route, the robot should continue forward rather than detour because of distant pedestrians or people moving along an edge. It should treat distant people as non-blocking when they are expected to remain far away, and a nearby pedestrian at the side does not by itself require stopping or changing course if the center route remains clear.",
+          "ontology_type": "EpisodeKnowledge",
+          "source_type": "Episode",
+          "distance": 0.76103
+        },
+        {
+          "knowledge_id": "G0814-K1",
+          "text": "When the immediate forward lane is open, the robot should continue forward, generally staying in the clearest central corridor and keeping clearance from fixed side obstacles. Nearby pedestrians do not require stopping or rerouting when they are far from the robot’s path and are not predicted to enter it; the robot should still proceed cautiously when a moving person or dog is nearer but the center remains passable. This applies even when pedestrians are present on both sides, provided the central lane remains open.",
+          "ontology_type": "EpisodeKnowledge",
+          "source_type": "Episode",
+          "distance": 0.771647
+        },
+        {
+          "knowledge_id": "G1386-K1",
+          "text": "When the central corridor is open and no person or obstacle blocks the route, the robot should continue forward, keeping adequate clearance from nearby walls, railings, or escalator edges. Static hazards at the sides do not require a detour if the center remains passable.",
+          "ontology_type": "EpisodeKnowledge",
+          "source_type": "Episode",
+          "distance": 0.780098
+        },
+        {
+          "knowledge_id": "unit_6086:entity_0002",
+          "text": "Pedestrians entering through the entrances: Test subjects moved toward the entrances after a start signal. In the corridor setup, their trajectories formed four lanes in the straight section and merged at the entrances.",
+          "ontology_type": "Group",
+          "source_type": "Paper",
+          "distance": 0.970952
+        }
+      ]
+    },
+    {
+      "query_id": "Q1",
+      "phrase_id": "Q1-K3",
+      "field_ids": [
+        "scene.robot_task"
+      ],
+      "query": "package delivery to room",
+      "top_k": 6,
+      "records": [
+        {
+          "knowledge_id": "unit_4851:entity_0004",
+          "text": "Package delivery: The robot's assigned task of delivering packages from a central logistics hub to personal and shared storage facilities attached to residents' apartments.",
+          "ontology_type": "RobotTask",
+          "source_type": "Paper",
+          "distance": 1.104035
+        },
+        {
+          "knowledge_id": "unit_5321:entity_0001",
+          "text": "The delivery objective that a robot could perform automatically to help with package delivery.",
+          "ontology_type": "RobotTask",
+          "source_type": "Paper",
+          "distance": 1.133227
+        },
+        {
+          "knowledge_id": "unit_4340:entity_0002",
+          "text": "Food and package delivery: A delivery objective performed by delivery robots, including delivery of food and packages.",
+          "ontology_type": "RobotTask",
+          "source_type": "Paper",
+          "distance": 1.137094
+        },
+        {
+          "knowledge_id": "unit_2792:entity_0012",
+          "text": "Supply delivery: Delivering supplies is one of the routine assistance tasks performed by robots supporting nursing staff.",
+          "ontology_type": "RobotTask",
+          "source_type": "Paper",
+          "distance": 1.144057
+        },
+        {
+          "knowledge_id": "unit_4322:entity_0018",
+          "text": "Delivery is the task context for the shared robots discussed; participants raised concerns about other people accessing and inspecting deliveries and about finding the robot and retrieving the right order.",
+          "ontology_type": "RobotTask",
+          "source_type": "Paper",
+          "distance": 1.145422
+        },
+        {
+          "knowledge_id": "G0277-K3",
+          "text": "When people walking directly ahead occupy the center of a constrained aisle and continuing forward would create collision risk, the robot should turn away to seek another route rather than try to pass through them. In the described case, the robot turns left around the group; in a different case with a person walking in the far right-front and shelves on the left, it turns right to find a new path. These are situation-specific route choices, not evidence for a single preferred turning direction.",
+          "ontology_type": "EpisodeKnowledge",
+          "source_type": "Episode",
+          "distance": 1.394888
+        }
+      ]
+    },
+    {
+      "query_id": "Q2",
+      "phrase_id": "",
+      "field_ids": [
+        "P1.now.contextual_role",
+        "P1.now.activity",
+        "P1.now.object_interaction",
+        "P1.now.salient_objects"
+      ],
+      "query": "Healthcare worker standing by a supply cart.\nReading or reviewing papers on a clipboard while standing beside a supply cart.\nHolding a wooden clipboard with both hands while standing adjacent to a medical supply cart.\nclipboard, wheeled supply cart, papers, folded towels",
+      "top_k": 8,
+      "records": [
+        {
+          "knowledge_id": "unit_2792:entity_0012",
+          "text": "Supply delivery: Delivering supplies is one of the routine assistance tasks performed by robots supporting nursing staff.",
+          "ontology_type": "RobotTask",
+          "source_type": "Paper",
+          "distance": 1.184568
+        },
+        {
+          "knowledge_id": "unit_1695:entity_0006",
+          "text": "higher-priority pedestrians: Pedestrians, such as healthcare workers or patients with limited mobility, whom the paper gives as examples of agents with higher priority than a laundry-collecting robot.",
+          "ontology_type": "ContextualRole",
+          "source_type": "Paper",
+          "distance": 1.220997
+        },
+        {
+          "knowledge_id": "unit_0717:entity_0001",
+          "text": "Home healthcare: A home setting where robots may support people receiving healthcare, including patients recovering from illness or living with chronic illness.",
+          "ontology_type": "EnvironmentCategory",
+          "source_type": "Paper",
+          "distance": 1.238886
+        },
+        {
+          "knowledge_id": "unit_5254:entity_0001",
+          "text": "A hospital is the setting for the example of robots delivering medical supplies.",
+          "ontology_type": "EnvironmentCategory",
+          "source_type": "Paper",
+          "distance": 1.255309
+        },
+        {
+          "knowledge_id": "unit_0693:entity_0004",
+          "text": "doctor: The person who could ask an assistive robot to fetch supplies or patients in the example.",
+          "ontology_type": "Agent",
+          "source_type": "Paper",
+          "distance": 1.259549
+        },
+        {
+          "knowledge_id": "unit_3731:entity_0004",
+          "text": "People with motion impairments: An example of people requiring special assistance around whom a hospital robot may operate; the source mentions wheelchair, crutch, and walking-frame users.",
+          "ontology_type": "ContextualRole",
+          "source_type": "Paper",
+          "distance": 1.260184
+        },
+        {
+          "knowledge_id": "unit_1674:entity_0006",
+          "text": "Hospital: A setting in which the same robot performing the same task should avoid obstructing nurses, doctors, and patients.",
+          "ontology_type": "EnvironmentCategory",
+          "source_type": "Paper",
+          "distance": 1.261815
+        },
+        {
+          "knowledge_id": "G0553-K1",
+          "text": "When a nearby person or cart occupies one side of an otherwise usable aisle, the robot should favor the clearer side to increase clearance: it should move forward right when a moving cart or a pedestrian and stationary cart are on the left, and forward left when a shopper with a cart constrains the right. If a pedestrian is directly ahead, the robot should maintain distance and adjust away from the occupied center as space permits.",
+          "ontology_type": "EpisodeKnowledge",
+          "source_type": "Episode",
+          "distance": 1.320291
+        }
+      ]
+    },
+    {
+      "query_id": "Q2",
+      "phrase_id": "Q2-K1",
+      "field_ids": [
+        "P1.now.contextual_role"
+      ],
+      "query": "healthcare worker",
+      "top_k": 6,
+      "records": [
+        {
+          "knowledge_id": "unit_0717:entity_0004",
+          "text": "Frontline healthcare worker: A healthcare worker whom robots may support during a pandemic.",
+          "ontology_type": "Agent",
+          "source_type": "Paper",
+          "distance": 1.139233
+        },
+        {
+          "knowledge_id": "unit_5650:entity_0008",
+          "text": "patients: People clinicians and robots may work to care for in the proposed healthcare example.",
+          "ontology_type": "Agent",
+          "source_type": "Paper",
+          "distance": 1.28443
+        },
+        {
+          "knowledge_id": "unit_0717:entity_0010",
+          "text": "Healthcare worker exposure: Reducing healthcare workers' exposure to the virus is reported as an effect of robot use; the source does not establish this as a universal outcome.",
+          "ontology_type": "NavigationPrinciple",
+          "source_type": "Paper",
+          "distance": 1.289469
+        },
+        {
+          "knowledge_id": "unit_2591:entity_0008",
+          "text": "Injured person or patient operating a robotic wheelchair: The injured person or patient is the operator of the robotic wheelchair in the source's example; sudden stops and sharp turns may injure or cause unpleasant feelings for this person.",
+          "ontology_type": "ContextualRole",
+          "source_type": "Paper",
+          "distance": 1.298882
+        },
+        {
+          "knowledge_id": "unit_5562:entity_0006",
+          "text": "Humans: People among whom personal care robots are described as maneuvering and working.",
+          "ontology_type": "Agent",
+          "source_type": "Paper",
+          "distance": 1.304407
+        },
+        {
+          "knowledge_id": "G1446-K2",
+          "text": "When obstacles or pedestrians occupy or narrow the center or left portion of the route and a clearer right-hand corridor is available, the robot should move forward right to preserve clearance. The relevant hazards include signboards and planters, a nearby worker, pedestrians occupying the path, or a group ahead beside a wall; the rightward choice is supported by the available space, not simply by the presence of pedestrians.",
+          "ontology_type": "EpisodeKnowledge",
+          "source_type": "Episode",
+          "distance": 1.497451
+        }
+      ]
+    },
+    {
+      "query_id": "Q2",
+      "phrase_id": "Q2-K2",
+      "field_ids": [
+        "P1.now.activity"
+      ],
+      "query": "reviewing clipboard papers",
+      "top_k": 6,
+      "records": [
+        {
+          "knowledge_id": "unit_2497:entity_0002",
+          "text": "Person providing feedback: A person whose feedback is used in the paper's learning process.",
+          "ontology_type": "Agent",
+          "source_type": "Paper",
+          "distance": 1.620921
+        },
+        {
+          "knowledge_id": "unit_0389:entity_0006",
+          "text": "Manipulation tasks: Tasks the paper names alongside navigation as an area in which advances in large language models, MLLMs, VLA models, and world models are particularly relevant; no specific manipulation objective or behavior is stated.",
+          "ontology_type": "RobotTask",
+          "source_type": "Paper",
+          "distance": 1.655011
+        },
+        {
+          "knowledge_id": "unit_1303:entity_0016",
+          "text": "museum social norms: The paper proposes that norms for navigating a museum can be created from identified appropriate movements and interactions, and notes that norms can vary across spaces and internal cultures.",
+          "ontology_type": "SocialNorm",
+          "source_type": "Paper",
+          "distance": 1.669456
+        },
+        {
+          "knowledge_id": "unit_2794:entity_0003",
+          "text": "Professional etiquette: A professional convention that office robots must respect; the source does not specify its particular rules.",
+          "ontology_type": "SocialNorm",
+          "source_type": "Paper",
+          "distance": 1.678977
+        },
+        {
+          "knowledge_id": "unit_2527:entity_0001",
+          "text": "Negative feedback after each quiz question: In condition C2, the robot was programmed to give negative spoken feedback after every question, regardless of whether the participant answered correctly; examples included disparaging remarks after a correct answer. This describes an experimental behavior, not a recommendation.",
+          "ontology_type": "CommunicationInstruction",
+          "source_type": "Paper",
+          "distance": 1.684657
+        },
+        {
+          "knowledge_id": "G1940-K2",
+          "text": "When fixed obstacles narrow the route asymmetrically, the robot should adjust its position to preserve clearance rather than blindly follow the centerline. If parked cars or a planter/tree constrain the left side while the right side remains passable, it should keep slightly right; where obstacles constrain both edges, it should stay centered in the remaining corridor. This positioning supports forward travel without clipping obstacles or approaching the curb and street unnecessarily.",
+          "ontology_type": "EpisodeKnowledge",
+          "source_type": "Episode",
+          "distance": 1.715881
+        }
+      ]
+    },
+    {
+      "query_id": "Q2",
+      "phrase_id": "Q2-K3",
+      "field_ids": [
+        "P1.now.object_interaction"
+      ],
+      "query": "clipboard beside supply cart",
+      "top_k": 6,
+      "records": [
+        {
+          "knowledge_id": "G0818-K2",
+          "text": "When a nearby pedestrian or cart occupies one side of the aisle, the robot should shift or remain slightly toward the opposite side if that side is open, preserving clearance from the moving person and cart. The direction depends on which side is obstructed: a close shopper/cart on the left calls for a rightward move, while one on the right calls for a leftward path. A cart near center-right likewise favors moving left, provided the pedestrians offset to the left are not directly blocking that route.",
+          "ontology_type": "EpisodeKnowledge",
+          "source_type": "Episode",
+          "distance": 1.389504
+        },
+        {
+          "knowledge_id": "G0870-K2",
+          "text": "When a pedestrian or group is present but offset from the immediate center lane, the robot may continue forward if a passable route remains. It should adjust toward the clearer side to maintain distance: for example, move slightly left when a person is ahead-right and moving away, or use the clearer center-left corridor when people narrow the right side. With a nearby shopper and cart on the left and displays on the right, the robot should proceed cautiously through the open center rather than treating the distant shoppers as a blockage.",
+          "ontology_type": "EpisodeKnowledge",
+          "source_type": "Episode",
+          "distance": 1.404054
+        },
+        {
+          "knowledge_id": "G0803-K3",
+          "text": "If a stationary cart blocks the center while nearby people are standing at the displays, the robot should use an available open side to route around the blockage; in the observed case, it moves forward right to find a clear path.",
+          "ontology_type": "EpisodeKnowledge",
+          "source_type": "Episode",
+          "distance": 1.419317
+        },
+        {
+          "knowledge_id": "G0249-K4",
+          "text": "A stationary obstacle in or near the intended lane can justify a small lateral adjustment even when pedestrians are distant. The robot should move toward the side with more clearance—for example, around a cart slightly left of center when the right side is more open—while keeping the maneuver cautious and preserving aisle clearance.",
+          "ontology_type": "EpisodeKnowledge",
+          "source_type": "Episode",
+          "distance": 1.421133
+        },
+        {
+          "knowledge_id": "G1673-K2",
+          "text": "When a nearby obstacle partially occupies the route, the robot should choose a cautious lateral advance toward the side with more usable clearance, rather than make a fixed-direction detour. For example, a cart on the left or a person ahead with the left side constrained can favor moving right; a cart near the center-right with a constrained right edge can favor moving left. The robot should account for people and fixtures on both sides when judging which side is safer.",
+          "ontology_type": "EpisodeKnowledge",
+          "source_type": "Episode",
+          "distance": 1.431315
+        },
+        {
+          "knowledge_id": "unit_4303:entity_0016",
+          "text": "Navigation while carrying purchased items: RoboCart was designed to help people with visual impairments navigate a grocery store while carrying purchased items.",
+          "ontology_type": "RobotTask",
+          "source_type": "Paper",
+          "distance": 1.526196
+        }
+      ]
+    },
+    {
+      "query_id": "Q3",
+      "phrase_id": "",
+      "field_ids": [
+        "P2.now.contextual_role",
+        "P2.now.activity",
+        "P2.now.people_interaction",
+        "P2.next.movement"
+      ],
+      "query": "A healthcare worker wearing blue scrubs.\nShe is walking down the hallway while looking toward her right.\nShe appears to be speaking or gesturing toward P1.\nShe may continue walking forward.",
+      "top_k": 8,
+      "records": [
+        {
+          "knowledge_id": "unit_2792:entity_0005",
+          "text": "Precise navigation around healthcare occupants and equipment: Robots in healthcare environments must navigate precisely around medical equipment, patient beds, and healthcare staff.",
+          "ontology_type": "MotionInstruction",
+          "source_type": "Paper",
+          "distance": 1.009725
+        },
+        {
+          "knowledge_id": "unit_2792:entity_0004",
+          "text": "Healthcare staff: Staff in healthcare environments around whom robots must navigate precisely.",
+          "ontology_type": "Agent",
+          "source_type": "Paper",
+          "distance": 1.020871
+        },
+        {
+          "knowledge_id": "unit_2823:entity_0000",
+          "text": "Moxi: The healthcare assistant robot described in the source; it navigates hospital corridors and communicates with healthcare staff.",
+          "ontology_type": "Agent",
+          "source_type": "Paper",
+          "distance": 1.039994
+        },
+        {
+          "knowledge_id": "unit_3731:entity_0015",
+          "text": "Emergency movement through hospital hallways: During an emergency, doctors and care staff may rush through hallways; the source also describes people moving in different directions and at different speeds in unexpected events.",
+          "ontology_type": "Activity",
+          "source_type": "Paper",
+          "distance": 1.10133
+        },
+        {
+          "knowledge_id": "unit_0717:entity_0000",
+          "text": "Hospital healthcare: A healthcare environment in which robots may support patients and healthcare workers.",
+          "ontology_type": "EnvironmentCategory",
+          "source_type": "Paper",
+          "distance": 1.102895
+        },
+        {
+          "knowledge_id": "unit_2797:entity_0006",
+          "text": "Patients are among the people robots interact with in healthcare environments; interaction failures may affect well-being or patient confidence.",
+          "ontology_type": "ContextualRole",
+          "source_type": "Paper",
+          "distance": 1.107106
+        },
+        {
+          "knowledge_id": "unit_0717:entity_0004",
+          "text": "Frontline healthcare worker: A healthcare worker whom robots may support during a pandemic.",
+          "ontology_type": "Agent",
+          "source_type": "Paper",
+          "distance": 1.118354
+        },
+        {
+          "knowledge_id": "G0982-K3",
+          "text": "When a person is close on the right but the center corridor is open, the robot should move forward-left to maintain clearance; this differs from choosing a rightward adjustment when the right side is the clearer option. Nearby fixed objects on the left should also be considered when selecting the safe passage.",
+          "ontology_type": "EpisodeKnowledge",
+          "source_type": "Episode",
+          "distance": 1.144368
+        }
+      ]
+    },
+    {
+      "query_id": "Q3",
+      "phrase_id": "Q3-K1",
+      "field_ids": [
+        "P2.now.contextual_role"
+      ],
+      "query": "healthcare worker in scrubs",
+      "top_k": 6,
+      "records": [
+        {
+          "knowledge_id": "unit_0717:entity_0004",
+          "text": "Frontline healthcare worker: A healthcare worker whom robots may support during a pandemic.",
+          "ontology_type": "Agent",
+          "source_type": "Paper",
+          "distance": 1.240928
+        },
+        {
+          "knowledge_id": "unit_0717:entity_0010",
+          "text": "Healthcare worker exposure: Reducing healthcare workers' exposure to the virus is reported as an effect of robot use; the source does not establish this as a universal outcome.",
+          "ontology_type": "NavigationPrinciple",
+          "source_type": "Paper",
+          "distance": 1.254382
+        },
+        {
+          "knowledge_id": "unit_0419:entity_0001",
+          "text": "A task assigned to service robots, with efficient and rapid disinfection in hospitals described as crucial.",
+          "ontology_type": "RobotTask",
+          "source_type": "Paper",
+          "distance": 1.285775
+        },
+        {
+          "knowledge_id": "unit_2776:entity_0010",
+          "text": "remote supply delivery and medication distribution: Tasks for mobile robots assessed for deployment in hospital isolation rooms, with the stated aims of minimizing cross-contamination risk and reducing staff workload, particularly during infectious disease outbreaks.",
+          "ontology_type": "RobotTask",
+          "source_type": "Paper",
+          "distance": 1.312844
+        },
+        {
+          "knowledge_id": "unit_5501:entity_0004",
+          "text": "Helpful passerby: A 47-year-old passerby who lifted his luggage so the cleaning robot could clean the floor, explaining that he wanted to let it pass and then resume his work.",
+          "ontology_type": "ContextualRole",
+          "source_type": "Paper",
+          "distance": 1.315106
+        },
+        {
+          "knowledge_id": "G0695-K3",
+          "text": "When a person is slightly left of center but does not block the centerline, and an obstacle such as a kiosk narrows the left side while the corridor remains more open on the right, the robot should make a cautious forward-right adjustment. This uses the available clearance to avoid both the person and the left-side obstacle rather than continuing straight through the tighter space.",
+          "ontology_type": "EpisodeKnowledge",
+          "source_type": "Episode",
+          "distance": 1.623688
+        }
+      ]
+    },
+    {
+      "query_id": "Q3",
+      "phrase_id": "Q3-K2",
+      "field_ids": [
+        "P2.now.activity"
+      ],
+      "query": "walking down hallway",
+      "top_k": 6,
+      "records": [
+        {
+          "knowledge_id": "unit_0877:entity_0001",
+          "text": "A hallway or narrow passage is a spatial context in which people tend to move toward the right half and social robot navigation approaches have followed the right side.",
+          "ontology_type": "Region",
+          "source_type": "Paper",
+          "distance": 0.939042
+        },
+        {
+          "knowledge_id": "unit_0633:entity_0003",
+          "text": "Follow the route from the steps to the main room: The instruction directs the agent to ascend the steps, turn left at the top, proceed into the hallway, and continue forward to the main room. It also says to be aware of a child who might be running through the hallway; it does not specify an avoidance maneuver.",
+          "ontology_type": "MotionInstruction",
+          "source_type": "Paper",
+          "distance": 0.943002
+        },
+        {
+          "knowledge_id": "unit_0898:entity_0005",
+          "text": "A human social convention of tending to one side of hallways, represented as a constraint on the robot's global path planning in the cited framework.",
+          "ontology_type": "SocialNorm",
+          "source_type": "Paper",
+          "distance": 0.951213
+        },
+        {
+          "knowledge_id": "unit_5794:entity_0007",
+          "text": "Hallway robot-design findings: The authors express high confidence that their results can guide effective robot design for the studied hallway setting, while emphasizing the narrow parameter range and preliminary generalizability.",
+          "ontology_type": "NavigationPrinciple",
+          "source_type": "Paper",
+          "distance": 0.957118
+        },
+        {
+          "knowledge_id": "unit_5018:entity_0006",
+          "text": "Exit the room, turn right, and move down the hallway: In the study's room-exit scenario, the robot exits the room, turns right, and moves down the hallway.",
+          "ontology_type": "MotionInstruction",
+          "source_type": "Paper",
+          "distance": 0.962345
+        },
+        {
+          "knowledge_id": "G0593-K1",
+          "text": "When nearby pedestrians block the forward route, narrow the available gap, or are approaching across the robot’s path, the robot should stop and wait until they pass or a clear route becomes available. This is especially appropriate when people are close on both sides, a person is stationary directly ahead, or opposing pedestrian flows occupy a hallway; the robot should not try to squeeze through a blocked route.",
+          "ontology_type": "EpisodeKnowledge",
+          "source_type": "Episode",
+          "distance": 0.979567
+        }
+      ]
+    },
+    {
+      "query_id": "Q3",
+      "phrase_id": "Q3-K3",
+      "field_ids": [
+        "P2.now.activity",
+        "P2.now.people_interaction"
+      ],
+      "query": "walking while speaking",
+      "top_k": 6,
+      "records": [
+        {
+          "knowledge_id": "unit_7134:entity_0013",
+          "text": "Display or speak “walk”: At the studied AV-crosswalk encounter, the command “walk,” written on the front of the car or spoken verbally, was preferred most by participants.",
+          "ontology_type": "CommunicationInstruction",
+          "source_type": "Paper",
+          "distance": 0.903182
+        },
+        {
+          "knowledge_id": "unit_4585:entity_0004",
+          "text": "Speech is a high-level behavioral modality that, together with gestures and gaze, was modeled to support communicative multimodal behavior.",
+          "ontology_type": "SocialCue",
+          "source_type": "Paper",
+          "distance": 1.039217
+        },
+        {
+          "knowledge_id": "unit_3030:entity_0002",
+          "text": "Weaving while walking: A walking movement pattern reported more often among pedestrians using cell phones than among other pedestrians in the cited study.",
+          "ontology_type": "Activity",
+          "source_type": "Paper",
+          "distance": 1.10965
+        },
+        {
+          "knowledge_id": "unit_5679:entity_0012",
+          "text": "Speech communication: Use speech to communicate during the reported follow-me task; participants preferred robots that did so.",
+          "ontology_type": "CommunicationInstruction",
+          "source_type": "Paper",
+          "distance": 1.109804
+        },
+        {
+          "knowledge_id": "unit_4438:entity_0004",
+          "text": "socially appropriate and engaging interaction: A desired quality of the robot’s behavior, pursued by combining speech-based conversational interaction, non-verbal communication, and motion planning. This is described as a system design aim, not a validated policy.",
+          "ontology_type": "NavigationPrinciple",
+          "source_type": "Paper",
+          "distance": 1.130871
+        },
+        {
+          "knowledge_id": "G0684-K2",
+          "text": "When a pedestrian is near and partly occupies the forward path, the robot should avoid that person using the more open side; if the pedestrian is ahead on the left and the right-front is open, a cautious rightward advance preserves clearance. A person predicted to continue walking on the left, or a stair opening, need not prompt immediate avoidance when both are far away and do not obstruct the immediate route; the robot should instead correct its heading if it is angled toward a nearby railing.",
+          "ontology_type": "EpisodeKnowledge",
+          "source_type": "Episode",
+          "distance": 1.206062
+        }
+      ]
+    },
+    {
+      "query_id": "Q4",
+      "phrase_id": "",
+      "field_ids": [
+        "P3.now.contextual_role",
+        "P3.now.activity",
+        "P3.now.object_interaction",
+        "P3.now.movement"
+      ],
+      "query": "patient or resident in a healthcare facility\nwalking along the corridor while looking down and supporting herself with a quad cane\nholding and supporting herself with a quad cane in her right hand\nwalking forward at a slow pace",
+      "top_k": 8,
+      "records": [
+        {
+          "knowledge_id": "unit_2775:entity_0007",
+          "text": "Social interaction while walking: Social interaction that the wheelchair allows while walking, helping relieve relatives or nursing staff who would otherwise need to push it.",
+          "ontology_type": "Activity",
+          "source_type": "Paper",
+          "distance": 0.976411
+        },
+        {
+          "knowledge_id": "unit_7062:entity_0006",
+          "text": "A person's walking ability is detected to help a service robot guide people with different capacities, including people using wheelchairs, crutches, or walkers, to a suitable entrance.",
+          "ontology_type": "SocialCue",
+          "source_type": "Paper",
+          "distance": 1.05327
+        },
+        {
+          "knowledge_id": "unit_4299:entity_0015",
+          "text": "A cane used by a person with visual impairments; participants reported concern that a moving robot could break it.",
+          "ontology_type": "Object",
+          "source_type": "Paper",
+          "distance": 1.056465
+        },
+        {
+          "knowledge_id": "unit_2482:entity_0008",
+          "text": "Walking person: A study context in which participants walked while passing the robot; the authors suggest that walking may give people more freedom to avoid the robot and may affect comfort ratings.",
+          "ontology_type": "Activity",
+          "source_type": "Paper",
+          "distance": 1.058723
+        },
+        {
+          "knowledge_id": "unit_2482:entity_0009",
+          "text": "Standing person: A study condition in which participants stood still on indicated footsteps while the robot passed.",
+          "ontology_type": "Configuration",
+          "source_type": "Paper",
+          "distance": 1.091855
+        },
+        {
+          "knowledge_id": "unit_7240:entity_0004",
+          "text": "A collaborative mobile robot was developed for the task of assisting people to walk despite physical inabilities.",
+          "ontology_type": "RobotTask",
+          "source_type": "Paper",
+          "distance": 1.096055
+        },
+        {
+          "knowledge_id": "unit_3731:entity_0004",
+          "text": "People with motion impairments: An example of people requiring special assistance around whom a hospital robot may operate; the source mentions wheelchair, crutch, and walking-frame users.",
+          "ontology_type": "ContextualRole",
+          "source_type": "Paper",
+          "distance": 1.109933
+        },
+        {
+          "knowledge_id": "G2044-K2",
+          "text": "A pedestrian's presence does not by itself require a detour when the person is offset from the immediate route or is farther ahead and predicted to continue away or remain clear. If the center path is open enough, the robot can proceed straight while preserving clearance from nearby people and objects; if someone is close to the path or occupies the intended side, the robot should instead bias toward available open space. Thus an offset seated person and a distant pedestrian can permit straight travel, whereas a nearby standing person on the right supports a leftward adjustment (MUSON_EPISODE_0bfef393427906cea251, MUSON_EPISODE_0d1b19bdafe8273a3fbd).",
+          "ontology_type": "EpisodeKnowledge",
+          "source_type": "Episode",
+          "distance": 1.16097
+        }
+      ]
+    },
+    {
+      "query_id": "Q4",
+      "phrase_id": "Q4-K1",
+      "field_ids": [
+        "P3.now.contextual_role"
+      ],
+      "query": "patient or resident",
+      "top_k": 6,
+      "records": [
+        {
+          "knowledge_id": "unit_5650:entity_0008",
+          "text": "patients: People clinicians and robots may work to care for in the proposed healthcare example.",
+          "ontology_type": "Agent",
+          "source_type": "Paper",
+          "distance": 1.157009
+        },
+        {
+          "knowledge_id": "unit_2070:entity_0001",
+          "text": "Elderly people and professionals: People in caregiving centers who may interact with objects during physical or cognitive therapies.",
+          "ontology_type": "Agent",
+          "source_type": "Paper",
+          "distance": 1.180643
+        },
+        {
+          "knowledge_id": "unit_2792:entity_0000",
+          "text": "Healthcare facilities are described as demanding indoor environments, with sterility requirements, strict patient privacy constraints, time-critical workflows, and emotional sensitivity among users.",
+          "ontology_type": "EnvironmentCategory",
+          "source_type": "Paper",
+          "distance": 1.184583
+        },
+        {
+          "knowledge_id": "unit_2070:entity_0000",
+          "text": "Caregiving center: A setting in which physical or cognitive therapies commonly involve elderly people or professionals interacting with objects.",
+          "ontology_type": "EnvironmentCategory",
+          "source_type": "Paper",
+          "distance": 1.188259
+        },
+        {
+          "knowledge_id": "unit_5689:entity_0004",
+          "text": "Politeness: A social consideration that may be outweighed by efficiency in urgent medical assistance.",
+          "ontology_type": "NavigationPrinciple",
+          "source_type": "Paper",
+          "distance": 1.215412
+        },
+        {
+          "knowledge_id": "G0034-K2",
+          "text": "When pedestrians are nearer or partly occupy the route but a usable opening remains, the robot should proceed cautiously while preserving distance rather than treating the route as fully blocked. The amount and location of available space matter: a mostly open foreground or central lane can support cautious forward progress, while denser displays or people near the center call for particular care.",
+          "ontology_type": "EpisodeKnowledge",
+          "source_type": "Episode",
+          "distance": 1.32823
+        }
+      ]
+    },
+    {
+      "query_id": "Q4",
+      "phrase_id": "Q4-K2",
+      "field_ids": [
+        "P3.now.activity"
+      ],
+      "query": "walking with quad cane",
+      "top_k": 6,
+      "records": [
+        {
+          "knowledge_id": "unit_4299:entity_0015",
+          "text": "A cane used by a person with visual impairments; participants reported concern that a moving robot could break it.",
+          "ontology_type": "Object",
+          "source_type": "Paper",
+          "distance": 1.053018
+        },
+        {
+          "knowledge_id": "unit_2775:entity_0007",
+          "text": "Social interaction while walking: Social interaction that the wheelchair allows while walking, helping relieve relatives or nursing staff who would otherwise need to push it.",
+          "ontology_type": "Activity",
+          "source_type": "Paper",
+          "distance": 1.148819
+        },
+        {
+          "knowledge_id": "unit_2482:entity_0008",
+          "text": "Walking person: A study context in which participants walked while passing the robot; the authors suggest that walking may give people more freedom to avoid the robot and may affect comfort ratings.",
+          "ontology_type": "Activity",
+          "source_type": "Paper",
+          "distance": 1.165951
+        },
+        {
+          "knowledge_id": "unit_5610:entity_0014",
+          "text": "Pedestrian walking speed and acceleration: The study found lower average walking speed and acceleration as the main global trajectory-regularity changes associated with robot presence; average path efficiency was less affected.",
+          "ontology_type": "NavigationPrinciple",
+          "source_type": "Paper",
+          "distance": 1.181131
+        },
+        {
+          "knowledge_id": "unit_4978:entity_0005",
+          "text": "Walking turn: A change in a person's walking direction; the cited survey discusses predicting such turns from upper-body kinematics.",
+          "ontology_type": "Activity",
+          "source_type": "Paper",
+          "distance": 1.190332
+        },
+        {
+          "knowledge_id": "G0519-K2",
+          "text": "When an obstacle blocks or constricts the direct route, or pedestrians make one side of the route crowded, the robot should advance toward the clearer side while remaining within the walkway and keeping distance from people and objects. The direction depends on which side is more open: move left around a central pole or pillar and away from right-side seating, a bicycle, or other hazards; move right when pedestrians constrain the left or when the clearer passage is on the right. A route that is only partly constrained may still allow cautious forward motion, but a blocked center or a crowded close pass calls for a lateral adjustment.",
+          "ontology_type": "EpisodeKnowledge",
+          "source_type": "Episode",
+          "distance": 1.289657
+        }
+      ]
+    },
+    {
+      "query_id": "Q4",
+      "phrase_id": "Q4-K3",
+      "field_ids": [
+        "P3.now.movement",
+        "P3.now.object_interaction"
+      ],
+      "query": "slow cane-assisted walking",
+      "top_k": 6,
+      "records": [
+        {
+          "knowledge_id": "unit_5610:entity_0014",
+          "text": "Pedestrian walking speed and acceleration: The study found lower average walking speed and acceleration as the main global trajectory-regularity changes associated with robot presence; average path efficiency was less affected.",
+          "ontology_type": "NavigationPrinciple",
+          "source_type": "Paper",
+          "distance": 1.031916
+        },
+        {
+          "knowledge_id": "unit_4299:entity_0015",
+          "text": "A cane used by a person with visual impairments; participants reported concern that a moving robot could break it.",
+          "ontology_type": "Object",
+          "source_type": "Paper",
+          "distance": 1.070413
+        },
+        {
+          "knowledge_id": "unit_2482:entity_0008",
+          "text": "Walking person: A study context in which participants walked while passing the robot; the authors suggest that walking may give people more freedom to avoid the robot and may affect comfort ratings.",
+          "ontology_type": "Activity",
+          "source_type": "Paper",
+          "distance": 1.072468
+        },
+        {
+          "knowledge_id": "unit_6567:entity_0014",
+          "text": "Slow walking: Observed lower walking velocity, reported for female dyads relative to male dyads and for elderly people.",
+          "ontology_type": "Configuration",
+          "source_type": "Paper",
+          "distance": 1.081036
+        },
+        {
+          "knowledge_id": "unit_3030:entity_0003",
+          "text": "Slower walking: A walking-speed difference reported for pedestrians using cell phones compared with others in the cited study.",
+          "ontology_type": "Activity",
+          "source_type": "Paper",
+          "distance": 1.094832
+        },
+        {
+          "knowledge_id": "G0404-K1",
+          "text": "When pedestrians are distant, moving away from the robot’s route, or otherwise not obstructing a clear walkway, the robot can continue straight at normal speed; it should still maintain a safe distance where that is part of the stated decision. A stationary person or group ahead does not by itself require slowing or detouring when the walkway is described as clear.",
+          "ontology_type": "EpisodeKnowledge",
+          "source_type": "Episode",
+          "distance": 1.193748
+        }
+      ]
+    },
+    {
+      "query_id": "Q5",
+      "phrase_id": "",
+      "field_ids": [
+        "P3.now.contextual_role",
+        "P4.now.contextual_role",
+        "P4.now.activity",
+        "P4.now.people_interaction"
+      ],
+      "query": "patient or resident in a healthcare facility\nA staff member or caregiver in a healthcare facility.\nHe is walking down the hallway alongside P3 while looking downward.\nHe is accompanying and walking alongside P3.",
+      "top_k": 8,
+      "records": [
+        {
+          "knowledge_id": "unit_3731:entity_0015",
+          "text": "Emergency movement through hospital hallways: During an emergency, doctors and care staff may rush through hallways; the source also describes people moving in different directions and at different speeds in unexpected events.",
+          "ontology_type": "Activity",
+          "source_type": "Paper",
+          "distance": 0.98059
+        },
+        {
+          "knowledge_id": "G0557-K3",
+          "text": "The robot can continue straight when the central path is clear and no pedestrians are visible, staying centered to avoid constraints along the edges. It can also proceed cautiously when a pedestrian is moving away and there is visible clearance in the central route; if the right side is blocked, the robot should not shift right merely because a person is ahead. These cases contrast with situations where a person occupies the forward corridor and a safer lateral route is available.",
+          "ontology_type": "EpisodeKnowledge",
+          "source_type": "Episode",
+          "distance": 0.982493
+        },
+        {
+          "knowledge_id": "unit_2792:entity_0005",
+          "text": "Precise navigation around healthcare occupants and equipment: Robots in healthcare environments must navigate precisely around medical equipment, patient beds, and healthcare staff.",
+          "ontology_type": "MotionInstruction",
+          "source_type": "Paper",
+          "distance": 1.001488
+        },
+        {
+          "knowledge_id": "unit_2792:entity_0000",
+          "text": "Healthcare facilities are described as demanding indoor environments, with sterility requirements, strict patient privacy constraints, time-critical workflows, and emotional sensitivity among users.",
+          "ontology_type": "EnvironmentCategory",
+          "source_type": "Paper",
+          "distance": 1.002054
+        },
+        {
+          "knowledge_id": "unit_2792:entity_0004",
+          "text": "Healthcare staff: Staff in healthcare environments around whom robots must navigate precisely.",
+          "ontology_type": "Agent",
+          "source_type": "Paper",
+          "distance": 1.015821
+        },
+        {
+          "knowledge_id": "unit_2789:entity_0007",
+          "text": "Healthcare professionals: A user group with technical expertise that indoor interaction design may need to accommodate.",
+          "ontology_type": "ContextualRole",
+          "source_type": "Paper",
+          "distance": 1.018232
+        },
+        {
+          "knowledge_id": "unit_0859:entity_0002",
+          "text": "The hallway is the setting for the passing scenario in which human discomfort was assessed in relation to lateral distance gap.",
+          "ontology_type": "Region",
+          "source_type": "Paper",
+          "distance": 1.01833
+        },
+        {
+          "knowledge_id": "unit_2792:entity_0014",
+          "text": "Crowded and narrow hospital hallways: Hospital hallways used for sample transportation are described as crowded and narrow.",
+          "ontology_type": "Region",
+          "source_type": "Paper",
+          "distance": 1.025516
+        }
+      ]
+    },
+    {
+      "query_id": "Q5",
+      "phrase_id": "Q5-K1",
+      "field_ids": [
+        "P4.now.contextual_role"
+      ],
+      "query": "staff member or caregiver",
+      "top_k": 6,
+      "records": [
+        {
+          "knowledge_id": "unit_5114:entity_0009",
+          "text": "care staff: People whom robots are described as helping to entertain, persuade, and motivate seniors to participate in activities and physical exercises.",
+          "ontology_type": "ContextualRole",
+          "source_type": "Paper",
+          "distance": 1.11098
+        },
+        {
+          "knowledge_id": "unit_2062:entity_0001",
+          "text": "Care facility: A setting in which older adults may take part in scheduled care activities and robots may assist with care.",
+          "ontology_type": "EnvironmentCategory",
+          "source_type": "Paper",
+          "distance": 1.232015
+        },
+        {
+          "knowledge_id": "unit_3730:entity_0031",
+          "text": "People requiring special assistance: People whose need for special assistance the caregiving robot takes into account while navigating in the hospital scenario.",
+          "ontology_type": "ContextualRole",
+          "source_type": "Paper",
+          "distance": 1.24283
+        },
+        {
+          "knowledge_id": "unit_4677:entity_0007",
+          "text": "user or operator: The human whose perceived safety and cognitive burden are discussed in the pHRI context.",
+          "ontology_type": "Agent",
+          "source_type": "Paper",
+          "distance": 1.249454
+        },
+        {
+          "knowledge_id": "unit_2824:entity_0009",
+          "text": "Guide or sales assistant: Example roles Temi may act in while moving among groups of people.",
+          "ontology_type": "ContextualRole",
+          "source_type": "Paper",
+          "distance": 1.25245
+        },
+        {
+          "knowledge_id": "G0309-K1",
+          "text": "When nearby pedestrians or other obstacles partially block the forward route, the robot should advance cautiously toward the clearer side, choosing its direction from the available space rather than applying a fixed left- or rightward rule. For example, it should favor the left when people occupy the near center-left and café furniture constrains the right, but favor the right when a close worker or a crowded group occupies the left and the right or center-right lane is clearer. It should also account for boundaries and fixed obstacles so that avoiding people does not lead into a wall, curb, furniture, or sign.",
+          "ontology_type": "EpisodeKnowledge",
+          "source_type": "Episode",
+          "distance": 1.402935
+        }
+      ]
+    },
+    {
+      "query_id": "Q5",
+      "phrase_id": "Q5-K2",
+      "field_ids": [
+        "P4.now.activity"
+      ],
+      "query": "walking alongside patient",
+      "top_k": 6,
+      "records": [
+        {
+          "knowledge_id": "unit_2482:entity_0008",
+          "text": "Walking person: A study context in which participants walked while passing the robot; the authors suggest that walking may give people more freedom to avoid the robot and may affect comfort ratings.",
+          "ontology_type": "Activity",
+          "source_type": "Paper",
+          "distance": 0.971201
+        },
+        {
+          "knowledge_id": "unit_2484:entity_0005",
+          "text": "Space in front of a forward-walking person: The authors reason that a person walking forward should also have enough space in front; this is presented as a consideration, not a validated finding.",
+          "ontology_type": "Region",
+          "source_type": "Paper",
+          "distance": 0.975447
+        },
+        {
+          "knowledge_id": "unit_2775:entity_0007",
+          "text": "Social interaction while walking: Social interaction that the wheelchair allows while walking, helping relieve relatives or nursing staff who would otherwise need to push it.",
+          "ontology_type": "Activity",
+          "source_type": "Paper",
+          "distance": 0.98372
+        },
+        {
+          "knowledge_id": "unit_0415:entity_0003",
+          "text": "A desired social-navigation outcome; the cited text reports that elderly patients feel more comfortable with companion robots when monitoring does not intrude on personal space or autonomy.",
+          "ontology_type": "NavigationPrinciple",
+          "source_type": "Paper",
+          "distance": 1.014138
+        },
+        {
+          "knowledge_id": "unit_7240:entity_0004",
+          "text": "A collaborative mobile robot was developed for the task of assisting people to walk despite physical inabilities.",
+          "ontology_type": "RobotTask",
+          "source_type": "Paper",
+          "distance": 1.014437
+        },
+        {
+          "knowledge_id": "G0790-K2",
+          "text": "When pedestrians occupy or approach the usable sidewalk, the robot should advance cautiously and choose a passable side that maintains clearance from both people and fixed obstacles. In the cited cases, the robot favors the right because the left is constrained by the street, parked cars, or trees, or because the right-front side is more open; it remains on the sidewalk rather than entering the street. This differs from the open-path cases: pedestrians in the mid-distance or near the center, including a stroller or a seated person, create a reason to adjust the path, whereas far pedestrians who are not blocking the immediate route do not.",
+          "ontology_type": "EpisodeKnowledge",
+          "source_type": "Episode",
+          "distance": 1.028295
+        }
+      ]
+    },
+    {
+      "query_id": "Q5",
+      "phrase_id": "Q5-K3",
+      "field_ids": [
+        "P4.now.contextual_role",
+        "P3.now.contextual_role",
+        "P4.now.people_interaction"
+      ],
+      "query": "caregiver accompanying patient",
+      "top_k": 6,
+      "records": [
+        {
+          "knowledge_id": "unit_2070:entity_0000",
+          "text": "Caregiving center: A setting in which physical or cognitive therapies commonly involve elderly people or professionals interacting with objects.",
+          "ontology_type": "EnvironmentCategory",
+          "source_type": "Paper",
+          "distance": 1.045869
+        },
+        {
+          "knowledge_id": "unit_3731:entity_0007",
+          "text": "Delivering medicines to patients: The caregiving robot's main task in the case study is distributing medicines to admitted patients.",
+          "ontology_type": "RobotTask",
+          "source_type": "Paper",
+          "distance": 1.055238
+        },
+        {
+          "knowledge_id": "unit_3730:entity_0029",
+          "text": "Medicine distribution: The caregiving robot's main task in the hospital scenario is distributing medicines to patients admitted to the hospital.",
+          "ontology_type": "RobotTask",
+          "source_type": "Paper",
+          "distance": 1.091249
+        },
+        {
+          "knowledge_id": "unit_3731:entity_0006",
+          "text": "Emergency-care role: The situation-dependent role of people caring urgently for sick people; the source says their interaction comfort area differs from that in normal situations.",
+          "ontology_type": "ContextualRole",
+          "source_type": "Paper",
+          "distance": 1.107444
+        },
+        {
+          "knowledge_id": "unit_3731:entity_0017",
+          "text": "Different interaction comfort areas in urgent care: People in the specific role of urgently caring for sick people are described as having a different comfort area of interaction from people in normal situations.",
+          "ontology_type": "Configuration",
+          "source_type": "Paper",
+          "distance": 1.124565
+        },
+        {
+          "knowledge_id": "G0360-K2",
+          "text": "When people are moving nearby but the route remains passable, the robot should continue cautiously, keeping a safe distance and allowing for their predicted movement. A partially crowded path or a person approaching from the side calls for care, but does not by itself require stopping if there is still room to advance.",
+          "ontology_type": "EpisodeKnowledge",
+          "source_type": "Episode",
+          "distance": 1.243882
+        }
+      ]
+    }
+  ],
+  "candidates": [
+    {
+      "knowledge_id": "unit_3730:entity_0029",
+      "text": "Medicine distribution: The caregiving robot's main task in the hospital scenario is distributing medicines to patients admitted to the hospital.",
+      "ontology_type": "RobotTask",
+      "source_type": "Paper",
+      "distance": 0.724535,
+      "origins": [
+        {
+          "query_id": "Q1",
+          "phrase_id": "",
+          "field_ids": [
+            "scene.robot_task",
+            "scene.place",
+            "scene.condition"
+          ]
+        },
+        {
+          "query_id": "Q5",
+          "phrase_id": "Q5-K3",
+          "field_ids": [
+            "P4.now.contextual_role",
+            "P3.now.contextual_role",
+            "P4.now.people_interaction"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_3731:entity_0007",
+      "text": "Delivering medicines to patients: The caregiving robot's main task in the case study is distributing medicines to admitted patients.",
+      "ontology_type": "RobotTask",
+      "source_type": "Paper",
+      "distance": 0.763327,
+      "origins": [
+        {
+          "query_id": "Q1",
+          "phrase_id": "",
+          "field_ids": [
+            "scene.robot_task",
+            "scene.place",
+            "scene.condition"
+          ]
+        },
+        {
+          "query_id": "Q5",
+          "phrase_id": "Q5-K3",
+          "field_ids": [
+            "P4.now.contextual_role",
+            "P3.now.contextual_role",
+            "P4.now.people_interaction"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_3717:entity_0016",
+      "text": "Hospital: The setting of the example in which a caregiving robot becomes an obstacle to medical personnel responding to an emergency.",
+      "ontology_type": "EnvironmentCategory",
+      "source_type": "Paper",
+      "distance": 0.825918,
+      "origins": [
+        {
+          "query_id": "Q1",
+          "phrase_id": "",
+          "field_ids": [
+            "scene.robot_task",
+            "scene.place",
+            "scene.condition"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_5254:entity_0001",
+      "text": "A hospital is the setting for the example of robots delivering medical supplies.",
+      "ontology_type": "EnvironmentCategory",
+      "source_type": "Paper",
+      "distance": 0.891291,
+      "origins": [
+        {
+          "query_id": "Q1",
+          "phrase_id": "",
+          "field_ids": [
+            "scene.robot_task",
+            "scene.place",
+            "scene.condition"
+          ]
+        },
+        {
+          "query_id": "Q2",
+          "phrase_id": "",
+          "field_ids": [
+            "P1.now.contextual_role",
+            "P1.now.activity",
+            "P1.now.object_interaction",
+            "P1.now.salient_objects"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_0717:entity_0001",
+      "text": "Home healthcare: A home setting where robots may support people receiving healthcare, including patients recovering from illness or living with chronic illness.",
+      "ontology_type": "EnvironmentCategory",
+      "source_type": "Paper",
+      "distance": 0.954099,
+      "origins": [
+        {
+          "query_id": "Q1",
+          "phrase_id": "",
+          "field_ids": [
+            "scene.robot_task",
+            "scene.place",
+            "scene.condition"
+          ]
+        },
+        {
+          "query_id": "Q2",
+          "phrase_id": "",
+          "field_ids": [
+            "P1.now.contextual_role",
+            "P1.now.activity",
+            "P1.now.object_interaction",
+            "P1.now.salient_objects"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "G0012-K1",
+      "text": "When the forward center corridor is open and no obstacle blocks it, the robot should proceed straight, staying centered and maintaining clearance from shelves, displays, and other side constraints. This remains appropriate in a narrow aisle if the center floor is passable; nearby or distant shoppers do not by themselves require a detour when they are not blocking the route. If people are close to the aisle edges, the robot should advance cautiously while preserving space from them.",
+      "ontology_type": "EpisodeKnowledge",
+      "source_type": "Episode",
+      "distance": 0.959354,
+      "origins": [
+        {
+          "query_id": "Q1",
+          "phrase_id": "",
+          "field_ids": [
+            "scene.robot_task",
+            "scene.place",
+            "scene.condition"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "G1252-K1",
+      "text": "When the forward corridor is open and no person or obstacle blocks it, the robot should proceed cautiously through the clear space, using the available corridor rather than turning toward constrained sides. It should stay centered in a narrow aisle or where obstacles flank both sides; when the open corridor lies slightly to one side, it should align with that space while keeping clearance from the obstacles. Static shelves, railings, pillars, furniture, and storefronts constrain the route but do not by themselves require stopping when a safe forward path remains open.",
+      "ontology_type": "EpisodeKnowledge",
+      "source_type": "Episode",
+      "distance": 0.972097,
+      "origins": [
+        {
+          "query_id": "Q1",
+          "phrase_id": "",
+          "field_ids": [
+            "scene.robot_task",
+            "scene.place",
+            "scene.condition"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "G0262-K1",
+      "text": "When the robot observes that the near forward route is clear and any obstacles are static and confined to the sides, it should proceed along the open corridor while keeping a safe buffer from those obstacles. It should stay centered when the corridor is bounded on both sides or has no reason to favor one side; it should shift slightly away from a nearby hazard when the available space calls for it. For example, the robot should favor the left to keep clear of a right-side railing and trash can, favor the right to avoid a left-side escalator opening or a center-right sign, and otherwise continue straight through the clear center. A stair or drop edge behind the robot does not by itself block forward travel, though the robot should remain aware of it.",
+      "ontology_type": "EpisodeKnowledge",
+      "source_type": "Episode",
+      "distance": 0.979501,
+      "origins": [
+        {
+          "query_id": "Q1",
+          "phrase_id": "",
+          "field_ids": [
+            "scene.robot_task",
+            "scene.place",
+            "scene.condition"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_3273:entity_0003",
+      "text": "A warehouse is an example setting for delivering materials to packaging workstations.",
+      "ontology_type": "EnvironmentCategory",
+      "source_type": "Paper",
+      "distance": 1.230157,
+      "origins": [
+        {
+          "query_id": "Q1",
+          "phrase_id": "Q1-K1",
+          "field_ids": [
+            "scene.robot_task"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_0326:entity_0001",
+      "text": "parcel: The delivered item that is to be located and placed in the appropriate lab.",
+      "ontology_type": "Object",
+      "source_type": "Paper",
+      "distance": 1.356401,
+      "origins": [
+        {
+          "query_id": "Q1",
+          "phrase_id": "Q1-K1",
+          "field_ids": [
+            "scene.robot_task"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "G2672-K1",
+      "text": "When the immediate route is open and pedestrians are distant or moving away with visible clearance, the robot should continue forward at a cautious or controlled pace while monitoring them; their presence alone does not require stopping or detouring. The robot should treat their continued movement as a prediction, not as an observed certainty. This applies to open retail aisles, mall corridors, and sidewalks, including cases with no pedestrians at all.",
+      "ontology_type": "EpisodeKnowledge",
+      "source_type": "Episode",
+      "distance": 1.376447,
+      "origins": [
+        {
+          "query_id": "Q1",
+          "phrase_id": "Q1-K1",
+          "field_ids": [
+            "scene.robot_task"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_3731:entity_0008",
+      "text": "Delivering supplies to emergency-care personnel: In the assumed emergency-room scenario, the robot's task is to deliver necessary supplies to people attending to emergencies.",
+      "ontology_type": "RobotTask",
+      "source_type": "Paper",
+      "distance": 1.38201,
+      "origins": [
+        {
+          "query_id": "Q1",
+          "phrase_id": "Q1-K1",
+          "field_ids": [
+            "scene.robot_task"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "G0616-K2",
+      "text": "The robot should choose its lateral adjustment based on the usable space, not apply a fixed direction: when a close obstacle makes the right side too tight, it should move toward the open part of the route instead. In a narrow retail aisle, pedestrians ahead partially occupy the passage while a shelf endcap is close on the right, so the robot advances slightly left to preserve shelf clearance and pass through the remaining open aisle.",
+      "ontology_type": "EpisodeKnowledge",
+      "source_type": "Episode",
+      "distance": 1.382941,
+      "origins": [
+        {
+          "query_id": "Q1",
+          "phrase_id": "Q1-K1",
+          "field_ids": [
+            "scene.robot_task"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_2792:entity_0012",
+      "text": "Supply delivery: Delivering supplies is one of the routine assistance tasks performed by robots supporting nursing staff.",
+      "ontology_type": "RobotTask",
+      "source_type": "Paper",
+      "distance": 1.144057,
+      "origins": [
+        {
+          "query_id": "Q1",
+          "phrase_id": "Q1-K1",
+          "field_ids": [
+            "scene.robot_task"
+          ]
+        },
+        {
+          "query_id": "Q1",
+          "phrase_id": "Q1-K3",
+          "field_ids": [
+            "scene.robot_task"
+          ]
+        },
+        {
+          "query_id": "Q2",
+          "phrase_id": "",
+          "field_ids": [
+            "P1.now.contextual_role",
+            "P1.now.activity",
+            "P1.now.object_interaction",
+            "P1.now.salient_objects"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "G0046-K3",
+      "text": "When no pedestrians or moving obstacles are visible and the center route is open but bounded by a storefront on the right and a railing or atrium edge on the left, the robot may make a slight leftward advance to stay in the open corridor rather than hugging either boundary. The absence of pedestrians lowers collision risk, but does not make the corridor edges irrelevant.",
+      "ontology_type": "EpisodeKnowledge",
+      "source_type": "Episode",
+      "distance": 0.712591,
+      "origins": [
+        {
+          "query_id": "Q1",
+          "phrase_id": "Q1-K2",
+          "field_ids": [
+            "scene.condition"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "G0451-K1",
+      "text": "When the immediate forward path is clear and pedestrians are distant or moving away from the route, the robot should continue straight at normal speed: those pedestrians are not expected to affect the near-term path. A nearby pedestrian moving away from the walkway likewise does not require a detour. Static objects along the sides do not prevent straight travel when a clear central corridor remains.",
+      "ontology_type": "EpisodeKnowledge",
+      "source_type": "Episode",
+      "distance": 0.75129,
+      "origins": [
+        {
+          "query_id": "Q1",
+          "phrase_id": "Q1-K2",
+          "field_ids": [
+            "scene.condition"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "G0689-K1",
+      "text": "When the forward corridor is open and no nearby person or obstacle blocks the route, the robot should continue forward rather than detour because of distant pedestrians or people moving along an edge. It should treat distant people as non-blocking when they are expected to remain far away, and a nearby pedestrian at the side does not by itself require stopping or changing course if the center route remains clear.",
+      "ontology_type": "EpisodeKnowledge",
+      "source_type": "Episode",
+      "distance": 0.76103,
+      "origins": [
+        {
+          "query_id": "Q1",
+          "phrase_id": "Q1-K2",
+          "field_ids": [
+            "scene.condition"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "G0814-K1",
+      "text": "When the immediate forward lane is open, the robot should continue forward, generally staying in the clearest central corridor and keeping clearance from fixed side obstacles. Nearby pedestrians do not require stopping or rerouting when they are far from the robot’s path and are not predicted to enter it; the robot should still proceed cautiously when a moving person or dog is nearer but the center remains passable. This applies even when pedestrians are present on both sides, provided the central lane remains open.",
+      "ontology_type": "EpisodeKnowledge",
+      "source_type": "Episode",
+      "distance": 0.771647,
+      "origins": [
+        {
+          "query_id": "Q1",
+          "phrase_id": "Q1-K2",
+          "field_ids": [
+            "scene.condition"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "G1386-K1",
+      "text": "When the central corridor is open and no person or obstacle blocks the route, the robot should continue forward, keeping adequate clearance from nearby walls, railings, or escalator edges. Static hazards at the sides do not require a detour if the center remains passable.",
+      "ontology_type": "EpisodeKnowledge",
+      "source_type": "Episode",
+      "distance": 0.780098,
+      "origins": [
+        {
+          "query_id": "Q1",
+          "phrase_id": "Q1-K2",
+          "field_ids": [
+            "scene.condition"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_6086:entity_0002",
+      "text": "Pedestrians entering through the entrances: Test subjects moved toward the entrances after a start signal. In the corridor setup, their trajectories formed four lanes in the straight section and merged at the entrances.",
+      "ontology_type": "Group",
+      "source_type": "Paper",
+      "distance": 0.970952,
+      "origins": [
+        {
+          "query_id": "Q1",
+          "phrase_id": "Q1-K2",
+          "field_ids": [
+            "scene.condition"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_4851:entity_0004",
+      "text": "Package delivery: The robot's assigned task of delivering packages from a central logistics hub to personal and shared storage facilities attached to residents' apartments.",
+      "ontology_type": "RobotTask",
+      "source_type": "Paper",
+      "distance": 1.104035,
+      "origins": [
+        {
+          "query_id": "Q1",
+          "phrase_id": "Q1-K3",
+          "field_ids": [
+            "scene.robot_task"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_5321:entity_0001",
+      "text": "The delivery objective that a robot could perform automatically to help with package delivery.",
+      "ontology_type": "RobotTask",
+      "source_type": "Paper",
+      "distance": 1.133227,
+      "origins": [
+        {
+          "query_id": "Q1",
+          "phrase_id": "Q1-K3",
+          "field_ids": [
+            "scene.robot_task"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_4340:entity_0002",
+      "text": "Food and package delivery: A delivery objective performed by delivery robots, including delivery of food and packages.",
+      "ontology_type": "RobotTask",
+      "source_type": "Paper",
+      "distance": 1.137094,
+      "origins": [
+        {
+          "query_id": "Q1",
+          "phrase_id": "Q1-K3",
+          "field_ids": [
+            "scene.robot_task"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_4322:entity_0018",
+      "text": "Delivery is the task context for the shared robots discussed; participants raised concerns about other people accessing and inspecting deliveries and about finding the robot and retrieving the right order.",
+      "ontology_type": "RobotTask",
+      "source_type": "Paper",
+      "distance": 1.145422,
+      "origins": [
+        {
+          "query_id": "Q1",
+          "phrase_id": "Q1-K3",
+          "field_ids": [
+            "scene.robot_task"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "G0277-K3",
+      "text": "When people walking directly ahead occupy the center of a constrained aisle and continuing forward would create collision risk, the robot should turn away to seek another route rather than try to pass through them. In the described case, the robot turns left around the group; in a different case with a person walking in the far right-front and shelves on the left, it turns right to find a new path. These are situation-specific route choices, not evidence for a single preferred turning direction.",
+      "ontology_type": "EpisodeKnowledge",
+      "source_type": "Episode",
+      "distance": 1.394888,
+      "origins": [
+        {
+          "query_id": "Q1",
+          "phrase_id": "Q1-K3",
+          "field_ids": [
+            "scene.robot_task"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_1695:entity_0006",
+      "text": "higher-priority pedestrians: Pedestrians, such as healthcare workers or patients with limited mobility, whom the paper gives as examples of agents with higher priority than a laundry-collecting robot.",
+      "ontology_type": "ContextualRole",
+      "source_type": "Paper",
+      "distance": 1.220997,
+      "origins": [
+        {
+          "query_id": "Q2",
+          "phrase_id": "",
+          "field_ids": [
+            "P1.now.contextual_role",
+            "P1.now.activity",
+            "P1.now.object_interaction",
+            "P1.now.salient_objects"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_0693:entity_0004",
+      "text": "doctor: The person who could ask an assistive robot to fetch supplies or patients in the example.",
+      "ontology_type": "Agent",
+      "source_type": "Paper",
+      "distance": 1.259549,
+      "origins": [
+        {
+          "query_id": "Q2",
+          "phrase_id": "",
+          "field_ids": [
+            "P1.now.contextual_role",
+            "P1.now.activity",
+            "P1.now.object_interaction",
+            "P1.now.salient_objects"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_3731:entity_0004",
+      "text": "People with motion impairments: An example of people requiring special assistance around whom a hospital robot may operate; the source mentions wheelchair, crutch, and walking-frame users.",
+      "ontology_type": "ContextualRole",
+      "source_type": "Paper",
+      "distance": 1.109933,
+      "origins": [
+        {
+          "query_id": "Q2",
+          "phrase_id": "",
+          "field_ids": [
+            "P1.now.contextual_role",
+            "P1.now.activity",
+            "P1.now.object_interaction",
+            "P1.now.salient_objects"
+          ]
+        },
+        {
+          "query_id": "Q4",
+          "phrase_id": "",
+          "field_ids": [
+            "P3.now.contextual_role",
+            "P3.now.activity",
+            "P3.now.object_interaction",
+            "P3.now.movement"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_1674:entity_0006",
+      "text": "Hospital: A setting in which the same robot performing the same task should avoid obstructing nurses, doctors, and patients.",
+      "ontology_type": "EnvironmentCategory",
+      "source_type": "Paper",
+      "distance": 1.261815,
+      "origins": [
+        {
+          "query_id": "Q2",
+          "phrase_id": "",
+          "field_ids": [
+            "P1.now.contextual_role",
+            "P1.now.activity",
+            "P1.now.object_interaction",
+            "P1.now.salient_objects"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "G0553-K1",
+      "text": "When a nearby person or cart occupies one side of an otherwise usable aisle, the robot should favor the clearer side to increase clearance: it should move forward right when a moving cart or a pedestrian and stationary cart are on the left, and forward left when a shopper with a cart constrains the right. If a pedestrian is directly ahead, the robot should maintain distance and adjust away from the occupied center as space permits.",
+      "ontology_type": "EpisodeKnowledge",
+      "source_type": "Episode",
+      "distance": 1.320291,
+      "origins": [
+        {
+          "query_id": "Q2",
+          "phrase_id": "",
+          "field_ids": [
+            "P1.now.contextual_role",
+            "P1.now.activity",
+            "P1.now.object_interaction",
+            "P1.now.salient_objects"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_0717:entity_0004",
+      "text": "Frontline healthcare worker: A healthcare worker whom robots may support during a pandemic.",
+      "ontology_type": "Agent",
+      "source_type": "Paper",
+      "distance": 1.118354,
+      "origins": [
+        {
+          "query_id": "Q2",
+          "phrase_id": "Q2-K1",
+          "field_ids": [
+            "P1.now.contextual_role"
+          ]
+        },
+        {
+          "query_id": "Q3",
+          "phrase_id": "",
+          "field_ids": [
+            "P2.now.contextual_role",
+            "P2.now.activity",
+            "P2.now.people_interaction",
+            "P2.next.movement"
+          ]
+        },
+        {
+          "query_id": "Q3",
+          "phrase_id": "Q3-K1",
+          "field_ids": [
+            "P2.now.contextual_role"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_5650:entity_0008",
+      "text": "patients: People clinicians and robots may work to care for in the proposed healthcare example.",
+      "ontology_type": "Agent",
+      "source_type": "Paper",
+      "distance": 1.157009,
+      "origins": [
+        {
+          "query_id": "Q2",
+          "phrase_id": "Q2-K1",
+          "field_ids": [
+            "P1.now.contextual_role"
+          ]
+        },
+        {
+          "query_id": "Q4",
+          "phrase_id": "Q4-K1",
+          "field_ids": [
+            "P3.now.contextual_role"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_0717:entity_0010",
+      "text": "Healthcare worker exposure: Reducing healthcare workers' exposure to the virus is reported as an effect of robot use; the source does not establish this as a universal outcome.",
+      "ontology_type": "NavigationPrinciple",
+      "source_type": "Paper",
+      "distance": 1.254382,
+      "origins": [
+        {
+          "query_id": "Q2",
+          "phrase_id": "Q2-K1",
+          "field_ids": [
+            "P1.now.contextual_role"
+          ]
+        },
+        {
+          "query_id": "Q3",
+          "phrase_id": "Q3-K1",
+          "field_ids": [
+            "P2.now.contextual_role"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_2591:entity_0008",
+      "text": "Injured person or patient operating a robotic wheelchair: The injured person or patient is the operator of the robotic wheelchair in the source's example; sudden stops and sharp turns may injure or cause unpleasant feelings for this person.",
+      "ontology_type": "ContextualRole",
+      "source_type": "Paper",
+      "distance": 1.298882,
+      "origins": [
+        {
+          "query_id": "Q2",
+          "phrase_id": "Q2-K1",
+          "field_ids": [
+            "P1.now.contextual_role"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_5562:entity_0006",
+      "text": "Humans: People among whom personal care robots are described as maneuvering and working.",
+      "ontology_type": "Agent",
+      "source_type": "Paper",
+      "distance": 1.304407,
+      "origins": [
+        {
+          "query_id": "Q2",
+          "phrase_id": "Q2-K1",
+          "field_ids": [
+            "P1.now.contextual_role"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "G1446-K2",
+      "text": "When obstacles or pedestrians occupy or narrow the center or left portion of the route and a clearer right-hand corridor is available, the robot should move forward right to preserve clearance. The relevant hazards include signboards and planters, a nearby worker, pedestrians occupying the path, or a group ahead beside a wall; the rightward choice is supported by the available space, not simply by the presence of pedestrians.",
+      "ontology_type": "EpisodeKnowledge",
+      "source_type": "Episode",
+      "distance": 1.497451,
+      "origins": [
+        {
+          "query_id": "Q2",
+          "phrase_id": "Q2-K1",
+          "field_ids": [
+            "P1.now.contextual_role"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_2497:entity_0002",
+      "text": "Person providing feedback: A person whose feedback is used in the paper's learning process.",
+      "ontology_type": "Agent",
+      "source_type": "Paper",
+      "distance": 1.620921,
+      "origins": [
+        {
+          "query_id": "Q2",
+          "phrase_id": "Q2-K2",
+          "field_ids": [
+            "P1.now.activity"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_0389:entity_0006",
+      "text": "Manipulation tasks: Tasks the paper names alongside navigation as an area in which advances in large language models, MLLMs, VLA models, and world models are particularly relevant; no specific manipulation objective or behavior is stated.",
+      "ontology_type": "RobotTask",
+      "source_type": "Paper",
+      "distance": 1.655011,
+      "origins": [
+        {
+          "query_id": "Q2",
+          "phrase_id": "Q2-K2",
+          "field_ids": [
+            "P1.now.activity"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_1303:entity_0016",
+      "text": "museum social norms: The paper proposes that norms for navigating a museum can be created from identified appropriate movements and interactions, and notes that norms can vary across spaces and internal cultures.",
+      "ontology_type": "SocialNorm",
+      "source_type": "Paper",
+      "distance": 1.669456,
+      "origins": [
+        {
+          "query_id": "Q2",
+          "phrase_id": "Q2-K2",
+          "field_ids": [
+            "P1.now.activity"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_2794:entity_0003",
+      "text": "Professional etiquette: A professional convention that office robots must respect; the source does not specify its particular rules.",
+      "ontology_type": "SocialNorm",
+      "source_type": "Paper",
+      "distance": 1.678977,
+      "origins": [
+        {
+          "query_id": "Q2",
+          "phrase_id": "Q2-K2",
+          "field_ids": [
+            "P1.now.activity"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_2527:entity_0001",
+      "text": "Negative feedback after each quiz question: In condition C2, the robot was programmed to give negative spoken feedback after every question, regardless of whether the participant answered correctly; examples included disparaging remarks after a correct answer. This describes an experimental behavior, not a recommendation.",
+      "ontology_type": "CommunicationInstruction",
+      "source_type": "Paper",
+      "distance": 1.684657,
+      "origins": [
+        {
+          "query_id": "Q2",
+          "phrase_id": "Q2-K2",
+          "field_ids": [
+            "P1.now.activity"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "G1940-K2",
+      "text": "When fixed obstacles narrow the route asymmetrically, the robot should adjust its position to preserve clearance rather than blindly follow the centerline. If parked cars or a planter/tree constrain the left side while the right side remains passable, it should keep slightly right; where obstacles constrain both edges, it should stay centered in the remaining corridor. This positioning supports forward travel without clipping obstacles or approaching the curb and street unnecessarily.",
+      "ontology_type": "EpisodeKnowledge",
+      "source_type": "Episode",
+      "distance": 1.715881,
+      "origins": [
+        {
+          "query_id": "Q2",
+          "phrase_id": "Q2-K2",
+          "field_ids": [
+            "P1.now.activity"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "G0818-K2",
+      "text": "When a nearby pedestrian or cart occupies one side of the aisle, the robot should shift or remain slightly toward the opposite side if that side is open, preserving clearance from the moving person and cart. The direction depends on which side is obstructed: a close shopper/cart on the left calls for a rightward move, while one on the right calls for a leftward path. A cart near center-right likewise favors moving left, provided the pedestrians offset to the left are not directly blocking that route.",
+      "ontology_type": "EpisodeKnowledge",
+      "source_type": "Episode",
+      "distance": 1.389504,
+      "origins": [
+        {
+          "query_id": "Q2",
+          "phrase_id": "Q2-K3",
+          "field_ids": [
+            "P1.now.object_interaction"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "G0870-K2",
+      "text": "When a pedestrian or group is present but offset from the immediate center lane, the robot may continue forward if a passable route remains. It should adjust toward the clearer side to maintain distance: for example, move slightly left when a person is ahead-right and moving away, or use the clearer center-left corridor when people narrow the right side. With a nearby shopper and cart on the left and displays on the right, the robot should proceed cautiously through the open center rather than treating the distant shoppers as a blockage.",
+      "ontology_type": "EpisodeKnowledge",
+      "source_type": "Episode",
+      "distance": 1.404054,
+      "origins": [
+        {
+          "query_id": "Q2",
+          "phrase_id": "Q2-K3",
+          "field_ids": [
+            "P1.now.object_interaction"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "G0803-K3",
+      "text": "If a stationary cart blocks the center while nearby people are standing at the displays, the robot should use an available open side to route around the blockage; in the observed case, it moves forward right to find a clear path.",
+      "ontology_type": "EpisodeKnowledge",
+      "source_type": "Episode",
+      "distance": 1.419317,
+      "origins": [
+        {
+          "query_id": "Q2",
+          "phrase_id": "Q2-K3",
+          "field_ids": [
+            "P1.now.object_interaction"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "G0249-K4",
+      "text": "A stationary obstacle in or near the intended lane can justify a small lateral adjustment even when pedestrians are distant. The robot should move toward the side with more clearance—for example, around a cart slightly left of center when the right side is more open—while keeping the maneuver cautious and preserving aisle clearance.",
+      "ontology_type": "EpisodeKnowledge",
+      "source_type": "Episode",
+      "distance": 1.421133,
+      "origins": [
+        {
+          "query_id": "Q2",
+          "phrase_id": "Q2-K3",
+          "field_ids": [
+            "P1.now.object_interaction"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "G1673-K2",
+      "text": "When a nearby obstacle partially occupies the route, the robot should choose a cautious lateral advance toward the side with more usable clearance, rather than make a fixed-direction detour. For example, a cart on the left or a person ahead with the left side constrained can favor moving right; a cart near the center-right with a constrained right edge can favor moving left. The robot should account for people and fixtures on both sides when judging which side is safer.",
+      "ontology_type": "EpisodeKnowledge",
+      "source_type": "Episode",
+      "distance": 1.431315,
+      "origins": [
+        {
+          "query_id": "Q2",
+          "phrase_id": "Q2-K3",
+          "field_ids": [
+            "P1.now.object_interaction"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_4303:entity_0016",
+      "text": "Navigation while carrying purchased items: RoboCart was designed to help people with visual impairments navigate a grocery store while carrying purchased items.",
+      "ontology_type": "RobotTask",
+      "source_type": "Paper",
+      "distance": 1.526196,
+      "origins": [
+        {
+          "query_id": "Q2",
+          "phrase_id": "Q2-K3",
+          "field_ids": [
+            "P1.now.object_interaction"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_2792:entity_0005",
+      "text": "Precise navigation around healthcare occupants and equipment: Robots in healthcare environments must navigate precisely around medical equipment, patient beds, and healthcare staff.",
+      "ontology_type": "MotionInstruction",
+      "source_type": "Paper",
+      "distance": 1.001488,
+      "origins": [
+        {
+          "query_id": "Q3",
+          "phrase_id": "",
+          "field_ids": [
+            "P2.now.contextual_role",
+            "P2.now.activity",
+            "P2.now.people_interaction",
+            "P2.next.movement"
+          ]
+        },
+        {
+          "query_id": "Q5",
+          "phrase_id": "",
+          "field_ids": [
+            "P3.now.contextual_role",
+            "P4.now.contextual_role",
+            "P4.now.activity",
+            "P4.now.people_interaction"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_2792:entity_0004",
+      "text": "Healthcare staff: Staff in healthcare environments around whom robots must navigate precisely.",
+      "ontology_type": "Agent",
+      "source_type": "Paper",
+      "distance": 1.015821,
+      "origins": [
+        {
+          "query_id": "Q3",
+          "phrase_id": "",
+          "field_ids": [
+            "P2.now.contextual_role",
+            "P2.now.activity",
+            "P2.now.people_interaction",
+            "P2.next.movement"
+          ]
+        },
+        {
+          "query_id": "Q5",
+          "phrase_id": "",
+          "field_ids": [
+            "P3.now.contextual_role",
+            "P4.now.contextual_role",
+            "P4.now.activity",
+            "P4.now.people_interaction"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_2823:entity_0000",
+      "text": "Moxi: The healthcare assistant robot described in the source; it navigates hospital corridors and communicates with healthcare staff.",
+      "ontology_type": "Agent",
+      "source_type": "Paper",
+      "distance": 1.039994,
+      "origins": [
+        {
+          "query_id": "Q3",
+          "phrase_id": "",
+          "field_ids": [
+            "P2.now.contextual_role",
+            "P2.now.activity",
+            "P2.now.people_interaction",
+            "P2.next.movement"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_3731:entity_0015",
+      "text": "Emergency movement through hospital hallways: During an emergency, doctors and care staff may rush through hallways; the source also describes people moving in different directions and at different speeds in unexpected events.",
+      "ontology_type": "Activity",
+      "source_type": "Paper",
+      "distance": 0.98059,
+      "origins": [
+        {
+          "query_id": "Q3",
+          "phrase_id": "",
+          "field_ids": [
+            "P2.now.contextual_role",
+            "P2.now.activity",
+            "P2.now.people_interaction",
+            "P2.next.movement"
+          ]
+        },
+        {
+          "query_id": "Q5",
+          "phrase_id": "",
+          "field_ids": [
+            "P3.now.contextual_role",
+            "P4.now.contextual_role",
+            "P4.now.activity",
+            "P4.now.people_interaction"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_0717:entity_0000",
+      "text": "Hospital healthcare: A healthcare environment in which robots may support patients and healthcare workers.",
+      "ontology_type": "EnvironmentCategory",
+      "source_type": "Paper",
+      "distance": 1.102895,
+      "origins": [
+        {
+          "query_id": "Q3",
+          "phrase_id": "",
+          "field_ids": [
+            "P2.now.contextual_role",
+            "P2.now.activity",
+            "P2.now.people_interaction",
+            "P2.next.movement"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_2797:entity_0006",
+      "text": "Patients are among the people robots interact with in healthcare environments; interaction failures may affect well-being or patient confidence.",
+      "ontology_type": "ContextualRole",
+      "source_type": "Paper",
+      "distance": 1.107106,
+      "origins": [
+        {
+          "query_id": "Q3",
+          "phrase_id": "",
+          "field_ids": [
+            "P2.now.contextual_role",
+            "P2.now.activity",
+            "P2.now.people_interaction",
+            "P2.next.movement"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "G0982-K3",
+      "text": "When a person is close on the right but the center corridor is open, the robot should move forward-left to maintain clearance; this differs from choosing a rightward adjustment when the right side is the clearer option. Nearby fixed objects on the left should also be considered when selecting the safe passage.",
+      "ontology_type": "EpisodeKnowledge",
+      "source_type": "Episode",
+      "distance": 1.144368,
+      "origins": [
+        {
+          "query_id": "Q3",
+          "phrase_id": "",
+          "field_ids": [
+            "P2.now.contextual_role",
+            "P2.now.activity",
+            "P2.now.people_interaction",
+            "P2.next.movement"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_0419:entity_0001",
+      "text": "A task assigned to service robots, with efficient and rapid disinfection in hospitals described as crucial.",
+      "ontology_type": "RobotTask",
+      "source_type": "Paper",
+      "distance": 1.285775,
+      "origins": [
+        {
+          "query_id": "Q3",
+          "phrase_id": "Q3-K1",
+          "field_ids": [
+            "P2.now.contextual_role"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_2776:entity_0010",
+      "text": "remote supply delivery and medication distribution: Tasks for mobile robots assessed for deployment in hospital isolation rooms, with the stated aims of minimizing cross-contamination risk and reducing staff workload, particularly during infectious disease outbreaks.",
+      "ontology_type": "RobotTask",
+      "source_type": "Paper",
+      "distance": 1.312844,
+      "origins": [
+        {
+          "query_id": "Q3",
+          "phrase_id": "Q3-K1",
+          "field_ids": [
+            "P2.now.contextual_role"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_5501:entity_0004",
+      "text": "Helpful passerby: A 47-year-old passerby who lifted his luggage so the cleaning robot could clean the floor, explaining that he wanted to let it pass and then resume his work.",
+      "ontology_type": "ContextualRole",
+      "source_type": "Paper",
+      "distance": 1.315106,
+      "origins": [
+        {
+          "query_id": "Q3",
+          "phrase_id": "Q3-K1",
+          "field_ids": [
+            "P2.now.contextual_role"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "G0695-K3",
+      "text": "When a person is slightly left of center but does not block the centerline, and an obstacle such as a kiosk narrows the left side while the corridor remains more open on the right, the robot should make a cautious forward-right adjustment. This uses the available clearance to avoid both the person and the left-side obstacle rather than continuing straight through the tighter space.",
+      "ontology_type": "EpisodeKnowledge",
+      "source_type": "Episode",
+      "distance": 1.623688,
+      "origins": [
+        {
+          "query_id": "Q3",
+          "phrase_id": "Q3-K1",
+          "field_ids": [
+            "P2.now.contextual_role"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_0877:entity_0001",
+      "text": "A hallway or narrow passage is a spatial context in which people tend to move toward the right half and social robot navigation approaches have followed the right side.",
+      "ontology_type": "Region",
+      "source_type": "Paper",
+      "distance": 0.939042,
+      "origins": [
+        {
+          "query_id": "Q3",
+          "phrase_id": "Q3-K2",
+          "field_ids": [
+            "P2.now.activity"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_0633:entity_0003",
+      "text": "Follow the route from the steps to the main room: The instruction directs the agent to ascend the steps, turn left at the top, proceed into the hallway, and continue forward to the main room. It also says to be aware of a child who might be running through the hallway; it does not specify an avoidance maneuver.",
+      "ontology_type": "MotionInstruction",
+      "source_type": "Paper",
+      "distance": 0.943002,
+      "origins": [
+        {
+          "query_id": "Q3",
+          "phrase_id": "Q3-K2",
+          "field_ids": [
+            "P2.now.activity"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_0898:entity_0005",
+      "text": "A human social convention of tending to one side of hallways, represented as a constraint on the robot's global path planning in the cited framework.",
+      "ontology_type": "SocialNorm",
+      "source_type": "Paper",
+      "distance": 0.951213,
+      "origins": [
+        {
+          "query_id": "Q3",
+          "phrase_id": "Q3-K2",
+          "field_ids": [
+            "P2.now.activity"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_5794:entity_0007",
+      "text": "Hallway robot-design findings: The authors express high confidence that their results can guide effective robot design for the studied hallway setting, while emphasizing the narrow parameter range and preliminary generalizability.",
+      "ontology_type": "NavigationPrinciple",
+      "source_type": "Paper",
+      "distance": 0.957118,
+      "origins": [
+        {
+          "query_id": "Q3",
+          "phrase_id": "Q3-K2",
+          "field_ids": [
+            "P2.now.activity"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_5018:entity_0006",
+      "text": "Exit the room, turn right, and move down the hallway: In the study's room-exit scenario, the robot exits the room, turns right, and moves down the hallway.",
+      "ontology_type": "MotionInstruction",
+      "source_type": "Paper",
+      "distance": 0.962345,
+      "origins": [
+        {
+          "query_id": "Q3",
+          "phrase_id": "Q3-K2",
+          "field_ids": [
+            "P2.now.activity"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "G0593-K1",
+      "text": "When nearby pedestrians block the forward route, narrow the available gap, or are approaching across the robot’s path, the robot should stop and wait until they pass or a clear route becomes available. This is especially appropriate when people are close on both sides, a person is stationary directly ahead, or opposing pedestrian flows occupy a hallway; the robot should not try to squeeze through a blocked route.",
+      "ontology_type": "EpisodeKnowledge",
+      "source_type": "Episode",
+      "distance": 0.979567,
+      "origins": [
+        {
+          "query_id": "Q3",
+          "phrase_id": "Q3-K2",
+          "field_ids": [
+            "P2.now.activity"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_7134:entity_0013",
+      "text": "Display or speak “walk”: At the studied AV-crosswalk encounter, the command “walk,” written on the front of the car or spoken verbally, was preferred most by participants.",
+      "ontology_type": "CommunicationInstruction",
+      "source_type": "Paper",
+      "distance": 0.903182,
+      "origins": [
+        {
+          "query_id": "Q3",
+          "phrase_id": "Q3-K3",
+          "field_ids": [
+            "P2.now.activity",
+            "P2.now.people_interaction"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_4585:entity_0004",
+      "text": "Speech is a high-level behavioral modality that, together with gestures and gaze, was modeled to support communicative multimodal behavior.",
+      "ontology_type": "SocialCue",
+      "source_type": "Paper",
+      "distance": 1.039217,
+      "origins": [
+        {
+          "query_id": "Q3",
+          "phrase_id": "Q3-K3",
+          "field_ids": [
+            "P2.now.activity",
+            "P2.now.people_interaction"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_3030:entity_0002",
+      "text": "Weaving while walking: A walking movement pattern reported more often among pedestrians using cell phones than among other pedestrians in the cited study.",
+      "ontology_type": "Activity",
+      "source_type": "Paper",
+      "distance": 1.10965,
+      "origins": [
+        {
+          "query_id": "Q3",
+          "phrase_id": "Q3-K3",
+          "field_ids": [
+            "P2.now.activity",
+            "P2.now.people_interaction"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_5679:entity_0012",
+      "text": "Speech communication: Use speech to communicate during the reported follow-me task; participants preferred robots that did so.",
+      "ontology_type": "CommunicationInstruction",
+      "source_type": "Paper",
+      "distance": 1.109804,
+      "origins": [
+        {
+          "query_id": "Q3",
+          "phrase_id": "Q3-K3",
+          "field_ids": [
+            "P2.now.activity",
+            "P2.now.people_interaction"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_4438:entity_0004",
+      "text": "socially appropriate and engaging interaction: A desired quality of the robot’s behavior, pursued by combining speech-based conversational interaction, non-verbal communication, and motion planning. This is described as a system design aim, not a validated policy.",
+      "ontology_type": "NavigationPrinciple",
+      "source_type": "Paper",
+      "distance": 1.130871,
+      "origins": [
+        {
+          "query_id": "Q3",
+          "phrase_id": "Q3-K3",
+          "field_ids": [
+            "P2.now.activity",
+            "P2.now.people_interaction"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "G0684-K2",
+      "text": "When a pedestrian is near and partly occupies the forward path, the robot should avoid that person using the more open side; if the pedestrian is ahead on the left and the right-front is open, a cautious rightward advance preserves clearance. A person predicted to continue walking on the left, or a stair opening, need not prompt immediate avoidance when both are far away and do not obstruct the immediate route; the robot should instead correct its heading if it is angled toward a nearby railing.",
+      "ontology_type": "EpisodeKnowledge",
+      "source_type": "Episode",
+      "distance": 1.206062,
+      "origins": [
+        {
+          "query_id": "Q3",
+          "phrase_id": "Q3-K3",
+          "field_ids": [
+            "P2.now.activity",
+            "P2.now.people_interaction"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_2775:entity_0007",
+      "text": "Social interaction while walking: Social interaction that the wheelchair allows while walking, helping relieve relatives or nursing staff who would otherwise need to push it.",
+      "ontology_type": "Activity",
+      "source_type": "Paper",
+      "distance": 0.976411,
+      "origins": [
+        {
+          "query_id": "Q4",
+          "phrase_id": "",
+          "field_ids": [
+            "P3.now.contextual_role",
+            "P3.now.activity",
+            "P3.now.object_interaction",
+            "P3.now.movement"
+          ]
+        },
+        {
+          "query_id": "Q4",
+          "phrase_id": "Q4-K2",
+          "field_ids": [
+            "P3.now.activity"
+          ]
+        },
+        {
+          "query_id": "Q5",
+          "phrase_id": "Q5-K2",
+          "field_ids": [
+            "P4.now.activity"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_7062:entity_0006",
+      "text": "A person's walking ability is detected to help a service robot guide people with different capacities, including people using wheelchairs, crutches, or walkers, to a suitable entrance.",
+      "ontology_type": "SocialCue",
+      "source_type": "Paper",
+      "distance": 1.05327,
+      "origins": [
+        {
+          "query_id": "Q4",
+          "phrase_id": "",
+          "field_ids": [
+            "P3.now.contextual_role",
+            "P3.now.activity",
+            "P3.now.object_interaction",
+            "P3.now.movement"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_4299:entity_0015",
+      "text": "A cane used by a person with visual impairments; participants reported concern that a moving robot could break it.",
+      "ontology_type": "Object",
+      "source_type": "Paper",
+      "distance": 1.053018,
+      "origins": [
+        {
+          "query_id": "Q4",
+          "phrase_id": "",
+          "field_ids": [
+            "P3.now.contextual_role",
+            "P3.now.activity",
+            "P3.now.object_interaction",
+            "P3.now.movement"
+          ]
+        },
+        {
+          "query_id": "Q4",
+          "phrase_id": "Q4-K2",
+          "field_ids": [
+            "P3.now.activity"
+          ]
+        },
+        {
+          "query_id": "Q4",
+          "phrase_id": "Q4-K3",
+          "field_ids": [
+            "P3.now.movement",
+            "P3.now.object_interaction"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_2482:entity_0008",
+      "text": "Walking person: A study context in which participants walked while passing the robot; the authors suggest that walking may give people more freedom to avoid the robot and may affect comfort ratings.",
+      "ontology_type": "Activity",
+      "source_type": "Paper",
+      "distance": 0.971201,
+      "origins": [
+        {
+          "query_id": "Q4",
+          "phrase_id": "",
+          "field_ids": [
+            "P3.now.contextual_role",
+            "P3.now.activity",
+            "P3.now.object_interaction",
+            "P3.now.movement"
+          ]
+        },
+        {
+          "query_id": "Q4",
+          "phrase_id": "Q4-K2",
+          "field_ids": [
+            "P3.now.activity"
+          ]
+        },
+        {
+          "query_id": "Q4",
+          "phrase_id": "Q4-K3",
+          "field_ids": [
+            "P3.now.movement",
+            "P3.now.object_interaction"
+          ]
+        },
+        {
+          "query_id": "Q5",
+          "phrase_id": "Q5-K2",
+          "field_ids": [
+            "P4.now.activity"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_2482:entity_0009",
+      "text": "Standing person: A study condition in which participants stood still on indicated footsteps while the robot passed.",
+      "ontology_type": "Configuration",
+      "source_type": "Paper",
+      "distance": 1.091855,
+      "origins": [
+        {
+          "query_id": "Q4",
+          "phrase_id": "",
+          "field_ids": [
+            "P3.now.contextual_role",
+            "P3.now.activity",
+            "P3.now.object_interaction",
+            "P3.now.movement"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_7240:entity_0004",
+      "text": "A collaborative mobile robot was developed for the task of assisting people to walk despite physical inabilities.",
+      "ontology_type": "RobotTask",
+      "source_type": "Paper",
+      "distance": 1.014437,
+      "origins": [
+        {
+          "query_id": "Q4",
+          "phrase_id": "",
+          "field_ids": [
+            "P3.now.contextual_role",
+            "P3.now.activity",
+            "P3.now.object_interaction",
+            "P3.now.movement"
+          ]
+        },
+        {
+          "query_id": "Q5",
+          "phrase_id": "Q5-K2",
+          "field_ids": [
+            "P4.now.activity"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "G2044-K2",
+      "text": "A pedestrian's presence does not by itself require a detour when the person is offset from the immediate route or is farther ahead and predicted to continue away or remain clear. If the center path is open enough, the robot can proceed straight while preserving clearance from nearby people and objects; if someone is close to the path or occupies the intended side, the robot should instead bias toward available open space. Thus an offset seated person and a distant pedestrian can permit straight travel, whereas a nearby standing person on the right supports a leftward adjustment (MUSON_EPISODE_0bfef393427906cea251, MUSON_EPISODE_0d1b19bdafe8273a3fbd).",
+      "ontology_type": "EpisodeKnowledge",
+      "source_type": "Episode",
+      "distance": 1.16097,
+      "origins": [
+        {
+          "query_id": "Q4",
+          "phrase_id": "",
+          "field_ids": [
+            "P3.now.contextual_role",
+            "P3.now.activity",
+            "P3.now.object_interaction",
+            "P3.now.movement"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_2070:entity_0001",
+      "text": "Elderly people and professionals: People in caregiving centers who may interact with objects during physical or cognitive therapies.",
+      "ontology_type": "Agent",
+      "source_type": "Paper",
+      "distance": 1.180643,
+      "origins": [
+        {
+          "query_id": "Q4",
+          "phrase_id": "Q4-K1",
+          "field_ids": [
+            "P3.now.contextual_role"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_2792:entity_0000",
+      "text": "Healthcare facilities are described as demanding indoor environments, with sterility requirements, strict patient privacy constraints, time-critical workflows, and emotional sensitivity among users.",
+      "ontology_type": "EnvironmentCategory",
+      "source_type": "Paper",
+      "distance": 1.002054,
+      "origins": [
+        {
+          "query_id": "Q4",
+          "phrase_id": "Q4-K1",
+          "field_ids": [
+            "P3.now.contextual_role"
+          ]
+        },
+        {
+          "query_id": "Q5",
+          "phrase_id": "",
+          "field_ids": [
+            "P3.now.contextual_role",
+            "P4.now.contextual_role",
+            "P4.now.activity",
+            "P4.now.people_interaction"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_2070:entity_0000",
+      "text": "Caregiving center: A setting in which physical or cognitive therapies commonly involve elderly people or professionals interacting with objects.",
+      "ontology_type": "EnvironmentCategory",
+      "source_type": "Paper",
+      "distance": 1.045869,
+      "origins": [
+        {
+          "query_id": "Q4",
+          "phrase_id": "Q4-K1",
+          "field_ids": [
+            "P3.now.contextual_role"
+          ]
+        },
+        {
+          "query_id": "Q5",
+          "phrase_id": "Q5-K3",
+          "field_ids": [
+            "P4.now.contextual_role",
+            "P3.now.contextual_role",
+            "P4.now.people_interaction"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_5689:entity_0004",
+      "text": "Politeness: A social consideration that may be outweighed by efficiency in urgent medical assistance.",
+      "ontology_type": "NavigationPrinciple",
+      "source_type": "Paper",
+      "distance": 1.215412,
+      "origins": [
+        {
+          "query_id": "Q4",
+          "phrase_id": "Q4-K1",
+          "field_ids": [
+            "P3.now.contextual_role"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "G0034-K2",
+      "text": "When pedestrians are nearer or partly occupy the route but a usable opening remains, the robot should proceed cautiously while preserving distance rather than treating the route as fully blocked. The amount and location of available space matter: a mostly open foreground or central lane can support cautious forward progress, while denser displays or people near the center call for particular care.",
+      "ontology_type": "EpisodeKnowledge",
+      "source_type": "Episode",
+      "distance": 1.32823,
+      "origins": [
+        {
+          "query_id": "Q4",
+          "phrase_id": "Q4-K1",
+          "field_ids": [
+            "P3.now.contextual_role"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_5610:entity_0014",
+      "text": "Pedestrian walking speed and acceleration: The study found lower average walking speed and acceleration as the main global trajectory-regularity changes associated with robot presence; average path efficiency was less affected.",
+      "ontology_type": "NavigationPrinciple",
+      "source_type": "Paper",
+      "distance": 1.031916,
+      "origins": [
+        {
+          "query_id": "Q4",
+          "phrase_id": "Q4-K2",
+          "field_ids": [
+            "P3.now.activity"
+          ]
+        },
+        {
+          "query_id": "Q4",
+          "phrase_id": "Q4-K3",
+          "field_ids": [
+            "P3.now.movement",
+            "P3.now.object_interaction"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_4978:entity_0005",
+      "text": "Walking turn: A change in a person's walking direction; the cited survey discusses predicting such turns from upper-body kinematics.",
+      "ontology_type": "Activity",
+      "source_type": "Paper",
+      "distance": 1.190332,
+      "origins": [
+        {
+          "query_id": "Q4",
+          "phrase_id": "Q4-K2",
+          "field_ids": [
+            "P3.now.activity"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "G0519-K2",
+      "text": "When an obstacle blocks or constricts the direct route, or pedestrians make one side of the route crowded, the robot should advance toward the clearer side while remaining within the walkway and keeping distance from people and objects. The direction depends on which side is more open: move left around a central pole or pillar and away from right-side seating, a bicycle, or other hazards; move right when pedestrians constrain the left or when the clearer passage is on the right. A route that is only partly constrained may still allow cautious forward motion, but a blocked center or a crowded close pass calls for a lateral adjustment.",
+      "ontology_type": "EpisodeKnowledge",
+      "source_type": "Episode",
+      "distance": 1.289657,
+      "origins": [
+        {
+          "query_id": "Q4",
+          "phrase_id": "Q4-K2",
+          "field_ids": [
+            "P3.now.activity"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_6567:entity_0014",
+      "text": "Slow walking: Observed lower walking velocity, reported for female dyads relative to male dyads and for elderly people.",
+      "ontology_type": "Configuration",
+      "source_type": "Paper",
+      "distance": 1.081036,
+      "origins": [
+        {
+          "query_id": "Q4",
+          "phrase_id": "Q4-K3",
+          "field_ids": [
+            "P3.now.movement",
+            "P3.now.object_interaction"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_3030:entity_0003",
+      "text": "Slower walking: A walking-speed difference reported for pedestrians using cell phones compared with others in the cited study.",
+      "ontology_type": "Activity",
+      "source_type": "Paper",
+      "distance": 1.094832,
+      "origins": [
+        {
+          "query_id": "Q4",
+          "phrase_id": "Q4-K3",
+          "field_ids": [
+            "P3.now.movement",
+            "P3.now.object_interaction"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "G0404-K1",
+      "text": "When pedestrians are distant, moving away from the robot’s route, or otherwise not obstructing a clear walkway, the robot can continue straight at normal speed; it should still maintain a safe distance where that is part of the stated decision. A stationary person or group ahead does not by itself require slowing or detouring when the walkway is described as clear.",
+      "ontology_type": "EpisodeKnowledge",
+      "source_type": "Episode",
+      "distance": 1.193748,
+      "origins": [
+        {
+          "query_id": "Q4",
+          "phrase_id": "Q4-K3",
+          "field_ids": [
+            "P3.now.movement",
+            "P3.now.object_interaction"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "G0557-K3",
+      "text": "The robot can continue straight when the central path is clear and no pedestrians are visible, staying centered to avoid constraints along the edges. It can also proceed cautiously when a pedestrian is moving away and there is visible clearance in the central route; if the right side is blocked, the robot should not shift right merely because a person is ahead. These cases contrast with situations where a person occupies the forward corridor and a safer lateral route is available.",
+      "ontology_type": "EpisodeKnowledge",
+      "source_type": "Episode",
+      "distance": 0.982493,
+      "origins": [
+        {
+          "query_id": "Q5",
+          "phrase_id": "",
+          "field_ids": [
+            "P3.now.contextual_role",
+            "P4.now.contextual_role",
+            "P4.now.activity",
+            "P4.now.people_interaction"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_2789:entity_0007",
+      "text": "Healthcare professionals: A user group with technical expertise that indoor interaction design may need to accommodate.",
+      "ontology_type": "ContextualRole",
+      "source_type": "Paper",
+      "distance": 1.018232,
+      "origins": [
+        {
+          "query_id": "Q5",
+          "phrase_id": "",
+          "field_ids": [
+            "P3.now.contextual_role",
+            "P4.now.contextual_role",
+            "P4.now.activity",
+            "P4.now.people_interaction"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_0859:entity_0002",
+      "text": "The hallway is the setting for the passing scenario in which human discomfort was assessed in relation to lateral distance gap.",
+      "ontology_type": "Region",
+      "source_type": "Paper",
+      "distance": 1.01833,
+      "origins": [
+        {
+          "query_id": "Q5",
+          "phrase_id": "",
+          "field_ids": [
+            "P3.now.contextual_role",
+            "P4.now.contextual_role",
+            "P4.now.activity",
+            "P4.now.people_interaction"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_2792:entity_0014",
+      "text": "Crowded and narrow hospital hallways: Hospital hallways used for sample transportation are described as crowded and narrow.",
+      "ontology_type": "Region",
+      "source_type": "Paper",
+      "distance": 1.025516,
+      "origins": [
+        {
+          "query_id": "Q5",
+          "phrase_id": "",
+          "field_ids": [
+            "P3.now.contextual_role",
+            "P4.now.contextual_role",
+            "P4.now.activity",
+            "P4.now.people_interaction"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_5114:entity_0009",
+      "text": "care staff: People whom robots are described as helping to entertain, persuade, and motivate seniors to participate in activities and physical exercises.",
+      "ontology_type": "ContextualRole",
+      "source_type": "Paper",
+      "distance": 1.11098,
+      "origins": [
+        {
+          "query_id": "Q5",
+          "phrase_id": "Q5-K1",
+          "field_ids": [
+            "P4.now.contextual_role"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_2062:entity_0001",
+      "text": "Care facility: A setting in which older adults may take part in scheduled care activities and robots may assist with care.",
+      "ontology_type": "EnvironmentCategory",
+      "source_type": "Paper",
+      "distance": 1.232015,
+      "origins": [
+        {
+          "query_id": "Q5",
+          "phrase_id": "Q5-K1",
+          "field_ids": [
+            "P4.now.contextual_role"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_3730:entity_0031",
+      "text": "People requiring special assistance: People whose need for special assistance the caregiving robot takes into account while navigating in the hospital scenario.",
+      "ontology_type": "ContextualRole",
+      "source_type": "Paper",
+      "distance": 1.24283,
+      "origins": [
+        {
+          "query_id": "Q5",
+          "phrase_id": "Q5-K1",
+          "field_ids": [
+            "P4.now.contextual_role"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_4677:entity_0007",
+      "text": "user or operator: The human whose perceived safety and cognitive burden are discussed in the pHRI context.",
+      "ontology_type": "Agent",
+      "source_type": "Paper",
+      "distance": 1.249454,
+      "origins": [
+        {
+          "query_id": "Q5",
+          "phrase_id": "Q5-K1",
+          "field_ids": [
+            "P4.now.contextual_role"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_2824:entity_0009",
+      "text": "Guide or sales assistant: Example roles Temi may act in while moving among groups of people.",
+      "ontology_type": "ContextualRole",
+      "source_type": "Paper",
+      "distance": 1.25245,
+      "origins": [
+        {
+          "query_id": "Q5",
+          "phrase_id": "Q5-K1",
+          "field_ids": [
+            "P4.now.contextual_role"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "G0309-K1",
+      "text": "When nearby pedestrians or other obstacles partially block the forward route, the robot should advance cautiously toward the clearer side, choosing its direction from the available space rather than applying a fixed left- or rightward rule. For example, it should favor the left when people occupy the near center-left and café furniture constrains the right, but favor the right when a close worker or a crowded group occupies the left and the right or center-right lane is clearer. It should also account for boundaries and fixed obstacles so that avoiding people does not lead into a wall, curb, furniture, or sign.",
+      "ontology_type": "EpisodeKnowledge",
+      "source_type": "Episode",
+      "distance": 1.402935,
+      "origins": [
+        {
+          "query_id": "Q5",
+          "phrase_id": "Q5-K1",
+          "field_ids": [
+            "P4.now.contextual_role"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_2484:entity_0005",
+      "text": "Space in front of a forward-walking person: The authors reason that a person walking forward should also have enough space in front; this is presented as a consideration, not a validated finding.",
+      "ontology_type": "Region",
+      "source_type": "Paper",
+      "distance": 0.975447,
+      "origins": [
+        {
+          "query_id": "Q5",
+          "phrase_id": "Q5-K2",
+          "field_ids": [
+            "P4.now.activity"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_0415:entity_0003",
+      "text": "A desired social-navigation outcome; the cited text reports that elderly patients feel more comfortable with companion robots when monitoring does not intrude on personal space or autonomy.",
+      "ontology_type": "NavigationPrinciple",
+      "source_type": "Paper",
+      "distance": 1.014138,
+      "origins": [
+        {
+          "query_id": "Q5",
+          "phrase_id": "Q5-K2",
+          "field_ids": [
+            "P4.now.activity"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "G0790-K2",
+      "text": "When pedestrians occupy or approach the usable sidewalk, the robot should advance cautiously and choose a passable side that maintains clearance from both people and fixed obstacles. In the cited cases, the robot favors the right because the left is constrained by the street, parked cars, or trees, or because the right-front side is more open; it remains on the sidewalk rather than entering the street. This differs from the open-path cases: pedestrians in the mid-distance or near the center, including a stroller or a seated person, create a reason to adjust the path, whereas far pedestrians who are not blocking the immediate route do not.",
+      "ontology_type": "EpisodeKnowledge",
+      "source_type": "Episode",
+      "distance": 1.028295,
+      "origins": [
+        {
+          "query_id": "Q5",
+          "phrase_id": "Q5-K2",
+          "field_ids": [
+            "P4.now.activity"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_3731:entity_0006",
+      "text": "Emergency-care role: The situation-dependent role of people caring urgently for sick people; the source says their interaction comfort area differs from that in normal situations.",
+      "ontology_type": "ContextualRole",
+      "source_type": "Paper",
+      "distance": 1.107444,
+      "origins": [
+        {
+          "query_id": "Q5",
+          "phrase_id": "Q5-K3",
+          "field_ids": [
+            "P4.now.contextual_role",
+            "P3.now.contextual_role",
+            "P4.now.people_interaction"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "unit_3731:entity_0017",
+      "text": "Different interaction comfort areas in urgent care: People in the specific role of urgently caring for sick people are described as having a different comfort area of interaction from people in normal situations.",
+      "ontology_type": "Configuration",
+      "source_type": "Paper",
+      "distance": 1.124565,
+      "origins": [
+        {
+          "query_id": "Q5",
+          "phrase_id": "Q5-K3",
+          "field_ids": [
+            "P4.now.contextual_role",
+            "P3.now.contextual_role",
+            "P4.now.people_interaction"
+          ]
+        }
+      ]
+    },
+    {
+      "knowledge_id": "G0360-K2",
+      "text": "When people are moving nearby but the route remains passable, the robot should continue cautiously, keeping a safe distance and allowing for their predicted movement. A partially crowded path or a person approaching from the side calls for care, but does not by itself require stopping if there is still room to advance.",
+      "ontology_type": "EpisodeKnowledge",
+      "source_type": "Episode",
+      "distance": 1.243882,
+      "origins": [
+        {
+          "query_id": "Q5",
+          "phrase_id": "Q5-K3",
+          "field_ids": [
+            "P4.now.contextual_role",
+            "P3.now.contextual_role",
+            "P4.now.people_interaction"
+          ]
+        }
+      ]
+    }
+  ],
+  "retrieval_elapsed_seconds": 2.96,
+  "answer": {
+    "knowledge_items": [
+      {
+        "text": "P3 uses a quad cane for support. The cane needs space too, because a moving robot can damage it by striking it.",
+        "raw_model_text": "1. P3 is walking with a quad cane for support, so the cane is an important part of the space around P3. A robot moving nearby should avoid knocking or damaging it.",
+        "scope_ids": [
+          "P3"
+        ],
+        "field_ids": [
+          "P3.now.activity",
+          "P3.now.object_interaction"
+        ],
+        "knowledge_ids": [
+          "unit_4299:entity_0015",
+          "unit_3731:entity_0004"
+        ]
+      },
+      {
+        "text": "P3 and P4 are walking together. The space ahead of them is part of their shared walking path.",
+        "raw_model_text": "2. P3 and P4 are walking together, so keep the space in front of them available for their forward movement as a pair.",
+        "scope_ids": [
+          "P3",
+          "P4"
+        ],
+        "field_ids": [
+          "P3.now.people_interaction",
+          "P4.now.people_interaction",
+          "P3.now.movement"
+        ],
+        "knowledge_ids": [
+          "unit_2484:entity_0005"
+        ]
+      },
+      {
+        "text": "P2 is a healthcare worker walking toward the robot. Hospital staff need a clear way through the corridor while they work.",
+        "raw_model_text": "3. P2 is a healthcare worker walking toward the robot. In a hospital, staff should be able to move through the shared space without obstruction.",
+        "scope_ids": [
+          "P2"
+        ],
+        "field_ids": [
+          "P2.now.contextual_role",
+          "P2.now.movement"
+        ],
+        "knowledge_ids": [
+          "unit_1674:entity_0006",
+          "unit_1695:entity_0006"
+        ]
+      },
+      {
+        "text": "P1 and the supply cart occupy the left edge of the corridor. Both the worker and the equipment need space even when the middle is open.",
+        "raw_model_text": "4. P1 and the supply cart are at the left edge of the corridor, where healthcare staff and medical equipment need clearance. Keep the shared space around them in mind while moving nearby.",
+        "scope_ids": [
+          "P1"
+        ],
+        "field_ids": [
+          "P1.now.contextual_role",
+          "P1.now.object_interaction",
+          "P1.now.salient_objects"
+        ],
+        "knowledge_ids": [
+          "unit_2792:entity_0005",
+          "G0553-K1"
+        ]
+      },
+      {
+        "text": "The central route is open, while P1 and P3 are to its sides. People at the sides do not automatically block the route.",
+        "raw_model_text": "5. The central route is open, while P1 and P3 are offset from it. Their presence at the side does not by itself mean the route is blocked.",
+        "scope_ids": [
+          "P1",
+          "P3"
+        ],
+        "field_ids": [
+          "scene.condition",
+          "P1.now.spatial_relationship",
+          "P3.now.spatial_relationship"
+        ],
+        "knowledge_ids": [
+          "G0689-K1"
+        ]
+      },
+      {
+        "text": "P1 is focused on a clipboard while P2 gestures toward her. Hospital work can be time-sensitive, so a passing robot should avoid needless interruptions to staff.",
+        "raw_model_text": "6. P2’s gaze and raised hand gesture toward P1 can serve as communication cues between them. These cues help describe their interaction in the shared space.",
+        "scope_ids": [
+          "P2",
+          "P1"
+        ],
+        "field_ids": [
+          "scene.place",
+          "P1.now.activity",
+          "P2.now.social_cues",
+          "P2.now.people_interaction"
+        ],
+        "knowledge_ids": [
+          "unit_4585:entity_0004",
+          "unit_2792:entity_0000"
+        ]
+      }
+    ]
+  },
+  "validation_errors": [],
+  "generation_elapsed_seconds": 10.18
+}

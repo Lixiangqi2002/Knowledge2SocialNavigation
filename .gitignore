@@ -1,0 +1,21 @@
+# Keep participant responses and unpublished study images out of Git.
+/data/knowledge_graph_image_generation
+/data/user_study/responses/
+/data/offline_review_pilots/
+# The public B0 app uses only packaged sample assets, not generation archives.
+/data/image_prompt/
+# One-off offline investigations stay local; they are not supported app scripts.
+/scripts/audit_offline_inputs.py
+/scripts/pilot_offline_reviews.py
+/.cache/
+/.streamlit/secrets.toml
+/.streamlit/access_password
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+

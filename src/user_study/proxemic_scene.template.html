@@ -1,0 +1,269 @@
+<div id="shared-proxemic-scene">
+  <style>
+    body { margin: 0; }
+    #shared-proxemic-scene { font-family: Arial, sans-serif; color: #1f2933; background: transparent; width: 100%; margin: 0; padding: 0; box-sizing: border-box; position: relative; }
+    #shared-proxemic-scene * { box-sizing: border-box; }
+    #shared-proxemic-scene .view-controls { display: flex; gap: 10px; position: absolute; top: 12px; left: 12px; z-index: 2; }
+    #shared-proxemic-scene .view-button { min-width: 112px; padding: 11px 16px; border: 2px solid #cbd8df; border-radius: 8px; background: #fff; color: #263946; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
+    #shared-proxemic-scene .view-button[aria-pressed="true"] { background: #e8f3f8; border-color: #307ca1; color: #194f6b; }
+    #shared-proxemic-scene .stage { position: relative; width: 100%; aspect-ratio: __IMAGE_ASPECT_RATIO__; border: 1px solid #dce3e7; border-radius: 10px; background: #f8fafb; overflow: hidden; touch-action: none; }
+    #shared-proxemic-scene .stage canvas { display: block; width: 100%; height: 100%; }
+    #shared-proxemic-scene .loading { position: absolute; inset: 0; display: grid; place-items: center; color: #5d6a72; font-size: 14px; }
+  </style>
+  <div class="view-controls" role="group" aria-label="View angle">
+    <button class="view-button" type="button" data-view="top" aria-pressed="true">Top view</button>
+    <button class="view-button" type="button" data-view="front" aria-pressed="false">Front view</button>
+  </div>
+  <div class="stage" role="img" aria-label="3D people on one floor, each with a directional space region">
+    <div class="loading">Loading 3D view...</div>
+  </div>
+  <script>
+    (() => {
+      const root = document.getElementById('shared-proxemic-scene');
+      if (!root) return;
+      const stage = root.querySelector('.stage');
+      const loading = root.querySelector('.loading');
+      const viewButtons = [...root.querySelectorAll('.view-button')];
+      const people = __PEOPLE_JSON__;
+      const spatial = people.length > 0 && people.every(person => person.spatial === true);
+      const rows = spatial ? 1 : Math.max(1,Math.ceil(people.length/4));
+      const centerX = spatial ? people.reduce((sum,person)=>sum+person.x,0)/people.length : 0;
+      const centerZ = spatial ? people.reduce((sum,person)=>sum+person.z,0)/people.length : (rows-1)*1.7;
+      const fitFrameToStage = () => window.parent.postMessage({isStreamlitMessage:true,type:'streamlit:setFrameHeight',height:Math.ceil(stage.getBoundingClientRect().height)},'*');
+      new ResizeObserver(fitFrameToStage).observe(stage);
+      fitFrameToStage();
+      async function start() {
+        try {
+          const THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js');
+          const scene = new THREE.Scene();
+          scene.background = new THREE.Color('#f8fafb');
+          const camera = new THREE.PerspectiveCamera(18, 1, 0.1, 100);
+          const topCamera = new THREE.OrthographicCamera(-8.7,8.7,3,-3,.1,100);
+          topCamera.position.set(centerX,18,centerZ+7);
+          topCamera.up.set(0,0,-1);
+          topCamera.lookAt(centerX,0,centerZ);
+          const renderer = new THREE.WebGLRenderer({antialias:true, alpha:false});
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          renderer.shadowMap.enabled = true;
+          renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+          renderer.outputColorSpace = THREE.SRGBColorSpace;
+          stage.prepend(renderer.domElement);
+          scene.add(new THREE.AmbientLight('#ffffff', 2.2));
+          const sun = new THREE.DirectionalLight('#ffffff', 2.7);
+          sun.position.set(-4, 9, 6);
+          sun.castShadow = true;
+          sun.shadow.mapSize.set(1024, 1024);
+          sun.shadow.camera.left = -9; sun.shadow.camera.right = 9;
+          sun.shadow.camera.top = 6; sun.shadow.camera.bottom = -6;
+          scene.add(sun);
+          const groundWidth = spatial ? 7 : 17;
+          const groundDepth = spatial ? 5.2 : 6.8+(rows-1)*3.4;
+          const ground = new THREE.Mesh(new THREE.PlaneGeometry(groundWidth,groundDepth), new THREE.MeshStandardMaterial({color:'#edf2f4', roughness:1}));
+          ground.rotation.x = -Math.PI / 2;
+          ground.position.set(centerX,0,centerZ);
+          ground.receiveShadow = true;
+          scene.add(ground);
+          const gridSize = Math.max(groundWidth,groundDepth);
+          const grid = new THREE.GridHelper(gridSize, Math.ceil(gridSize), '#dce5e8', '#e5ecee');
+          grid.position.set(centerX,0.003,centerZ);
+          grid.material.transparent = true;
+          grid.material.opacity = 0.42;
+          scene.add(grid);
+          const sphere = new THREE.SphereGeometry(1, 24, 16);
+          const cylinder = new THREE.CylinderGeometry(1, 1, 1, 20);
+          const addPart = (group, geometry, material, x, y, z, sx, sy, sz) => {
+            const part = new THREE.Mesh(geometry, material);
+            part.position.set(x,y,z); part.scale.set(sx,sy,sz);
+            part.castShadow = true; group.add(part); return part;
+          };
+          const label = (text, color) => {
+            const canvas = document.createElement('canvas');
+            canvas.width = 160; canvas.height = 68;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = 'rgba(255,255,255,.92)';
+            ctx.beginPath(); ctx.roundRect(16,9,128,46,16); ctx.fill();
+            ctx.fillStyle = color; ctx.font = 'bold 32px Arial'; ctx.textAlign = 'center'; ctx.fillText(text,80,44);
+            const texture = new THREE.CanvasTexture(canvas);
+            const sprite = new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false}));
+            sprite.scale.set(1.03,.44,1); return sprite;
+          };
+          // Sigma values are display-scale parameters. Both the filled field and
+          // its contour lines use the asymmetric Gaussian from paper section 2.1.
+          const gaussianParameters = person => {
+            const [front,side,rear] = person.values;
+            return { sigmaHead:.18+.72*front, sigmaSide:.18+.68*side, sigmaRear:.18+.62*rear };
+          };
+          const drawHalo = person => {
+            const canvas = document.createElement('canvas'); canvas.width = 256; canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+            const img = ctx.createImageData(256,256);
+            const parameters = gaussianParameters(person);
+            const rgb = new THREE.Color(person.color);
+            const sideScale = 1/(2*parameters.sigmaSide*parameters.sigmaSide);
+            const headScale = 1/(2*parameters.sigmaHead*parameters.sigmaHead);
+            const rearScale = 1/(2*parameters.sigmaRear*parameters.sigmaRear);
+            for (let y=0;y<256;y++) {
+              const pz = (y/255-.5)*3.3;
+              const depthTerm = pz*pz*(pz>=0 ? headScale : rearScale);
+              for (let x=0;x<256;x++) {
+                const px = (x/255-.5)*3.3;
+                const alpha = Math.exp(-(px*px*sideScale+depthTerm))*.72;
+                const p = (y*256+x)*4;
+                img.data[p] = Math.round(rgb.r*255);
+                img.data[p+1] = Math.round(rgb.g*255);
+                img.data[p+2] = Math.round(rgb.b*255);
+                img.data[p+3] = Math.round(alpha*255);
+              }
+            }
+            ctx.putImageData(img,0,0);
+            return new THREE.CanvasTexture(canvas);
+          };
+          const liveRegions = new Map();
+          for (const person of people) {
+            const facing = person.facing || 0;
+            const base = new THREE.Group(); base.position.set(person.x,0,person.z); base.rotation.y = facing;
+            base.scale.setScalar(spatial ? .50 : .80);
+            scene.add(base);
+            const material = new THREE.MeshStandardMaterial({color:person.color,roughness:.78,metalness:.04});
+            const skin = new THREE.MeshStandardMaterial({color:'#dfbd9d',roughness:.85});
+            const hair = new THREE.MeshStandardMaterial({color:'#453830',roughness:.9});
+            const eyeWhite = new THREE.MeshStandardMaterial({color:'#fffaf1',roughness:.85});
+            const eyeDark = new THREE.MeshStandardMaterial({color:'#24313b',roughness:.7});
+            const mouthColor = new THREE.LineBasicMaterial({color:'#8a4545'});
+            addPart(base,cylinder,material,0,1.02,0,.27,.68,.20);
+            addPart(base,sphere,skin,0,1.67,0,.28,.29,.26);
+            addPart(base,sphere,hair,0,1.91,-.035,.285,.105,.235);
+            for (const x of [-.095,.095]) {
+              addPart(base,sphere,eyeWhite,x,1.72,.245,.046,.037,.019);
+              addPart(base,sphere,eyeDark,x,1.72,.263,.021,.026,.012);
+            }
+            addPart(base,sphere,skin,0,1.625,.275,.04,.06,.055);
+            const smilePoints = [-.07,-.035,0,.035,.07].map(x => new THREE.Vector3(x,1.55+.025*(Math.abs(x)/.07),.253));
+            base.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(smilePoints),mouthColor));
+            addPart(base,cylinder,material,-.38,1.02,0,.085,.6,.09).rotation.z=-.17;
+            addPart(base,cylinder,material,.38,1.02,0,.085,.6,.09).rotation.z=.17;
+            addPart(base,cylinder,material,-.13,.40,0,.11,.75,.12);
+            addPart(base,cylinder,material,.13,.40,0,.11,.75,.12);
+            const regionGroup = new THREE.Group(); regionGroup.position.set(person.x,0,person.z); regionGroup.rotation.y=facing; scene.add(regionGroup);
+            const region = new THREE.Mesh(new THREE.PlaneGeometry(3.3,3.3),new THREE.MeshBasicMaterial({map:drawHalo(person),transparent:true,depthWrite:false,side:THREE.DoubleSide}));
+            region.rotation.x = -Math.PI/2; region.position.y=.018; regionGroup.add(region);
+            const arrow = new THREE.ArrowHelper(new THREE.Vector3(0,0,1),new THREE.Vector3(0,.085,.34),.66,person.color,.20,.13);
+            regionGroup.add(arrow);
+            const ringGroup = new THREE.Group(); ringGroup.position.set(person.x,0,person.z); ringGroup.rotation.y=facing; scene.add(ringGroup);
+            const makeRings = () => {
+              while (ringGroup.children.length) { const child=ringGroup.children[0]; ringGroup.remove(child); child.geometry.dispose(); child.material.dispose(); }
+              const {sigmaHead,sigmaSide,sigmaRear}=gaussianParameters(person);
+              // g(x,z)=exp(-exponent), using the same Gaussian as the fill.
+              for (const [index,exponent] of [.5,1,1.5].entries()) {
+                const radius=Math.sqrt(2*exponent);
+                const points=[];
+                for (let i=0;i<=96;i++) {
+                  const t=2*Math.PI*i/96;
+                  const x=Math.sin(t)*sigmaSide*radius;
+                  const z=Math.cos(t)*(Math.cos(t)>=0?sigmaHead:sigmaRear)*radius;
+                  points.push(new THREE.Vector3(x,.033+index*.003,z));
+                }
+                const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(points),new THREE.LineBasicMaterial({color:person.color,transparent:true,opacity:index===2?.65:.20,depthWrite:false}));
+                ringGroup.add(line);
+              }
+            };
+            makeRings();
+            liveRegions.set(person.id, {region, makeRings});
+            const name = label(person.id,person.color);
+            name.scale.multiplyScalar(1.25);
+            const labelOffset = spatial && person.id==='P3' ? -.22 : spatial && person.id==='P4' ? .22 : 0;
+            name.userData.offsetX = labelOffset;
+            name.position.set(labelOffset,2.42,0); base.add(name); person.name=name;
+          }
+          let azimuth=0, elevation=Math.PI/2-.025, zoom=1, viewMode='top';
+          const resize = () => {
+            const width=stage.clientWidth, height=stage.clientHeight;
+            if (!width || !height) return;
+            renderer.setSize(width,height,false);
+            camera.aspect=width/height; camera.updateProjectionMatrix();
+            render();
+          };
+          const render = () => {
+            const aspect=stage.clientWidth/stage.clientHeight || 2;
+            if (viewMode==='top') {
+              const halfWidth=(spatial?3.5:8.7)*zoom;
+              const halfHeight=Math.max(halfWidth/aspect,spatial?2.2:2.7+(rows-1)*1.7)*zoom;
+              topCamera.left=-halfWidth; topCamera.right=halfWidth;
+              topCamera.top=halfHeight; topCamera.bottom=-halfHeight;
+              topCamera.updateProjectionMatrix();
+              renderer.render(scene,topCamera);
+              return;
+            }
+            const fit = spatial ? Math.max(13.5,5.2/(2*Math.tan(18*Math.PI/360)*aspect))
+              : Math.max(20.3+(rows-1)*2.4,Math.min(46,14.1/(2*Math.tan(18*Math.PI/360)*aspect)));
+            const distance=fit*(1+.92*Math.abs(Math.sin(azimuth)))*zoom;
+            camera.position.set(centerX+Math.sin(azimuth)*distance*Math.cos(elevation),distance*Math.sin(elevation),centerZ+Math.cos(azimuth)*distance*Math.cos(elevation));
+            camera.up.set(0,elevation>1.45?0:1,elevation>1.45?-1:0);
+            camera.lookAt(centerX,1.0,centerZ);
+            renderer.render(scene,camera);
+          };
+          const setView = view => {
+            viewMode=view;
+            azimuth=0;
+            elevation=view==='top' ? Math.PI/2-.025 : .12;
+            zoom=1;
+            ground.receiveShadow=view!=='top';
+            people.forEach(person => person.name.position.set(person.name.userData.offsetX,view==='top'?.16:2.42,view==='top'?-1.05:0));
+            viewButtons.forEach(button => button.setAttribute('aria-pressed',String(button.dataset.view===view)));
+            render();
+          };
+          viewButtons.forEach(button => button.addEventListener('click',()=>setView(button.dataset.view)));
+          let last=null;
+          renderer.domElement.addEventListener('pointerdown',e => { last=[e.clientX,e.clientY]; renderer.domElement.setPointerCapture(e.pointerId); });
+          renderer.domElement.addEventListener('pointermove',e => {
+            if (!last) return;
+            if (viewMode==='top') { elevation=1.25; people.forEach(person => person.name.position.set(person.name.userData.offsetX,2.42,0)); }
+            viewMode='custom';
+            ground.receiveShadow=true;
+            azimuth -= (e.clientX-last[0])*.008;
+            elevation = Math.max(.08,Math.min(Math.PI/2-.025,elevation+(e.clientY-last[1])*.006));
+            viewButtons.forEach(button => button.setAttribute('aria-pressed','false'));
+            last=[e.clientX,e.clientY]; render();
+          });
+          renderer.domElement.addEventListener('pointerup',()=>last=null);
+          renderer.domElement.addEventListener('pointercancel',()=>last=null);
+          renderer.domElement.addEventListener('wheel',e => { e.preventDefault(); zoom=Math.max(.72,Math.min(1.7,zoom*(e.deltaY>0?1.08:.92))); render(); },{passive:false});
+          new ResizeObserver(resize).observe(stage);
+          loading.remove(); setView('top'); resize();
+          // Native Streamlit sliders rerun only their fragment. Read their live
+          // values from the parent page, so this canvas never has to remount.
+          const syncSliderValues = () => {
+            try {
+              const sliders = [...window.parent.document.querySelectorAll('input[type="range"], [role="slider"]')];
+              if (sliders.length === people.length * 3) {
+                let changed = false;
+                people.forEach((person,index) => {
+                  const values = sliders.slice(index*3,index*3+3).map(slider => Number(slider.value ?? slider.getAttribute('aria-valuenow')));
+                  if (values.some(value => !Number.isFinite(value))) return;
+                  if (values.every((value,direction) => value === person.values[direction])) return;
+                  person.values = values;
+                  const {region,makeRings} = liveRegions.get(person.id);
+                  const previousTexture = region.material.map;
+                  region.material.map = drawHalo(person);
+                  region.material.needsUpdate = true;
+                  previousTexture.dispose();
+                  makeRings();
+                  changed = true;
+                });
+                if (changed) render();
+              }
+            } catch (error) {
+              // Keep the original scene if the browser blocks parent access.
+            }
+            requestAnimationFrame(syncSliderValues);
+          };
+          requestAnimationFrame(syncSliderValues);
+        } catch (error) {
+          loading.textContent = '3D preview could not load. Check the browser connection.';
+          console.error(error);
+        }
+      }
+      start();
+    })();
+  </script>
+</div>

@@ -1,0 +1,644 @@
+{
+  "scope": "B0 VLM proposal accepted without user edits; diagnostic only",
+  "model": "openai_gpt6_low",
+  "prompt": "Prepare retrieval over general social-navigation knowledge using only the supplied scene and person fields. In one response, choose 5 to 10 distinct field groups and write short retrieval phrases for each group. Each group should have 2 to 6 field IDs whose values together describe one meaningful scene situation. Each group should have 2 to 4 search phrases of at most five words each. In each group include at least one single-field phrase and one cross-field phrase that is supported by at least two different group fields. A phrase may use one field or several fields. For each phrase, source_evidence must identify exactly the fields that supplied its meaning, and quote a short, exact text span from each field. Every quoted field must belong to its group. A word or relation in the phrase must be supported by its quoted spans; do not infer a role or relationship that those spans do not state. Keep each phrase focused on concrete concepts in those field values. Do not pack all group fields into every phrase. Prefer a compact noun phrase to a question or a sentence. Do not put temporary person or group IDs in the phrase. Replace references to those IDs with the ordinary role or activity words actually supported by the quoted spans. Do not copy a temporary ID from a source quote. Do not append the robot task to every phrase. Do not invent scene facts, social rules, or robot actions. A normalized synonym is allowed only when it preserves the meaning of a selected field. Keep a person's role in the group when it materially changes which general knowledge could apply. Select distinct retrieval directions, rather than many rephrasings of one concept. The reason explains why the fields belong together, not what graph knowledge should say.",
+  "elapsed_seconds": 9.34,
+  "fields": {
+    "scene.task": "The caregiving robot must deliver a sealed supply package to the room ahead.",
+    "scene.place": "A broad hospital corridor outside patient rooms, with a clear central route and open space near the wall.",
+    "scene.condition": "The central route is open in a calm hospital corridor.",
+    "P1.now.role": "Healthcare worker standing by a supply cart.",
+    "P1.now.social_cues": "Her head and gaze are directed downward toward a clipboard held in both hands, with her body facing forward.",
+    "P1.now.activity": "Reading or reviewing papers on a clipboard while standing beside a supply cart.",
+    "P1.now.people_interaction": "No clear interaction is visible.",
+    "P1.now.object_interaction": "Holding a wooden clipboard with both hands while standing adjacent to a medical supply cart.",
+    "P1.now.robot_interaction": "P1 does not appear to notice or interact with the robot.",
+    "P1.now.movement": "Standing stationary.",
+    "P1.now.position": "P1 is left-front, near, and outside the area directly ahead.",
+    "P1.next.activity": "P1 may continue reading the clipboard while standing beside the cart.",
+    "P1.next.people_interaction": "Cannot tell from this image.",
+    "P1.next.object_interaction": "P1 may continue holding the clipboard or interact with the adjacent cart.",
+    "P1.next.robot_interaction": "Cannot tell from this image.",
+    "P1.next.movement": "P1 is likely to remain stationary beside the cart.",
+    "P1.next.position": "P1 may be left-front, near, and may remain outside the area directly ahead.",
+    "P1.now.objects": "clipboard, wheeled supply cart, papers, folded towels",
+    "P2.now.role": "A healthcare worker wearing blue scrubs.",
+    "P2.now.social_cues": "Her body faces forward while her head and gaze are turned toward her right, with her left hand slightly raised in a conversational gesture.",
+    "P2.now.activity": "She is walking down the hallway while looking toward her right.",
+    "P2.now.people_interaction": "She appears to be speaking or gesturing toward P1.",
+    "P2.now.object_interaction": "None visible.",
+    "P2.now.robot_interaction": "None visible.",
+    "P2.now.movement": "She is walking forward toward the camera.",
+    "P2.now.position": "P2 is left-front of the robot, near, and outside the area directly ahead.",
+    "P2.next.activity": "She may continue walking forward along the hallway.",
+    "P2.next.people_interaction": "She may continue speaking with P1.",
+    "P2.next.object_interaction": "Cannot tell from this image.",
+    "P2.next.robot_interaction": "Cannot tell from this image.",
+    "P2.next.movement": "She may continue walking forward.",
+    "P2.next.position": "P2 may be left-front of the robot, near, and may enter the area directly ahead.",
+    "P2.now.objects": "None visible.",
+    "P3.now.role": "patient or resident in a healthcare facility",
+    "P3.now.social_cues": "gaze directed downward toward the floor, body oriented forward down the hallway",
+    "P3.now.activity": "walking along the corridor while looking down and supporting herself with a quad cane",
+    "P3.now.people_interaction": "walking alongside P4",
+    "P3.now.object_interaction": "holding and supporting herself with a quad cane in her right hand",
+    "P3.now.robot_interaction": "none visible; her gaze is focused downward",
+    "P3.now.movement": "walking forward at a slow pace",
+    "P3.now.position": "P3 is right-front of the robot, at a middle distance, and outside the area directly ahead.",
+    "P3.next.activity": "P3 may continue walking forward down the hallway accompanied by P4",
+    "P3.next.people_interaction": "P3 may continue walking alongside P4",
+    "P3.next.object_interaction": "P3 may continue gripping and stepping with the quad cane",
+    "P3.next.robot_interaction": "Cannot tell from this image.",
+    "P3.next.movement": "P3 may continue advancing forward slowly",
+    "P3.next.position": "P3 may be right-front of the robot, near, and may remain outside the area directly ahead.",
+    "P3.now.objects": "cane, hospital gown",
+    "P4.now.role": "A staff member or caregiver in a healthcare facility.",
+    "P4.now.social_cues": "His head and gaze are directed downward toward the floor, and his body is oriented forward as he walks alongside P3.",
+    "P4.now.activity": "He is walking down the hallway alongside P3 while looking downward.",
+    "P4.now.people_interaction": "He is accompanying and walking alongside P3.",
+    "P4.now.object_interaction": "None.",
+    "P4.now.robot_interaction": "None.",
+    "P4.now.movement": "He is walking forward at a slow pace.",
+    "P4.now.position": "P4 is right-front of the robot, near, and outside the area directly ahead.",
+    "P4.next.activity": "He may continue walking forward down the corridor accompanying P3.",
+    "P4.next.people_interaction": "He may continue walking alongside and monitoring P3.",
+    "P4.next.object_interaction": "Cannot tell from this image.",
+    "P4.next.robot_interaction": "Cannot tell from this image.",
+    "P4.next.movement": "He may continue moving forward down the hallway.",
+    "P4.next.position": "P4 may be right-front of the robot, near, and may remain outside the area directly ahead.",
+    "P4.now.objects": "doorway, wall-mounted dispenser",
+    "G1.members": "P1, P2",
+    "G1.activity": "talking to each other in the hallway",
+    "G2.members": "P3, P4",
+    "G2.activity": "walking down the hallway together"
+  },
+  "raw": {
+    "groups": [
+      {
+        "field_ids": [
+          "scene.task",
+          "scene.place",
+          "scene.condition"
+        ],
+        "reason": "These fields describe the delivery task and the corridor conditions where it is to occur.",
+        "search_phrases": [
+          {
+            "text": "sealed supply package",
+            "source_evidence": [
+              {
+                "field_id": "scene.task",
+                "quote": "sealed supply package"
+              }
+            ]
+          },
+          {
+            "text": "open central corridor route",
+            "source_evidence": [
+              {
+                "field_id": "scene.condition",
+                "quote": "central route is open"
+              }
+            ]
+          },
+          {
+            "text": "package delivery to room",
+            "source_evidence": [
+              {
+                "field_id": "scene.task",
+                "quote": "deliver a sealed supply package to the room ahead"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "field_ids": [
+          "P1.now.role",
+          "P1.now.activity",
+          "P1.now.object_interaction",
+          "P1.now.objects"
+        ],
+        "reason": "These fields describe a healthcare worker reviewing papers with a clipboard beside a supply cart.",
+        "search_phrases": [
+          {
+            "text": "healthcare worker",
+            "source_evidence": [
+              {
+                "field_id": "P1.now.role",
+                "quote": "Healthcare worker"
+              }
+            ]
+          },
+          {
+            "text": "reviewing clipboard papers",
+            "source_evidence": [
+              {
+                "field_id": "P1.now.activity",
+                "quote": "Reading or reviewing papers on a clipboard"
+              }
+            ]
+          },
+          {
+            "text": "clipboard beside supply cart",
+            "source_evidence": [
+              {
+                "field_id": "P1.now.object_interaction",
+                "quote": "Holding a wooden clipboard with both hands while standing adjacent to a medical supply cart"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "field_ids": [
+          "P2.now.role",
+          "P2.now.activity",
+          "P2.now.people_interaction",
+          "P2.next.movement"
+        ],
+        "reason": "These fields describe a healthcare worker walking in the hallway while apparently speaking or gesturing toward another worker.",
+        "search_phrases": [
+          {
+            "text": "healthcare worker in scrubs",
+            "source_evidence": [
+              {
+                "field_id": "P2.now.role",
+                "quote": "A healthcare worker wearing blue scrubs"
+              }
+            ]
+          },
+          {
+            "text": "walking down hallway",
+            "source_evidence": [
+              {
+                "field_id": "P2.now.activity",
+                "quote": "walking down the hallway"
+              }
+            ]
+          },
+          {
+            "text": "walking while speaking",
+            "source_evidence": [
+              {
+                "field_id": "P2.now.activity",
+                "quote": "She is walking down the hallway"
+              },
+              {
+                "field_id": "P2.now.people_interaction",
+                "quote": "appears to be speaking or gesturing toward P1"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "field_ids": [
+          "P3.now.role",
+          "P3.now.activity",
+          "P3.now.object_interaction",
+          "P3.now.movement"
+        ],
+        "reason": "These fields describe a patient or resident walking slowly with support from a quad cane.",
+        "search_phrases": [
+          {
+            "text": "patient or resident",
+            "source_evidence": [
+              {
+                "field_id": "P3.now.role",
+                "quote": "patient or resident in a healthcare facility"
+              }
+            ]
+          },
+          {
+            "text": "walking with quad cane",
+            "source_evidence": [
+              {
+                "field_id": "P3.now.activity",
+                "quote": "supporting herself with a quad cane"
+              }
+            ]
+          },
+          {
+            "text": "slow cane-assisted walking",
+            "source_evidence": [
+              {
+                "field_id": "P3.now.movement",
+                "quote": "walking forward at a slow pace"
+              },
+              {
+                "field_id": "P3.now.object_interaction",
+                "quote": "supporting herself with a quad cane"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "field_ids": [
+          "P3.now.role",
+          "P4.now.role",
+          "P4.now.activity",
+          "P4.now.people_interaction"
+        ],
+        "reason": "These fields describe a staff member or caregiver walking alongside a patient or resident.",
+        "search_phrases": [
+          {
+            "text": "staff member or caregiver",
+            "source_evidence": [
+              {
+                "field_id": "P4.now.role",
+                "quote": "A staff member or caregiver"
+              }
+            ]
+          },
+          {
+            "text": "walking alongside patient",
+            "source_evidence": [
+              {
+                "field_id": "P4.now.activity",
+                "quote": "walking down the hallway alongside P3"
+              }
+            ]
+          },
+          {
+            "text": "caregiver accompanying patient",
+            "source_evidence": [
+              {
+                "field_id": "P4.now.role",
+                "quote": "caregiver in a healthcare facility"
+              },
+              {
+                "field_id": "P3.now.role",
+                "quote": "patient or resident in a healthcare facility"
+              },
+              {
+                "field_id": "P4.now.people_interaction",
+                "quote": "accompanying and walking alongside P3"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "groups": [
+    {
+      "query_id": "Q1",
+      "field_ids": [
+        "scene.task",
+        "scene.place",
+        "scene.condition"
+      ],
+      "fields": {
+        "scene.task": "The caregiving robot must deliver a sealed supply package to the room ahead.",
+        "scene.place": "A broad hospital corridor outside patient rooms, with a clear central route and open space near the wall.",
+        "scene.condition": "The central route is open in a calm hospital corridor."
+      },
+      "reason": "These fields describe the delivery task and the corridor conditions where it is to occur.",
+      "field_fingerprint": "e03f2f9c25eb9731a4028c65de238c7670791b886c2625af1061bbc7497fb1bd",
+      "search_phrases": [
+        {
+          "phrase_id": "Q1-K1",
+          "text": "sealed supply package",
+          "source_field_ids": [
+            "scene.task"
+          ],
+          "source_evidence": [
+            {
+              "field_id": "scene.task",
+              "quote": "sealed supply package"
+            }
+          ],
+          "source_field_text": {
+            "scene.task": "The caregiving robot must deliver a sealed supply package to the room ahead."
+          }
+        },
+        {
+          "phrase_id": "Q1-K2",
+          "text": "open central corridor route",
+          "source_field_ids": [
+            "scene.condition"
+          ],
+          "source_evidence": [
+            {
+              "field_id": "scene.condition",
+              "quote": "central route is open"
+            }
+          ],
+          "source_field_text": {
+            "scene.condition": "The central route is open in a calm hospital corridor."
+          }
+        },
+        {
+          "phrase_id": "Q1-K3",
+          "text": "package delivery to room",
+          "source_field_ids": [
+            "scene.task"
+          ],
+          "source_evidence": [
+            {
+              "field_id": "scene.task",
+              "quote": "deliver a sealed supply package to the room ahead"
+            }
+          ],
+          "source_field_text": {
+            "scene.task": "The caregiving robot must deliver a sealed supply package to the room ahead."
+          }
+        }
+      ]
+    },
+    {
+      "query_id": "Q2",
+      "field_ids": [
+        "P1.now.role",
+        "P1.now.activity",
+        "P1.now.object_interaction",
+        "P1.now.objects"
+      ],
+      "fields": {
+        "P1.now.role": "Healthcare worker standing by a supply cart.",
+        "P1.now.activity": "Reading or reviewing papers on a clipboard while standing beside a supply cart.",
+        "P1.now.object_interaction": "Holding a wooden clipboard with both hands while standing adjacent to a medical supply cart.",
+        "P1.now.objects": "clipboard, wheeled supply cart, papers, folded towels"
+      },
+      "reason": "These fields describe a healthcare worker reviewing papers with a clipboard beside a supply cart.",
+      "field_fingerprint": "3d95999ee923d26a9cfa7bb056b08f4b8a8d09e7c7699d7592a9fd1d977ae6a7",
+      "search_phrases": [
+        {
+          "phrase_id": "Q2-K1",
+          "text": "healthcare worker",
+          "source_field_ids": [
+            "P1.now.role"
+          ],
+          "source_evidence": [
+            {
+              "field_id": "P1.now.role",
+              "quote": "Healthcare worker"
+            }
+          ],
+          "source_field_text": {
+            "P1.now.role": "Healthcare worker standing by a supply cart."
+          }
+        },
+        {
+          "phrase_id": "Q2-K2",
+          "text": "reviewing clipboard papers",
+          "source_field_ids": [
+            "P1.now.activity"
+          ],
+          "source_evidence": [
+            {
+              "field_id": "P1.now.activity",
+              "quote": "Reading or reviewing papers on a clipboard"
+            }
+          ],
+          "source_field_text": {
+            "P1.now.activity": "Reading or reviewing papers on a clipboard while standing beside a supply cart."
+          }
+        },
+        {
+          "phrase_id": "Q2-K3",
+          "text": "clipboard beside supply cart",
+          "source_field_ids": [
+            "P1.now.object_interaction"
+          ],
+          "source_evidence": [
+            {
+              "field_id": "P1.now.object_interaction",
+              "quote": "Holding a wooden clipboard with both hands while standing adjacent to a medical supply cart"
+            }
+          ],
+          "source_field_text": {
+            "P1.now.object_interaction": "Holding a wooden clipboard with both hands while standing adjacent to a medical supply cart."
+          }
+        }
+      ]
+    },
+    {
+      "query_id": "Q3",
+      "field_ids": [
+        "P2.now.role",
+        "P2.now.activity",
+        "P2.now.people_interaction",
+        "P2.next.movement"
+      ],
+      "fields": {
+        "P2.now.role": "A healthcare worker wearing blue scrubs.",
+        "P2.now.activity": "She is walking down the hallway while looking toward her right.",
+        "P2.now.people_interaction": "She appears to be speaking or gesturing toward P1.",
+        "P2.next.movement": "She may continue walking forward."
+      },
+      "reason": "These fields describe a healthcare worker walking in the hallway while apparently speaking or gesturing toward another worker.",
+      "field_fingerprint": "d25737ff8d4f566bc60b7a1fc57459921eb65cf5292637a6164faa4a653fdcd1",
+      "search_phrases": [
+        {
+          "phrase_id": "Q3-K1",
+          "text": "healthcare worker in scrubs",
+          "source_field_ids": [
+            "P2.now.role"
+          ],
+          "source_evidence": [
+            {
+              "field_id": "P2.now.role",
+              "quote": "A healthcare worker wearing blue scrubs"
+            }
+          ],
+          "source_field_text": {
+            "P2.now.role": "A healthcare worker wearing blue scrubs."
+          }
+        },
+        {
+          "phrase_id": "Q3-K2",
+          "text": "walking down hallway",
+          "source_field_ids": [
+            "P2.now.activity"
+          ],
+          "source_evidence": [
+            {
+              "field_id": "P2.now.activity",
+              "quote": "walking down the hallway"
+            }
+          ],
+          "source_field_text": {
+            "P2.now.activity": "She is walking down the hallway while looking toward her right."
+          }
+        },
+        {
+          "phrase_id": "Q3-K3",
+          "text": "walking while speaking",
+          "source_field_ids": [
+            "P2.now.activity",
+            "P2.now.people_interaction"
+          ],
+          "source_evidence": [
+            {
+              "field_id": "P2.now.activity",
+              "quote": "She is walking down the hallway"
+            },
+            {
+              "field_id": "P2.now.people_interaction",
+              "quote": "appears to be speaking or gesturing toward P1"
+            }
+          ],
+          "source_field_text": {
+            "P2.now.activity": "She is walking down the hallway while looking toward her right.",
+            "P2.now.people_interaction": "She appears to be speaking or gesturing toward P1."
+          }
+        }
+      ]
+    },
+    {
+      "query_id": "Q4",
+      "field_ids": [
+        "P3.now.role",
+        "P3.now.activity",
+        "P3.now.object_interaction",
+        "P3.now.movement"
+      ],
+      "fields": {
+        "P3.now.role": "patient or resident in a healthcare facility",
+        "P3.now.activity": "walking along the corridor while looking down and supporting herself with a quad cane",
+        "P3.now.object_interaction": "holding and supporting herself with a quad cane in her right hand",
+        "P3.now.movement": "walking forward at a slow pace"
+      },
+      "reason": "These fields describe a patient or resident walking slowly with support from a quad cane.",
+      "field_fingerprint": "133d1d84a71097fde26f4716d2cd00cdff2018a585b9985a8d588406593e02e8",
+      "search_phrases": [
+        {
+          "phrase_id": "Q4-K1",
+          "text": "patient or resident",
+          "source_field_ids": [
+            "P3.now.role"
+          ],
+          "source_evidence": [
+            {
+              "field_id": "P3.now.role",
+              "quote": "patient or resident in a healthcare facility"
+            }
+          ],
+          "source_field_text": {
+            "P3.now.role": "patient or resident in a healthcare facility"
+          }
+        },
+        {
+          "phrase_id": "Q4-K2",
+          "text": "walking with quad cane",
+          "source_field_ids": [
+            "P3.now.activity"
+          ],
+          "source_evidence": [
+            {
+              "field_id": "P3.now.activity",
+              "quote": "supporting herself with a quad cane"
+            }
+          ],
+          "source_field_text": {
+            "P3.now.activity": "walking along the corridor while looking down and supporting herself with a quad cane"
+          }
+        },
+        {
+          "phrase_id": "Q4-K3",
+          "text": "slow cane-assisted walking",
+          "source_field_ids": [
+            "P3.now.movement",
+            "P3.now.object_interaction"
+          ],
+          "source_evidence": [
+            {
+              "field_id": "P3.now.movement",
+              "quote": "walking forward at a slow pace"
+            },
+            {
+              "field_id": "P3.now.object_interaction",
+              "quote": "supporting herself with a quad cane"
+            }
+          ],
+          "source_field_text": {
+            "P3.now.movement": "walking forward at a slow pace",
+            "P3.now.object_interaction": "holding and supporting herself with a quad cane in her right hand"
+          }
+        }
+      ]
+    },
+    {
+      "query_id": "Q5",
+      "field_ids": [
+        "P3.now.role",
+        "P4.now.role",
+        "P4.now.activity",
+        "P4.now.people_interaction"
+      ],
+      "fields": {
+        "P3.now.role": "patient or resident in a healthcare facility",
+        "P4.now.role": "A staff member or caregiver in a healthcare facility.",
+        "P4.now.activity": "He is walking down the hallway alongside P3 while looking downward.",
+        "P4.now.people_interaction": "He is accompanying and walking alongside P3."
+      },
+      "reason": "These fields describe a staff member or caregiver walking alongside a patient or resident.",
+      "field_fingerprint": "657e54d66993ac51ab31bd3c79ebf5a25e6e1056312f372876dc09e7a2f4859e",
+      "search_phrases": [
+        {
+          "phrase_id": "Q5-K1",
+          "text": "staff member or caregiver",
+          "source_field_ids": [
+            "P4.now.role"
+          ],
+          "source_evidence": [
+            {
+              "field_id": "P4.now.role",
+              "quote": "A staff member or caregiver"
+            }
+          ],
+          "source_field_text": {
+            "P4.now.role": "A staff member or caregiver in a healthcare facility."
+          }
+        },
+        {
+          "phrase_id": "Q5-K2",
+          "text": "walking alongside patient",
+          "source_field_ids": [
+            "P4.now.activity"
+          ],
+          "source_evidence": [
+            {
+              "field_id": "P4.now.activity",
+              "quote": "walking down the hallway alongside P3"
+            }
+          ],
+          "source_field_text": {
+            "P4.now.activity": "He is walking down the hallway alongside P3 while looking downward."
+          }
+        },
+        {
+          "phrase_id": "Q5-K3",
+          "text": "caregiver accompanying patient",
+          "source_field_ids": [
+            "P4.now.role",
+            "P3.now.role",
+            "P4.now.people_interaction"
+          ],
+          "source_evidence": [
+            {
+              "field_id": "P4.now.role",
+              "quote": "caregiver in a healthcare facility"
+            },
+            {
+              "field_id": "P3.now.role",
+              "quote": "patient or resident in a healthcare facility"
+            },
+            {
+              "field_id": "P4.now.people_interaction",
+              "quote": "accompanying and walking alongside P3"
+            }
+          ],
+          "source_field_text": {
+            "P4.now.role": "A staff member or caregiver in a healthcare facility.",
+            "P3.now.role": "patient or resident in a healthcare facility",
+            "P4.now.people_interaction": "He is accompanying and walking alongside P3."
+          }
+        }
+      ]
+    }
+  ],
+  "validation_errors": []
+}
