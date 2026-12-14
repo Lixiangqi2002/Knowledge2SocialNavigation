@@ -479,6 +479,30 @@ def load_study() -> dict[str, Any]:
                 pilot = json.loads(pilot_path.read_text(encoding="utf-8"))
                 if not pilot.get("validation_errors"):
                     scene["retrieval_groups"] = pilot.get("groups") or []
+    # Keep the public B0 comparison self-contained. These descriptions came
+    # from the matching maintained image-information records; never attach one
+    # to a replaced image unless its exact bytes still match.
+    description_path = SAMPLE_DATA / "scene_descriptions.json"
+    if description_path.is_file():
+        descriptions = json.loads(description_path.read_text(encoding="utf-8"))
+        for scene_id, item in descriptions.items():
+            scene = study.get("scenes", {}).get(scene_id)
+            if not scene or not isinstance(item, dict):
+                continue
+            image_path = SAMPLE_DATA / str(scene.get("raw_image", ""))
+            if not image_path.is_file():
+                continue
+            if hashlib.sha256(image_path.read_bytes()).hexdigest() != item.get(
+                "image_sha256"
+            ):
+                continue
+            if item.get("whole_scene"):
+                scene["whole_scene_description"] = str(
+                    item["whole_scene"]
+                ).strip()
+                scene["whole_scene_description_source"] = (
+                    "bundled_matched_scene_description"
+                )
     # The fixed prototype sample uses the same six source images as hospital_031.
     # Only attach the maintained retrieval plan when the source image matches.
     sample_source_group = MAINTAINED_DATA_ROOT / "hospital" / "hospital_031"
