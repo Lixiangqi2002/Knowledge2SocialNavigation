@@ -5,6 +5,7 @@ from __future__ import annotations
 from concurrent.futures import Future, ThreadPoolExecutor
 import base64
 import copy
+from datetime import datetime, timezone
 import hashlib
 import hmac
 import html
@@ -70,6 +71,16 @@ COMPACT_REVIEW_TITLE = "Review"
 VISIBLE_DESIGN_STAGES = (0, 1, 2, 4, 7, 8)
 DESIGNER_MODE = os.getenv("KNOW2SOCNAV_DESIGNER_MODE", "0") == "1"
 PUBLIC_B0_MODE = os.getenv("KNOW2SOCNAV_PUBLIC_B0", "0") == "1"
+CONSENT_FINALIZED = os.getenv("KNOW2SOCNAV_CONSENT_FINALIZED", "0") == "1"
+APPROVED_CONSENT_FILE = HERE / "participant_information_approved.md"
+INTRO_VIDEO_URL = "https://www.youtube.com/watch?v=ugOHxveRiyM"
+ATTITUDE_OPTIONS = (
+    "Very positive",
+    "Somewhat positive",
+    "Neither positive nor negative",
+    "Somewhat negative",
+    "I do not want robots to operate in spaces shared with people",
+)
 MAX_REVIEWED_PEOPLE = 30
 REASONING_GENERATION_VERSION = "reasoning-chain-v26-general-norm-quota-4-1"
 INSTRUCTION_GENERATION_VERSION = "instruction-generation-v6-page-three-knowledge"
@@ -751,11 +762,13 @@ def initialise_state(study: dict[str, Any]) -> None:
     st.session_state.setdefault("questionnaire_stage", 0)
     st.session_state.setdefault("answers", {})
     st.session_state.setdefault("answers_by_scene", {})
-    st.session_state.setdefault(
-        "participant_id",
-        str(st.query_params.get("PROLIFIC_PID", "")).strip()
-        if PUBLIC_B0_MODE else "pilot-001",
-    )
+    prolific_id = str(st.query_params.get("PROLIFIC_PID", "")).strip()
+    st.session_state.setdefault("participant_id", prolific_id or f"preview-{uuid4().hex}")
+    if prolific_id and not st.session_state.get("page_zero_complete", False):
+        st.session_state.participant_id = prolific_id
+    st.session_state.setdefault("prolific_study_id", str(st.query_params.get("STUDY_ID", "")).strip())
+    st.session_state.setdefault("prolific_session_id", str(st.query_params.get("SESSION_ID", "")).strip())
+    st.session_state.setdefault("page_zero_complete", False)
     st.session_state.setdefault("candidate_count", 5)
     st.session_state.setdefault("reasoning_evidence_count", 20)
     st.session_state.setdefault("scene_id", study["default_image_id"])
@@ -6984,9 +6997,13 @@ def finish_questionnaire(study: dict[str, Any], scene_id: str) -> None:
     if not DESIGNER_MODE:
         scene = study["scenes"][scene_id]
         payload = {
-            "schema_version": "0.6",
+            "schema_version": "0.7",
             "study_id": study["study_id"],
             "participant_id": st.session_state.participant_id,
+            "prolific_study_id": st.session_state.prolific_study_id,
+            "prolific_session_id": st.session_state.prolific_session_id,
+            "consent": st.session_state.get("consent_record", {}),
+            "robot_attitude": st.session_state.get("robot_attitude", ""),
             "image_id": scene_id,
             "source_custom_id": scene.get("source_custom_id", ""),
             "image_sha256": scene.get("image_sha256", ""),
@@ -7212,23 +7229,134 @@ def render_complete() -> None:
         return
     st.success("Your response was saved. Thank you.")
     st.caption(f"Submission receipt: {st.session_state.saved_response_id}")
+    completion_url = os.getenv("KNOW2SOCNAV_PROLIFIC_COMPLETION_URL", "").strip()
+    if completion_url:
+        st.link_button("Finish on Prolific", completion_url, type="primary")
+    else:
+        st.warning("The Prolific completion link has not been configured yet.")
     st.download_button(
         "Download a copy of your response (optional)",
         data=st.session_state.saved_response_json,
         file_name=f"{st.session_state.saved_response_id}.json",
         mime="application/json",
     )
-    if st.button("Start another sample"):
-        reset_for_scene(
-            st.session_state.scene_id,
-            load_study(),
-            clear_saved=True,
+
+
+def render_page_zero(formal_mode: bool) -> None:
+    """Collect active consent and eligibility before displaying study material."""
+    st.title("0. Study information and consent")
+    consent_ready = CONSENT_FINALIZED and APPROVED_CONSENT_FILE.is_file()
+    if not consent_ready:
+        st.warning(
+            "This participant information is a draft. Recruitment is closed until "
+            "the university-approved consent text and Prolific exit links are configured."
         )
-        st.rerun()
+    st.subheader("Background")
+    if not consent_ready:
+        st.write(
+            "You will review images of places shared by people and a robot. "
+            "You will describe what you see and judge possible robot actions, "
+            "social claims, and related images. Some questions ask for short written answers."
+        )
+    st.caption("This video is hosted by YouTube. Loading this page can connect your browser to YouTube.")
+    st.video(INTRO_VIDEO_URL, width=640)
+    st.subheader("Information Sheet and Consent")
+    if consent_ready:
+        st.markdown(APPROVED_CONSENT_FILE.read_text(encoding="utf-8"))
+    else:
+        st.write(
+            "Taking part is your choice. You can stop before submitting by closing this page. "
+            "If you submit, we save your answers, your Prolific participant ID, and timestamps "
+            "in a private research database. We do not ask you to enter your name or email. "
+            "Because an ID is saved, the answers are pseudonymous, not fully anonymous."
+        )
+        st.info(
+            "Before recruitment, replace this draft with the university-approved details "
+            "about study duration, payment, data retention, withdrawal, and researcher contact."
+        )
+    st.write("By selecting Yes, you confirm that:")
+    st.markdown(
+        "- You read and understood the study information above.\n"
+        "- You choose to take part.\n"
+        "- You know that you can stop before submitting.\n"
+        "- You know that we save your answers, Prolific ID, and timestamps for research."
+    )
+
+    with st.form("page_zero_form"):
+        consent = st.radio(
+            "Do you agree to take part in this study?",
+            ("Yes", "No"),
+            index=None,
+            key="consent_choice",
+            horizontal=True,
+        )
+        attitude = st.radio(
+            "How do you feel about robots operating in spaces shared with people?",
+            ATTITUDE_OPTIONS,
+            index=None,
+            key="attitude_choice",
+        )
+        submitted = st.form_submit_button("Continue", type="primary")
+    if submitted:
+        if consent is None:
+            st.session_state.page_zero_result = "missing_consent"
+        elif consent == "No":
+            st.session_state.page_zero_result = "no_consent"
+        elif attitude is None:
+            st.session_state.page_zero_result = "missing_attitude"
+        elif attitude == ATTITUDE_OPTIONS[-1]:
+            st.session_state.page_zero_result = "screened_out"
+        else:
+            st.session_state.page_zero_result = "eligible"
+    result = st.session_state.get("page_zero_result")
+    if result in {"missing_consent", "missing_attitude"}:
+        st.warning("Please answer both questions before continuing.")
+        return
+    if result == "no_consent":
+        st.info("You have not consented. The questionnaire will not continue or save answers.")
+        exit_url = os.getenv("KNOW2SOCNAV_PROLIFIC_NO_CONSENT_URL", "").strip()
+        if exit_url:
+            st.link_button("Return to Prolific", exit_url)
+        return
+    if result == "screened_out":
+        st.info("This study is not a match for you. The questionnaire will not continue.")
+        exit_url = os.getenv("KNOW2SOCNAV_PROLIFIC_SCREENOUT_URL", "").strip()
+        if exit_url:
+            st.link_button("Finish screening on Prolific", exit_url)
+        return
+    if result != "eligible":
+        return
+    if formal_mode and not consent_ready:
+        st.error("Recruitment is not open yet. Please do not continue.")
+        return
+    if formal_mode and not re.fullmatch(r"[A-Za-z0-9]{24}", str(st.session_state.participant_id)):
+        st.error("Open this questionnaire through Prolific so your participant ID is recorded.")
+        return
+    if formal_mode and not all(
+        os.getenv(key, "").strip().startswith("https://app.prolific.com/submissions/complete?")
+        for key in (
+            "KNOW2SOCNAV_PROLIFIC_COMPLETION_URL",
+            "KNOW2SOCNAV_PROLIFIC_NO_CONSENT_URL",
+            "KNOW2SOCNAV_PROLIFIC_SCREENOUT_URL",
+        )
+    ):
+        st.error("Prolific completion and exit paths must be configured before recruitment.")
+        return
+    st.session_state.consent_record = {
+        "agreed": True,
+        "recorded_at_utc": datetime.now(timezone.utc).isoformat(),
+        "information_version": "draft" if not consent_ready else "approved-v1",
+    }
+    st.session_state.robot_attitude = attitude
+    st.session_state.page_zero_complete = True
+    st.rerun()
 
 
 def main() -> None:
-    st.set_page_config(page_title="Know2SocNav questionnaire", layout="wide")
+    st.set_page_config(
+        page_title="Know2SocNav questionnaire", layout="wide",
+        initial_sidebar_state="collapsed",
+    )
     formal_mode = PUBLIC_B0_MODE or (
         not MAINTAINED_DATA_ROOT.is_dir()
         and os.getenv("KNOW2SOCNAV_ALLOW_LOCAL_SAMPLE", "0") != "1"
@@ -7237,6 +7365,7 @@ def main() -> None:
         st.error("The secure response store is not ready. This questionnaire is closed.")
         st.stop()
     st.html("""<style>
+        [data-testid="stSidebar"], [data-testid="collapsedControl"] { display: none !important; }
         div[data-testid="stElementContainer"]:has(div[data-testid="stImage"]) {
             width: 100% !important;
             max-width: 100% !important;
@@ -7283,16 +7412,10 @@ def main() -> None:
     if formal_mode:
         selected_group = "sample"
     else:
-        selected_group = st.sidebar.selectbox(
-            "Image group",
-            ["sample", *catalog_by_key],
-            format_func=lambda group_key: (
-                "Existing sample" if group_key == "sample" else
-                f"{group_key} ({catalog_by_key[group_key]['ready_count']}/"
-                f"{catalog_by_key[group_key]['image_count']} ready)"
-            ),
-            key="group_selector",
-        )
+        selected_group = st.session_state.get("group_selector", "sample")
+        if selected_group not in {"sample", *catalog_by_key}:
+            selected_group = "sample"
+            st.session_state.group_selector = "sample"
     if st.session_state.get("active_group") != selected_group:
         for key in list(st.session_state):
             if key not in {"access_granted", "participant_id", "group_selector"}:
@@ -7306,23 +7429,13 @@ def main() -> None:
             st.session_state.questionnaire_stage
         )
 
-    if not formal_mode:
-        st.sidebar.header("Prototype controls")
-    st.sidebar.text_input("Participant ID", key="participant_id")
-    if formal_mode and not st.session_state.participant_id.strip():
-        st.info("Enter your participant ID in the sidebar to begin.")
-        st.stop()
     scene_ids = ["B0"] if formal_mode else list(study["scenes"])
     if formal_mode:
         selected_scene = "B0"
     else:
-        selected_scene = st.sidebar.selectbox(
-            "Questionnaire image",
-            scene_ids,
-            index=scene_ids.index(st.session_state.scene_id),
-            format_func=lambda item: study["scenes"][item]["display_name"],
-            key="scene_selector",
-        )
+        selected_scene = st.session_state.get("scene_selector", st.session_state.scene_id)
+        if selected_scene not in scene_ids:
+            selected_scene = study["default_image_id"]
     if selected_scene != st.session_state.last_scene_id:
         reset_for_scene(selected_scene, study)
         st.rerun()
@@ -7341,29 +7454,40 @@ def main() -> None:
         stage for stage in VISIBLE_DESIGN_STAGES if stage >= first_stage
     ]
     if DESIGNER_MODE:
-        st.sidebar.selectbox(
-            "Preview section",
-            options=visible_stages,
-            format_func=lambda stage: (
-                f"1. {COMPACT_REVIEW_TITLE}"
-                if stage == 0
-                else "2. User Answer"
-                if stage == 1
-                else "3. Space and robot action"
-                if stage == 2
-                else "4. Review claims"
-                if stage == 4
-                else "5. Instruction review"
-                if stage == 7
-                else "6. Compare related images"
-                if stage == 8
-                else f"{STAGE_NUMBERS[stage - 1]}. {STAGES[stage - 1]}"
-            ),
-            key="preview_stage",
-            on_change=select_preview_stage,
-        )
-    elif st.session_state.questionnaire_stage in visible_stages[1:]:
-        if st.sidebar.button("Back one step"):
+        with st.expander("Designer controls"):
+            st.selectbox(
+                "Image group", ["sample", *catalog_by_key],
+                format_func=lambda group_key: (
+                    "Existing sample" if group_key == "sample" else
+                    f"{group_key} ({catalog_by_key[group_key]['ready_count']}/"
+                    f"{catalog_by_key[group_key]['image_count']} ready)"
+                ),
+                key="group_selector",
+            )
+            st.selectbox(
+                "Questionnaire image", scene_ids,
+                index=scene_ids.index(selected_scene),
+                format_func=lambda item: study["scenes"][item]["display_name"],
+                key="scene_selector",
+            )
+            st.selectbox(
+                "Preview section", options=visible_stages,
+                format_func=lambda stage: (
+                    f"1. {COMPACT_REVIEW_TITLE}" if stage == 0 else
+                    "2. User Answer" if stage == 1 else
+                    "3. Space and robot action" if stage == 2 else
+                    "4. Review claims" if stage == 4 else
+                    "5. Instruction review" if stage == 7 else
+                    "6. Compare related images" if stage == 8 else
+                    f"{STAGE_NUMBERS[stage - 1]}. {STAGES[stage - 1]}"
+                ),
+                key="preview_stage", on_change=select_preview_stage,
+            )
+    if not st.session_state.page_zero_complete:
+        render_page_zero(formal_mode)
+        return
+    if not DESIGNER_MODE and st.session_state.questionnaire_stage in visible_stages[1:]:
+        if st.button("← Back one step"):
             current_index = visible_stages.index(
                 st.session_state.questionnaire_stage
             )

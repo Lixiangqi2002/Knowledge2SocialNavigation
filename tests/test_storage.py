@@ -51,6 +51,8 @@ class StorageTests(unittest.TestCase):
             self.assertEqual(json.loads(request.data)["payload"]["image_id"], "B0")
             self.assertEqual(request.get_header("Apikey"), "private-test-key")
             self.assertIsNone(request.get_header("Authorization"))
+            self.assertNotIn("on_conflict", request.full_url)
+            self.assertEqual(request.get_header("Prefer"), "return=representation")
 
     def test_failed_remote_write_does_not_claim_success(self) -> None:
         with patch.dict(

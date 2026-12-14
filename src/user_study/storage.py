@@ -10,6 +10,7 @@ from pathlib import Path
 import re
 from typing import Any
 from urllib.error import HTTPError, URLError
+from urllib.parse import quote
 from urllib.request import Request, urlopen
 from uuid import uuid4
 
@@ -71,12 +72,12 @@ def _write_to_supabase(saved: dict[str, Any]) -> None:
         "payload": saved,
     }
     request = Request(
-        f"{project_url}/rest/v1/questionnaire_responses?on_conflict=response_id",
+        f"{project_url}/rest/v1/questionnaire_responses",
         data=json.dumps(row, ensure_ascii=False).encode("utf-8"),
         headers={
             "apikey": secret_key,
             "Content-Type": "application/json",
-            "Prefer": "resolution=merge-duplicates,return=representation",
+            "Prefer": "return=representation",
         },
         method="POST",
     )
@@ -86,7 +87,30 @@ def _write_to_supabase(saved: dict[str, Any]) -> None:
                 raise ResponseStorageError("The secure response store did not confirm the submission.")
             result = json.load(response)
     except (HTTPError, URLError, TimeoutError, ValueError) as exc:
-        # Do not include the response body: it can contain internal details.
+        # A previous insert may have succeeded before a connection failed.
+        # Confirm an identical row; never overwrite one submission with another.
+        lookup = Request(
+            f"{project_url}/rest/v1/questionnaire_responses"
+            f"?response_id=eq.{quote(saved['response_id'], safe='')}"
+            "&select=response_id,payload",
+            headers={"apikey": secret_key, "Accept": "application/json"},
+            method="GET",
+        )
+        try:
+            with urlopen(lookup, timeout=20) as response:
+                rows = json.load(response)
+            if isinstance(rows, list) and len(rows) == 1:
+                existing = rows[0].get("payload", {})
+                incoming = dict(saved)
+                if isinstance(existing, dict):
+                    existing = dict(existing)
+                    existing.pop("submitted_at_utc", None)
+                    incoming.pop("submitted_at_utc", None)
+                    if existing == incoming:
+                        return
+        except (HTTPError, URLError, TimeoutError, ValueError):
+            pass
+        # Do not include the response body: it can contain private data.
         raise ResponseStorageError(
             "The secure response store did not confirm the submission. Please try again."
         ) from exc
