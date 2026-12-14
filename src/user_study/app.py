@@ -74,6 +74,8 @@ PUBLIC_B0_MODE = os.getenv("KNOW2SOCNAV_PUBLIC_B0", "0") == "1"
 CONSENT_FINALIZED = os.getenv("KNOW2SOCNAV_CONSENT_FINALIZED", "0") == "1"
 APPROVED_CONSENT_FILE = HERE / "participant_information_approved.md"
 INTRO_VIDEO_URL = "https://www.youtube.com/watch?v=ugOHxveRiyM"
+PROLIFIC_NO_CONSENT_URL = "https://app.prolific.com/submissions/complete?cc=CNGN0SF4"
+PROLIFIC_SCREENOUT_URL = "https://app.prolific.com/submissions/complete?cc=CAGECZFR"
 ATTITUDE_OPTIONS = (
     "Very positive",
     "Somewhat positive",
@@ -6994,7 +6996,7 @@ def render_instruction_review(study: dict[str, Any], scene_id: str) -> None:
 
 def finish_questionnaire(study: dict[str, Any], scene_id: str) -> None:
     """Save the complete response only after the image comparisons."""
-    if not DESIGNER_MODE:
+    if not DESIGNER_MODE and not st.session_state.get("preview_only", False):
         scene = study["scenes"][scene_id]
         payload = {
             "schema_version": "0.7",
@@ -7218,8 +7220,8 @@ def render_counterfactual_scene_review(
 
 
 def render_complete() -> None:
-    if DESIGNER_MODE:
-        st.success("Designer preview complete. No response was saved.")
+    if DESIGNER_MODE or st.session_state.get("preview_only", False):
+        st.success("Sample preview complete. No response was saved.")
         if st.button("Start another sample"):
             reset_for_scene(
                 st.session_state.scene_id,
@@ -7246,40 +7248,53 @@ def render_page_zero(formal_mode: bool) -> None:
     """Collect active consent and eligibility before displaying study material."""
     st.title("0. Study information and consent")
     consent_ready = CONSENT_FINALIZED and APPROVED_CONSENT_FILE.is_file()
-    if not consent_ready:
-        st.warning(
-            "This participant information is a draft. Recruitment is closed until "
-            "the university-approved consent text and Prolific exit links are configured."
-        )
+    preview_only = formal_mode and not str(st.query_params.get("PROLIFIC_PID", "")).strip()
     st.subheader("Background")
-    if not consent_ready:
-        st.write(
-            "You will review images of places shared by people and a robot. "
-            "You will describe what you see and judge possible robot actions, "
-            "social claims, and related images. Some questions ask for short written answers."
-        )
+    st.write(
+        "You will review AI-generated images of indoor places shared by people and a robot, "
+        "such as hospitals and university campuses. You will describe what you see, "
+        "explain which social norms the robot should follow, and say how it should move "
+        "to continue its task. You will also review possible robot actions and related images."
+    )
     st.caption("This video is hosted by YouTube. Loading this page can connect your browser to YouTube.")
-    st.video(INTRO_VIDEO_URL, width=640)
-    st.subheader("Information Sheet and Consent")
+    st.video(INTRO_VIDEO_URL, width=880)
+    st.subheader("Study information and consent")
     if consent_ready:
         st.markdown(APPROVED_CONSENT_FILE.read_text(encoding="utf-8"))
     else:
         st.write(
-            "Taking part is your choice. You can stop before submitting by closing this page. "
-            "If you submit, we save your answers, your Prolific participant ID, and timestamps "
-            "in a private research database. We do not ask you to enter your name or email. "
-            "Because an ID is saved, the answers are pseudonymous, not fully anonymous."
+            "Please read this study information before you decide. You will review "
+            "AI-generated indoor scenes, describe the people and activities you see, "
+            "and explain what social norms and space a robot should respect. "
+            "You will also review possible robot actions."
         )
-        st.info(
-            "Before recruitment, replace this draft with the university-approved details "
-            "about study duration, payment, data retention, withdrawal, and researcher contact."
+        st.write(
+            "Taking part is your choice. You can stop before submitting by closing this page. "
+            "If you submit, we save your answers, the Prolific participant, study, and "
+            "session IDs supplied in your study link, and a submission timestamp in a "
+            "private research database. "
+            "You do not need to enter an ID, name, or email. Because we save the Prolific ID, "
+            "your responses are pseudonymous, not fully anonymous."
+        )
+        st.write(
+            "If you want to ask us to remove a submitted response, contact the researcher "
+            "and provide your Prolific ID. We may not be able to remove a response after "
+            "it has been de-identified or combined with other responses for analysis. "
+            "Results may be reported in a thesis or academic publications without naming participants. "
+            "The study payment is shown on the Prolific study page."
+        )
+        st.markdown(
+            "Questions about the study? Contact Li Xiangqi at "
+            "[xiangqi.1.li@kcl.ac.uk](mailto:xiangqi.1.li@kcl.ac.uk) or "
+            "Dr Oya Celiktutan at "
+            "[oya.celiktutan@kcl.ac.uk](mailto:oya.celiktutan@kcl.ac.uk)."
         )
     st.write("By selecting Yes, you confirm that:")
     st.markdown(
         "- You read and understood the study information above.\n"
         "- You choose to take part.\n"
         "- You know that you can stop before submitting.\n"
-        "- You know that we save your answers, Prolific ID, and timestamps for research."
+        "- You know that we save your answers, Prolific ID, and timestamp for research."
     )
 
     with st.form("page_zero_form"):
@@ -7314,40 +7329,36 @@ def render_page_zero(formal_mode: bool) -> None:
         return
     if result == "no_consent":
         st.info("You have not consented. The questionnaire will not continue or save answers.")
-        exit_url = os.getenv("KNOW2SOCNAV_PROLIFIC_NO_CONSENT_URL", "").strip()
-        if exit_url:
+        exit_url = os.getenv("KNOW2SOCNAV_PROLIFIC_NO_CONSENT_URL", PROLIFIC_NO_CONSENT_URL).strip()
+        if exit_url and not preview_only:
             st.link_button("Return to Prolific", exit_url)
         return
     if result == "screened_out":
         st.info("This study is not a match for you. The questionnaire will not continue.")
-        exit_url = os.getenv("KNOW2SOCNAV_PROLIFIC_SCREENOUT_URL", "").strip()
-        if exit_url:
+        exit_url = os.getenv("KNOW2SOCNAV_PROLIFIC_SCREENOUT_URL", PROLIFIC_SCREENOUT_URL).strip()
+        if exit_url and not preview_only:
             st.link_button("Finish screening on Prolific", exit_url)
         return
     if result != "eligible":
         return
-    if formal_mode and not consent_ready:
-        st.error("Recruitment is not open yet. Please do not continue.")
+    if formal_mode and not preview_only and not consent_ready:
+        st.error("The study information is not ready for Prolific participants.")
         return
-    if formal_mode and not re.fullmatch(r"[A-Za-z0-9]{24}", str(st.session_state.participant_id)):
+    if formal_mode and not preview_only and not re.fullmatch(r"[A-Za-z0-9]{24}", str(st.session_state.participant_id)):
         st.error("Open this questionnaire through Prolific so your participant ID is recorded.")
         return
-    if formal_mode and not all(
-        os.getenv(key, "").strip().startswith("https://app.prolific.com/submissions/complete?")
-        for key in (
-            "KNOW2SOCNAV_PROLIFIC_COMPLETION_URL",
-            "KNOW2SOCNAV_PROLIFIC_NO_CONSENT_URL",
-            "KNOW2SOCNAV_PROLIFIC_SCREENOUT_URL",
-        )
-    ):
+    if formal_mode and not preview_only and not os.getenv(
+        "KNOW2SOCNAV_PROLIFIC_COMPLETION_URL", ""
+    ).strip().startswith("https://app.prolific.com/submissions/complete?"):
         st.error("Prolific completion and exit paths must be configured before recruitment.")
         return
     st.session_state.consent_record = {
         "agreed": True,
         "recorded_at_utc": datetime.now(timezone.utc).isoformat(),
-        "information_version": "draft" if not consent_ready else "approved-v1",
+        "information_version": "sample-v1" if not consent_ready else "approved-v1",
     }
     st.session_state.robot_attitude = attitude
+    st.session_state.preview_only = preview_only
     st.session_state.page_zero_complete = True
     st.rerun()
 
