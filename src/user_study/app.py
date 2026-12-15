@@ -51,6 +51,12 @@ from user_study.storage import (
 )
 from user_study.proxemic_3d import scene_html as proxemic_scene_html
 from user_study.offline_reviews import MissingOfflineReview, load_offline_reviews
+from user_study.private_dataset import (
+    DEFAULT_REPO as DEFAULT_HF_DATASET_REPO,
+    PrivateImageDataset,
+    image_keys_from_folder,
+    image_keys_from_repo,
+)
 
 
 HERE = Path(__file__).resolve().parent
@@ -2591,8 +2597,16 @@ def render_compact_scene_review(
         st.session_state.answers["compact_scene_review_confirmed"] = False
 
     if st.button("Confirm scene and people", type="primary"):
+        if not DESIGNER_MODE and (not scene_description.strip() or not scene_condition.strip()):
+            st.warning("Answer both scene questions before continuing.")
+            return
         if not DESIGNER_MODE and quality_rating is None:
             st.warning("Rate the suggestions before continuing.")
+            return
+        if not DESIGNER_MODE and any(
+            not group["shared_activity_or_relation"] for group in compact_group_answers
+        ):
+            st.warning("Describe each proposed group before continuing.")
             return
         if not DESIGNER_MODE and empty_person_fields:
             st.warning(
@@ -2675,7 +2689,15 @@ def render_proxemic_score_controls(
                         for direction in ("front", "side", "rear")
                     }
                     scores_by_person[person_id] = scores
-    if st.button("Save space ratings", type="primary", disabled=ratings_saved):
+    confirmed = True if DESIGNER_MODE else st.checkbox(
+        "I have reviewed the space ratings for each person.",
+        key=f"proxemic_review_confirmed_{scene_id}_{reasoning_fingerprint[:12]}",
+        disabled=ratings_saved,
+    )
+    if st.button(
+        "Save space ratings", type="primary",
+        disabled=ratings_saved or not confirmed,
+    ):
         st.session_state.answers[
             "proxemic_direction_scores_fingerprint"
         ] = current_fingerprint
@@ -7373,11 +7395,90 @@ def render_page_zero(formal_mode: bool) -> None:
     st.rerun()
 
 
+def _dataset_setting(name: str) -> str:
+    value = os.getenv(name, "").strip()
+    if value:
+        return value
+    try:
+        return str(st.secrets.get(name, "")).strip()
+    except (FileNotFoundError, KeyError, AttributeError):
+        return ""
+
+
+def render_dataset_image_entry() -> None:
+    """Give each maintained image a stable URL, even before its proposal exists."""
+    token = _dataset_setting("HF_TOKEN")
+    repo = _dataset_setting("HF_DATASET_REPO") or DEFAULT_HF_DATASET_REPO
+    use_local = not token and MAINTAINED_DATA_ROOT.is_dir()
+    try:
+        if use_local:
+            keys = image_keys_from_folder(MAINTAINED_DATA_ROOT)
+        else:
+            keys = image_keys_from_repo(token, repo)
+    except Exception:
+        st.error("The private image Dataset is not available. Please try again later.")
+        return
+    if not keys:
+        st.error("No questionnaire images are available yet.")
+        return
+    requested_scene = str(st.query_params.get("scene", ""))
+    requested_image = str(st.query_params.get("image", ""))
+    requested_group = (
+        f"{requested_scene.split('_', 1)[0]}/{requested_scene}"
+        if requested_scene else ""
+    )
+    requested_key = (requested_group, requested_image)
+    if requested_key not in keys and not DESIGNER_MODE:
+        st.error("This image link is not valid. Please use the link supplied for the study.")
+        return
+    if requested_key not in keys and DESIGNER_MODE:
+        first_group, first_image = keys[0]
+        st.query_params["scene"] = first_group.split("/", 1)[1]
+        st.query_params["image"] = first_image
+        st.rerun()
+    selected = requested_key if requested_key in keys else keys[0]
+    if DESIGNER_MODE:
+        options = [f"{group}/{image_id}" for group, image_id in keys]
+        selected_option = st.sidebar.selectbox(
+            "Image", options, index=keys.index(selected),
+            key=f"dataset_image_menu_{requested_scene}_{requested_image}",
+        )
+        selected = tuple(selected_option.rsplit("/", 1))
+        scene_name = selected[0].split("/", 1)[1]
+        if (requested_scene, requested_image) != (scene_name, selected[1]):
+            st.query_params["scene"] = scene_name
+            st.query_params["image"] = selected[1]
+    group, image_id = selected
+    try:
+        image_path = (
+            MAINTAINED_DATA_ROOT / group / f"{image_id}.png"
+            if use_local else PrivateImageDataset(token, repo).file(group, image_id, ".png")
+        )
+    except Exception:
+        st.error("This image could not be loaded. Please try again later.")
+        return
+    st.title("Know2SocNav questionnaire")
+    st.image(str(image_path), width=900)
+    proposal_path = MAINTAINED_DATA_ROOT / group / f"{image_id}.image_proposal.json"
+    if use_local and proposal_path.is_file():
+        st.info("The image proposal is present. The review pages for this image are being prepared.")
+    else:
+        st.info("The review questions for this image are being prepared.")
+
+
 def main() -> None:
+    global DESIGNER_MODE
+    DESIGNER_MODE = (
+        os.getenv("KNOW2SOCNAV_DESIGNER_MODE", "0") == "1"
+        or str(st.query_params.get("designer", "")).strip() == "1"
+    )
     st.set_page_config(
         page_title="Know2SocNav questionnaire", layout="wide",
-        initial_sidebar_state="collapsed",
+        initial_sidebar_state="expanded" if DESIGNER_MODE else "collapsed",
     )
+    if DESIGNER_MODE or "scene" in st.query_params or "image" in st.query_params:
+        render_dataset_image_entry()
+        return
     formal_mode = PUBLIC_B0_MODE or (
         not MAINTAINED_DATA_ROOT.is_dir()
         and os.getenv("KNOW2SOCNAV_ALLOW_LOCAL_SAMPLE", "0") != "1"
