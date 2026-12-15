@@ -58,7 +58,76 @@ class QuestionnaireFlowTests(unittest.TestCase):
             self.assertEqual(list(app.error), [], page)
             if page != "Information sheet and consent":
                 self.assertTrue(any(s.value.startswith(page[:2]) for s in app.subheader), page)
-        self.assertTrue(any("counterfactual robot task" in m.value for m in app.markdown))
+        self.assertTrue(any("New robot task" in m.value for m in app.markdown))
+
+    def test_page_one_cannot_skip_people_and_next_person_selects_next_tab(self):
+        app = self.enter_body()
+        self.assertFalse(any(b.label == "Save and continue" for b in app.button))
+        app.session_state["compact_people_review_tabs_C1_A2_v0"] = "P#2"
+        app.run()
+        self.assertFalse(any(b.label == "Save and continue" for b in app.button))
+        self.assertTrue(any("every earlier person" in x.value for x in app.info))
+        app.session_state["compact_people_review_tabs_C1_A2_v0"] = "P#1"
+        app.run()
+        app.button(key="next_person_C1_A2_P#1").click().run()
+        self.assertEqual(app.session_state["compact_people_review_tabs_C1_A2"], "P#2")
+        self.assertEqual(app.session_state.answers["reviewed_person_ids"], ["P#1"])
+        self.assertTrue(any(b.label == "Save and continue" for b in app.button))
+        self.assertEqual(app.session_state.questionnaire_stage, 0)
+
+    def test_page_two_sources_and_saved_answers_are_clear_and_read_only(self):
+        app = self.app(True)
+        app.sidebar.selectbox[1].select("2. User Answer").run()
+        text = "\n".join(m.value for m in app.markdown)
+        self.assertIn("Scene ·", text)
+        app.get("button_group")[0].set_value("Yes").run()
+        app.text_area[0].set_value("Let people finish passing through the doorway.").run()
+        next(b for b in app.button if b.label == "Save and next").click().run()
+        for _ in range(10):
+            groups = [g for g in app.get("button_group") if g.label.startswith("Do these details")]
+            if not groups:
+                break
+            groups[0].set_value("No").run()
+            next(b for b in app.button if b.label == "Save and next").click().run()
+        text = "\n".join(m.value for m in app.markdown)
+        self.assertIn("Your saved answers from this page", text)
+        self.assertIn("You wrote: Let people finish", text)
+        self.assertNotIn("combination", text.lower())
+        self.assertEqual(len(app.text_area), 0)
+        self.assertEqual(len(app.text_input), 0)
+
+    def test_page_three_all_written_answers_have_a_50_word_limit(self):
+        app = self.app(True)
+        app.sidebar.selectbox[1].select("3. Space and robot action").run()
+        app.text_area[0].set_value("word " * 51).run()
+        next(b for b in app.button if b.label == "Save your instruction").click().run()
+        self.assertEqual(app.session_state.questionnaire_stage, 2)
+        self.assertTrue(any("50 words" in x.value for x in app.warning))
+        self.assertEqual(len(app.text_area[0].value.split()), 51)
+
+    def test_page_four_does_not_repeat_the_earlier_norm_picker(self):
+        app = self.app(True)
+        app.session_state.answers["retrieval_plan_review"] = {"groups": [
+            {"decision": "Yes", "social_information": "Keep the doorway clear."}]}
+        app.sidebar.selectbox[1].select("4. Review claims").run()
+        self.assertFalse(any(s.label.startswith("Use a social norm") for s in app.selectbox))
+        self.assertFalse(any(b.label == "Add to answer" for b in app.button))
+        self.assertEqual(len(app.text_area), 0)
+
+    def test_page_six_shows_all_cards_and_three_short_answers_per_card(self):
+        app = self.app(True)
+        app.sidebar.selectbox[1].select("6. Compare related images").run()
+        cards = [m for m in app.markdown if m.value.startswith("### Review ")]
+        self.assertGreaterEqual(len(cards), 3)
+        self.assertEqual(len(app.text_area), len(cards) * 3)
+        self.assertFalse(any(b.label in ("Save and next image", "Previous image") for b in app.button))
+        app.text_area[0].set_value("word " * 16).run()
+        next(b for b in app.button if b.label == "Save and finish").click().run()
+        self.assertNotIn("exit", app.query_params)
+        self.assertTrue(any("15 words" in x.value for x in app.warning))
+        app.text_area[0].set_value("word " * 15).run()
+        next(b for b in app.button if b.label == "Save and finish").click().run()
+        self.assertEqual(app.query_params["exit"], "preview_complete")
 
     def test_designer_starts_on_information_sheet_for_any_image(self):
         for scene, image in [("hospital_031", "B0"), ("campus_001", "C1_A2")]:
@@ -138,7 +207,7 @@ class QuestionnaireFlowTests(unittest.TestCase):
         self.assertEqual(list(app.exception), [])
         text = "\n".join(m.value for m in app.markdown)
         self.assertIn("drag to rotate", text)
-        self.assertIn("Social norms saved on the previous page", text)
+        self.assertIn("Your saved answers from page 2", text)
         self.assertTrue(any("No social norms were saved" in caption.value for caption in app.caption))
 
     def test_no_consent_moves_to_exit_page(self):
@@ -202,8 +271,7 @@ class QuestionnaireFlowTests(unittest.TestCase):
         return app
 
     def through_combinations(self, app):
-        app.get("button_group")[0].set_value(4).run()
-        next(b for b in app.button if b.label == "Confirm scene and people").click().run()
+        self.finish_people(app)
         for _ in range(10):
             groups = [g for g in app.get("button_group") if
                       g.label == "Do these details and keywords suggest a social norm or social information?"]
@@ -213,14 +281,21 @@ class QuestionnaireFlowTests(unittest.TestCase):
             next(b for b in app.button if b.label == "Save and next").click().run()
         app.radio[0].set_value("No").run()
 
+    def finish_people(self, app):
+        scene_id = app.session_state.scene_id
+        people = app.session_state.dataset_study["scenes"][scene_id]["review_person_ids"]
+        for person_id in people[:-1]:
+            app.button(key=f"next_person_{scene_id}_{person_id}").click().run()
+        app.get("button_group")[0].set_value(4).run()
+        app.button(key=f"finish_people_{scene_id}").click().run()
+
     def test_participant_required_answers_and_complete_submission(self):
         stored = StoredResponse("test-receipt", '{"response_id":"test-receipt"}', "supabase")
         with patch("user_study.storage.storage_backend", return_value="supabase"), \
              patch("user_study.storage.storage_is_ready", return_value=True), \
              patch("user_study.storage.save_response", side_effect=[ResponseStorageError("test failure"), stored]) as save:
             app = self.enter_body()
-            next(b for b in app.button if b.label == "Confirm scene and people").click().run()
-            self.assertTrue(app.warning)
+            self.assertFalse(any(b.label == "Save and continue" for b in app.button))
             self.assertEqual(app.session_state.questionnaire_stage, 0)
             self.through_combinations(app)
             next(b for b in app.button if b.label == "Save and continue").click().run()
@@ -252,27 +327,13 @@ class QuestionnaireFlowTests(unittest.TestCase):
             self.assertEqual(app.session_state.questionnaire_stage, 8)
             next(b for b in app.button if b.label.startswith("Save and ")).click().run()
             self.assertEqual(app.session_state.questionnaire_stage, 8)
-            for _ in range(10):
-                if app.session_state.questionnaire_stage != 8:
-                    break
-                for field in app.text_input:
-                    field.set_value("No change is needed.")
-                for radio in app.radio:
-                    if radio.label == "Attention check: Please select Not sure.":
-                        # Missing attention answers must not advance the comparison.
-                        index = app.session_state.counterfactual_index
-                        next(b for b in app.button if b.label.startswith("Save and ")).click().run()
-                        self.assertEqual(app.session_state.counterfactual_index, index)
-                        self.assertTrue(app.warning)
-                        for field in app.text_input:
-                            field.set_value("No change is needed.")
-                        app.radio[0].set_value("Not sure")
-                next(b for b in app.button if b.label.startswith("Save and ")).click().run()
-                self.assertEqual(list(app.exception), [])
-                if app.error:
-                    self.assertNotIn("exit", app.query_params)
-                    self.assertEqual(app.session_state.questionnaire_stage, 8)
-                    next(b for b in app.button if b.label == "Save and finish").click().run()
+            for field in app.text_area:
+                field.set_value("No change is needed.")
+            app.radio[0].set_value("Not sure")
+            next(b for b in app.button if b.label == "Save and finish").click().run()
+            self.assertNotIn("exit", app.query_params)
+            self.assertTrue(app.error)
+            next(b for b in app.button if b.label == "Save and finish").click().run()
             self.assertEqual(app.session_state.questionnaire_stage, 9)
             self.assertEqual(app.query_params["exit"], "completed")
             self.assertEqual(save.call_count, 2)
@@ -328,12 +389,9 @@ class QuestionnaireFlowTests(unittest.TestCase):
         with patch("user_study.storage.save_response") as save:
             app = self.app(True)
             app.sidebar.selectbox[1].select("6. Compare related images").run()
-            for _ in range(10):
-                button = next(b for b in app.button if b.label.startswith("Save and "))
-                button.click().run()
-                self.assertEqual(list(app.exception), [])
-                if app.query_params.get("exit") == "preview_complete":
-                    break
+            button = next(b for b in app.button if b.label == "Save and finish")
+            button.click().run()
+            self.assertEqual(list(app.exception), [])
             self.assertEqual(app.query_params["exit"], "preview_complete")
             self.assertTrue(any(h.value == "Preview complete" for h in app.title))
             self.assertEqual(len(app.sidebar.selectbox), 0)
