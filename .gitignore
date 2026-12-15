@@ -17,4 +17,5 @@ venv/
 __pycache__/
 *.py[cod]
 .pytest_cache/
+/supabase/.temp/
 /run.md

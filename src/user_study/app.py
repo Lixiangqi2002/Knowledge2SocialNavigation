@@ -32,6 +32,7 @@ from user_study.maintained_catalog import DATA_ROOT as MAINTAINED_DATA_ROOT, per
 from user_study.storage import (
     ResponseStorageError,
     save_response,
+    save_progress,
     storage_backend,
     storage_is_ready,
 )
@@ -1542,6 +1543,8 @@ def render_retrieval_plan_review(
                 ):
                     st.warning("Select details. Add keywords and a social norm.")
                 else:
+                    if not persist_progress(f"page_2_added_group_{draft_id}"):
+                        return False
                     groups.append(draft.copy())
                     plan["next_added_id"] += 1
                     plan.pop("draft", None)
@@ -1603,6 +1606,8 @@ def render_retrieval_plan_review(
                 "selected": attention_answer,
                 "passed": attention_answer == "No",
             }
+            if not persist_progress("page_2_attention"):
+                return False
             st.session_state[f"retrieval_plan_saved_{scene_id}"] = current_hash
             st.session_state.questionnaire_stage = 2
             st.session_state.sync_preview_stage = True
@@ -1749,6 +1754,8 @@ def render_retrieval_plan_review(
         )
         if not DESIGNER_MODE and invalid:
             st.warning("Choose an answer and complete the requested fields.")
+        elif not persist_progress(f"page_2_group_{group_id}"):
+            return False
         elif current_index < len(proposed) - 1:
             plan["current_index"] += 1
             st.rerun()
@@ -1772,6 +1779,8 @@ def render_compact_scene_review(
     initialise_compact_review_fields(study, scene_id)
 
     st.subheader(f"1. {COMPACT_REVIEW_TITLE}")
+    if not render_robot_attitude_gate():
+        return
     st.markdown("### Scene review")
     st.write(
         "Read the suggestions. Edit only information that is wrong or missing."
@@ -1975,6 +1984,8 @@ def render_compact_scene_review(
             "compact_scene_review_fingerprint"
         ] = current_review_fingerprint
         sync_compact_review_to_retrieval(study, scene_id, current_review)
+        if not persist_progress("page_1_review"):
+            return
         scene_state, scene_summary, robot_task = build_retrieval_context(
             study, scene_id
         )
@@ -2044,6 +2055,8 @@ def render_proxemic_score_controls(
                     }
                     scores_by_person[person_id] = scores
     if st.button("Save space ratings", type="primary", disabled=ratings_saved):
+        if not persist_progress("page_3_space"):
+            return False
         st.session_state.answers[
             "proxemic_direction_scores_fingerprint"
         ] = current_fingerprint
@@ -2470,6 +2483,8 @@ def render_space_and_action(study: dict[str, Any], scene_id: str) -> None:
             "answer_format": "user_answer_instruction_v5",
         }
         st.session_state.answers["independent_instruction"] = instruction_answer
+        if not persist_progress("page_3_action"):
+            return
         scene_state, scene_summary, robot_task = build_retrieval_context(
             study, scene_id
         )
@@ -3057,6 +3072,8 @@ def render_prepared_claim_review(
         "instruction": copy.deepcopy(st.session_state.answers.get("independent_instruction", {})),
         "locked_at_utc": datetime.now(timezone.utc).isoformat(),
     })
+    if not persist_progress("page_4_claims"):
+        return
     st.session_state.questionnaire_stage = 7
     st.session_state.sync_preview_stage = True
     st.rerun()
@@ -3185,6 +3202,8 @@ def render_prepared_instruction_review(
         "offline_source": source,
         "model": instruction_result.get("model", ""),
     }
+    if not persist_progress("page_5_instructions"):
+        return
     if DESIGNER_MODE:
         st.session_state.questionnaire_stage = 8
         st.rerun()
@@ -3196,6 +3215,56 @@ def render_instruction_review(study: dict[str, Any], scene_id: str) -> None:
     render_prepared_instruction_review(study, scene_id)
 
 
+def progress_record(payload: dict[str, Any], status: str, checkpoint: str) -> dict[str, Any]:
+    """Freeze a revision so a lost reply can retry exactly the same write."""
+    st.session_state.setdefault("pending_response_id", uuid4().hex)
+    payload = copy.deepcopy(payload)
+    payload.update({
+        "response_id": st.session_state.pending_response_id,
+        "started_at_utc": st.session_state.consent_record["recorded_at_utc"],
+        "status": status, "checkpoint": checkpoint,
+    })
+    fingerprint = hashlib.sha256(json.dumps(payload, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+    if st.session_state.get("progress_fingerprint") != fingerprint:
+        st.session_state.progress_revision = int(st.session_state.get("progress_revision", 0)) + 1
+        payload.update({"revision": st.session_state.progress_revision,
+                        "updated_at_utc": datetime.now(timezone.utc).isoformat()})
+        if status == "completed":
+            payload["submitted_at_utc"] = payload["updated_at_utc"]
+        st.session_state.progress_fingerprint = fingerprint
+        st.session_state.pending_storage_record = payload
+    return copy.deepcopy(st.session_state.pending_storage_record)
+
+
+def persist_progress(checkpoint: str, status: str = "in_progress") -> bool:
+    """Save an explicit submission in the consenting response's independent table."""
+    if DESIGNER_MODE:
+        return True
+    if not st.session_state.get("consent_record", {}).get("agreed"):
+        return True
+    if storage_backend() != "supabase" or not storage_is_ready():
+        st.error("The secure response store is not ready. Please try again later.")
+        return False
+    payload = {
+        "schema_version": "0.9", "image_id": st.session_state.scene_id,
+        "image_group": st.session_state.get("active_group", ""),
+        "consent": st.session_state.consent_record,
+        "robot_attitude": st.session_state.get("robot_attitude", ""),
+        "answers": st.session_state.answers,
+        "field_group_review": st.session_state.get(f"retrieval_plan_{st.session_state.scene_id}", {}),
+    }
+    record = progress_record(payload, status, checkpoint)
+    try:
+        save_progress(record, response_id=record["response_id"], status=status)
+    except ResponseStorageError:
+        st.session_state.unsaved_progress = True
+        st.error("Your answers are still here, but the database did not confirm this save. Please submit again.")
+        return False
+    st.session_state.unsaved_progress = False
+    st.session_state.last_saved_status = status
+    return True
+
+
 def accept_attention_check(check_id: str, selected: str | None, expected: str) -> bool:
     """Judge a check only on Save. Designer previews never exclude the viewer."""
     if not DESIGNER_MODE:
@@ -3203,6 +3272,11 @@ def accept_attention_check(check_id: str, selected: str | None, expected: str) -
             st.warning("Answer the attention check before continuing.")
             return False
         if selected != expected:
+            st.session_state.answers.setdefault("attention_checks", {})[check_id] = {
+                "instruction": f"Please select {expected}.", "selected": selected,
+                "passed": False, "submitted_at_utc": datetime.now(timezone.utc).isoformat(),
+            }
+            persist_progress(check_id, "attention_failed")
             st.session_state.attention_failed = True
             st.session_state.terminal_exit = "attention_failed"
             st.query_params["exit"] = "attention_failed"
@@ -3226,7 +3300,7 @@ def finish_questionnaire(study: dict[str, Any], scene_id: str) -> None:
             st.session_state.active_group, scene_id, scene["image_sha256"], scene["offline_review_path"]
         )
         payload = {
-            "schema_version": "0.8",
+            "schema_version": "0.9",
             "study_id": study["study_id"],
             "consent": st.session_state.get("consent_record", {}),
             "robot_attitude": st.session_state.get("robot_attitude", ""),
@@ -3244,17 +3318,14 @@ def finish_questionnaire(study: dict[str, Any], scene_id: str) -> None:
                 "claims_source": claims["source"], "instructions_source": actions["source"],
             },
         }
-        st.session_state.setdefault("pending_response_id", uuid4().hex)
+        payload = st.session_state.get("pending_final_record") or progress_record(payload, "completed", "page_6_finish")
+        st.session_state.pending_final_record = payload
         try:
             stored = save_response(
                 payload, response_id=st.session_state.pending_response_id
             )
         except ResponseStorageError:
-            st.error(
-                "Your response was not confirmed in the secure store. "
-                "Your answers are still here. Please try again."
-            )
-            return
+            st.rerun()
         st.session_state.pending_response_id = stored.response_id
         st.session_state.saved_response_id = stored.response_id
         st.session_state.saved_response_backend = stored.backend
@@ -3272,6 +3343,11 @@ def render_counterfactual_scene_review(
 ) -> None:
     """Compare the selected image with every available image in its group."""
     st.subheader("6. Compare related images")
+    if not DESIGNER_MODE and st.session_state.get("pending_final_record"):
+        st.error("The database did not confirm your final submission. Your submitted answers are locked. Click Save and finish to retry the same submission.")
+        if st.button("Save and finish", type="primary"):
+            finish_questionnaire(study, scene_id)
+        return
     main_scene = study["scenes"][scene_id]
     comparison_scenes = dict(study["scenes"])
     for task in study.get("task_counterfactuals", []):
@@ -3463,6 +3539,8 @@ def render_counterfactual_scene_review(
         "coordination": coordination.strip(),
     }
     if index < len(other_ids) - 1:
+        if not persist_progress(f"page_6_comparison_{index + 1}"):
+            return
         st.session_state.counterfactual_index = index + 1
         st.rerun()
     finish_questionnaire(study, scene_id)
@@ -3483,14 +3561,7 @@ def render_complete() -> None:
     if DESIGNER_MODE or st.session_state.get("preview_only", False):
         st.title("Preview complete")
         st.success("Designer preview complete. No response was saved.")
-        if st.button("Review this image again"):
-            st.session_state.pop("terminal_exit", None)
-            st.query_params.pop("exit", None)
-            reset_for_scene(
-                st.session_state.scene_id,
-                clear_saved=True,
-            )
-            st.rerun()
+        st.link_button("Return to Prolific", PROLIFIC_COMPLETION_URL, type="primary")
         return
     st.title("Thank you for taking part")
     if not st.session_state.get("saved_response_id"):
@@ -3521,12 +3592,7 @@ def render_page_zero(formal_mode: bool, designer_preview: bool = False) -> None:
     st.video(INTRO_VIDEO_URL, width=880)
     materials = json.loads((HERE / "participant_materials.json").read_text(encoding="utf-8"))
     information_text = PARTICIPANT_INFORMATION_FILE.read_text(encoding="utf-8")
-    st.markdown(information_text)
-    st.download_button(
-        "Download a copy of this information sheet", data=information_text,
-        file_name="knowledge_grounded_robot_social_navigation_information_sheet.md",
-        mime="text/markdown",
-    )
+    st.markdown(information_text.replace("YOU WILL BE GIVEN A COPY OF THIS INFORMATION SHEET", "").strip())
     for block in materials["consent_blocks"]:
         if block["type"] == "paragraph":
             text = block["text"]
@@ -3547,46 +3613,57 @@ def render_page_zero(formal_mode: bool, designer_preview: bool = False) -> None:
         "Do you agree to take part in this study?", ("Yes", "No"), index=None,
         key="consent_choice", horizontal=True, disabled=locked,
     )
-    if designer_preview:
-        st.radio("How do you feel about robots operating in spaces shared with people?",
-                 ATTITUDE_OPTIONS, index=None, key="designer_attitude_preview")
-        return
-    if not locked:
-        if st.button("Continue", type="primary", key="confirm_consent"):
-            if consent is None:
-                st.warning("Choose Yes or No before continuing.")
-            elif consent == "No":
-                st.session_state.terminal_exit = "no_consent"
-                st.query_params["exit"] = "no_consent"
-                st.rerun()
-            else:
-                st.session_state.consent_locked = True
-                st.session_state.consent_record = {
-                    "agreed": True, "recorded_at_utc": datetime.now(timezone.utc).isoformat(),
-                    "information_source_sha256": materials["source_sha256"],
-                    "statements": materials["consent_statements"],
-                }
-                st.rerun()
-        return
+    if st.button("Submit", type="primary", key="confirm_consent"):
+        if consent is None:
+            st.warning("Choose Yes or No before continuing.")
+        elif consent == "No":
+            st.session_state.terminal_exit = "no_consent"
+            st.query_params["exit"] = "no_consent"
+            st.rerun()
+        else:
+            st.session_state.consent_locked = True
+            st.session_state.setdefault("consent_record", {
+                "agreed": True, "recorded_at_utc": datetime.now(timezone.utc).isoformat(),
+                "information_source_sha256": materials["source_sha256"],
+                "statements": materials["consent_statements"],
+            })
+            if not persist_progress("consent"):
+                return
+            st.session_state.page_zero_complete = True
+            st.session_state.preview_only = False
+            st.session_state.questionnaire_stage = 0
+            st.session_state.sync_preview_stage = True
+            st.rerun()
+
+
+def render_robot_attitude_gate() -> bool:
+    """Ask on page one, and change eligibility only after Submit."""
+    if st.session_state.get("attitude_submitted"):
+        return True
     attitude = st.radio(
         "How do you feel about robots operating in spaces shared with people?",
         ATTITUDE_OPTIONS, index=None, key="attitude_choice",
     )
-    if not st.button("Continue to questionnaire", type="primary"):
-        return
-    if attitude is None:
+    if not st.button("Submit", type="primary", key="submit_robot_attitude"):
+        return False
+    if attitude is None and not DESIGNER_MODE:
         st.warning("Choose an answer before continuing.")
-        return
+        return False
+    st.session_state.robot_attitude = attitude or ""
     if attitude == ATTITUDE_OPTIONS[-1]:
+        if not DESIGNER_MODE:
+            persist_progress("robot_attitude", "screened_out")
         st.session_state.terminal_exit = "screened_out"
         st.query_params["exit"] = "screened_out"
         st.rerun()
-    st.session_state.robot_attitude = attitude
+    if not persist_progress("robot_attitude"):
+        return False
+    st.session_state.attitude_submitted = True
     st.session_state.prolific_entry = bool(re.fullmatch(
         r"[A-Za-z0-9]{24}", str(st.query_params.get("PROLIFIC_PID", "")).strip()))
     st.session_state.preview_only = False
-    st.session_state.page_zero_complete = True
     st.rerun()
+    return True
 
 
 def _dataset_setting(name: str) -> str:
@@ -3691,7 +3768,8 @@ def render_dataset_image_entry() -> None:
     if st.session_state.get("active_image") != identity:
         preserved = {key: st.session_state[key] for key in (
             "page_zero_complete", "consent_record", "consent_locked", "consent_choice",
-            "attitude_choice", "robot_attitude", "prolific_entry", "preview_only", "terminal_exit",
+            "attitude_choice", "attitude_submitted", "robot_attitude", "prolific_entry", "preview_only", "terminal_exit",
+            "pending_response_id", "progress_revision", "progress_fingerprint", "pending_storage_record",
         ) if key in st.session_state}
         for key in list(st.session_state):
             if not key.startswith("dataset_image_menu_"):
@@ -3747,6 +3825,7 @@ def render_questionnaire_body(study: dict[str, Any], scene_id: str) -> None:
         stage for stage in VISIBLE_DESIGN_STAGES if stage >= first_stage
     ]
     if (not DESIGNER_MODE and st.session_state.questionnaire_stage in visible_stages[1:]
+            and not st.session_state.get("pending_final_record")
             and (st.session_state.questionnaire_stage != 4)):
         if st.button("← Back one step"):
             current_index = visible_stages.index(
@@ -3786,8 +3865,8 @@ def main() -> None:
     )
     exit_paths = {
         "no_consent": (PROLIFIC_NO_CONSENT_URL, "You chose not to take part", "You did not consent. No answers were saved."),
-        "screened_out": (PROLIFIC_SCREENOUT_URL, "Your participation has ended", "This study is not a match for you. No answers were saved."),
-        "attention_failed": (PROLIFIC_ATTENTION_URL, "Attention check not passed", "Your participation has ended because an attention check was not passed. No response was submitted."),
+        "screened_out": (PROLIFIC_SCREENOUT_URL, "Your participation has ended", "This study is not a match for you. Your submitted answers are saved separately and marked as screened out."),
+        "attention_failed": (PROLIFIC_ATTENTION_URL, "Attention check not passed", "Your participation has ended because an attention check was not passed. Your submitted answers are saved separately and marked as attention failed."),
     }
     reason = str(st.session_state.get("terminal_exit") or st.query_params.get("exit", "")).strip()
     if not DESIGNER_MODE:
@@ -3800,8 +3879,22 @@ def main() -> None:
     if reason in exit_paths:
         st.session_state.terminal_exit = reason
         url, title, message = exit_paths[reason]
+        if reason != "no_consent" and st.session_state.get("last_saved_status") != reason:
+            message = "Your participation has ended. Please return to Prolific."
         st.title(title)
         st.write("Thank you for your time.")
+        if reason != "no_consent" and st.session_state.get("unsaved_progress"):
+            message = "Your participation has ended. The database has not confirmed the last save."
+            if st.button("Retry saving", type="primary"):
+                record = st.session_state.pending_storage_record
+                try:
+                    save_progress(record, response_id=record["response_id"], status=record["status"])
+                except ResponseStorageError:
+                    st.error("The database did not confirm the save. Please try again.")
+                else:
+                    st.session_state.unsaved_progress = False
+                    st.session_state.last_saved_status = record["status"]
+                    st.rerun()
         render_prolific_exit(url, message, auto_redirect=False)
         st.caption("This questionnaire is closed. You cannot change answers or restart from this page.")
         return

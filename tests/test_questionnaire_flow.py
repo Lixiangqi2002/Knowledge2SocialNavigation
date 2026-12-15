@@ -11,6 +11,13 @@ APP = Path(__file__).resolve().parents[1] / "src/user_study/app.py"
 
 
 class QuestionnaireFlowTests(unittest.TestCase):
+    def setUp(self):
+        # UI tests never create real participant tables or write research answers.
+        self.progress = patch("user_study.storage.save_progress", return_value=StoredResponse("preview", "{}", "supabase")).start()
+        patch("user_study.storage.storage_backend", return_value="supabase").start()
+        patch("user_study.storage.storage_is_ready", return_value=True).start()
+        self.addCleanup(patch.stopall)
+
     def app(self, designer=False):
         app = AppTest.from_file(str(APP), default_timeout=30)
         app.query_params.update({"scene": "campus_001", "image": "C1_A2"})
@@ -36,31 +43,60 @@ class QuestionnaireFlowTests(unittest.TestCase):
         app = self.app()
         self.assertEqual(len(app.radio), 1)
         app.radio[0].set_value("No").run()
+        self.assertNotIn("exit", app.query_params)
         app.button(key="confirm_consent").click().run()
         self.assertEqual(app.query_params["exit"], "no_consent")
         self.assertEqual(len(app.radio), 0)
         app.run()
         self.assertEqual(len(app.radio), 0)
         self.assertEqual(list(app.exception), [])
+        self.progress.assert_not_called()
 
-    def test_consent_is_locked_before_attitude_appears(self):
+    def test_consent_and_attitude_have_separate_submissions(self):
         app = self.app()
+        self.assertEqual(len(app.radio), 1)
+        self.assertFalse(app.get("download_button"))
+        self.assertFalse(any("YOU WILL BE GIVEN" in m.value for m in app.markdown))
         app.radio[0].set_value("Yes").run()
+        self.assertEqual(len(app.radio), 1)
         app.button(key="confirm_consent").click().run()
-        self.assertTrue(app.radio[0].disabled)
-        self.assertEqual(app.radio[0].value, "Yes")
-        self.assertEqual(len(app.radio), 2)
-        app.radio[1].set_value(app.radio[1].options[-1]).run()
-        next(b for b in app.button if b.label == "Continue to questionnaire").click().run()
+        self.assertTrue(app.session_state.consent_locked)
+        self.assertEqual(len(app.radio), 1)
+        self.assertTrue(app.radio[0].label.startswith("How do you feel"))
+        self.assertFalse(any(h.value == "Scene review" for h in app.subheader))
+        app.radio[0].set_value(app.radio[0].options[-1]).run()
+        self.assertNotIn("exit", app.query_params)
+        # A mistaken click is reversible until Submit.
+        app.radio[0].set_value("Very positive").run()
+        self.assertNotIn("exit", app.query_params)
+        app.radio[0].set_value(app.radio[0].options[-1]).run()
+        app.button(key="submit_robot_attitude").click().run()
         self.assertEqual(app.query_params["exit"], "screened_out")
         self.assertEqual(len(app.radio), 0)
+        self.assertEqual(self.progress.call_args.kwargs["status"], "screened_out")
+
+    def test_consent_save_failure_does_not_advance_or_create_a_new_response(self):
+        app = self.app()
+        self.progress.side_effect = ResponseStorageError("offline")
+        app.radio[0].set_value("Yes").run()
+        app.button(key="confirm_consent").click().run()
+        first = self.progress.call_args
+        self.assertTrue(app.error)
+        self.assertFalse(app.session_state.page_zero_complete)
+        self.progress.side_effect = None
+        app.run()
+        self.assertTrue(app.radio[0].disabled)
+        app.button(key="confirm_consent").click().run()
+        self.assertEqual(self.progress.call_args, first)
+        self.assertTrue(app.session_state.page_zero_complete)
+        self.assertTrue(app.radio[0].label.startswith("How do you feel"))
 
     def enter_body(self):
         app = self.app()
         app.radio[0].set_value("Yes").run()
         app.button(key="confirm_consent").click().run()
-        app.radio[1].set_value("Somewhat positive").run()
-        next(b for b in app.button if b.label == "Continue to questionnaire").click().run()
+        app.radio[0].set_value("Somewhat positive").run()
+        app.button(key="submit_robot_attitude").click().run()
         return app
 
     def through_combinations(self, app):
@@ -145,6 +181,9 @@ class QuestionnaireFlowTests(unittest.TestCase):
             self.assertTrue(payload["answers"]["counterfactual_scene_reviews"])
             self.assertEqual(set(payload["answers"]["attention_checks"]), {"page_2", "page_4", "page_6_comparison_3"})
             self.assertTrue(all(c["passed"] for c in payload["answers"]["attention_checks"].values()))
+            self.assertGreater(self.progress.call_count, 8)
+            response_ids = {c.kwargs["response_id"] for c in self.progress.call_args_list}
+            self.assertEqual(response_ids, {save.call_args.kwargs["response_id"]})
             self.assertTrue(app.success)
             self.assertEqual(len(app.text_input), 0)
             app.run()
@@ -201,9 +240,8 @@ class QuestionnaireFlowTests(unittest.TestCase):
             save.assert_not_called()
             app.run()
             self.assertTrue(app.success)
-            next(b for b in app.button if b.label == "Review this image again").click().run()
-            self.assertNotIn("exit", app.query_params)
-            self.assertTrue(app.sidebar.selectbox)
+            self.assertFalse(any(b.label == "Review this image again" for b in app.button))
+            self.assertTrue(app.get("link_button"))
 
     def test_completion_url_alone_does_not_claim_a_confirmed_save(self):
         app = AppTest.from_file(str(APP), default_timeout=30)
