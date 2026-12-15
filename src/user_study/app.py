@@ -20,7 +20,7 @@ from typing import Any
 from uuid import uuid4
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
 from scipy import ndimage
 import streamlit as st
 import streamlit.components.v1 as components
@@ -465,20 +465,35 @@ def _draw_person_dot(image: Image.Image, person_id: str, box: tuple[int, int, in
     left, top, right, bottom = box
     center_x = (left + right) // 2
     center_y = round(top + (bottom - top) * 0.35)
-    radius = max(12, round(image.width * 0.013))
-    draw.ellipse((center_x - radius - 3, center_y - radius - 3,
-                  center_x + radius + 3, center_y + radius + 3), fill="white")
+    radius = max(16, round(image.width * 0.018))
+    label = re.sub(r"^P#?", "", person_id) or person_id
+    font_size = round(radius * 1.45)
+    font_path = HERE / "assets" / "DejaVuSans-Bold.ttf"
+    font = ImageFont.truetype(str(font_path), font_size)
+    # Keep two-digit IDs inside the same-sized badge as single-digit IDs.
+    while draw.textbbox((0, 0), label, font=font)[2] > radius * 1.55 and font_size > 10:
+        font_size -= 1
+        font = ImageFont.truetype(str(font_path), font_size)
+    ring = max(2, round(image.width * 0.0025))
+    # The dark edge remains visible against bright doorways and white clothing.
+    draw.ellipse((center_x - radius - ring - 1, center_y - radius - ring - 1,
+                  center_x + radius + ring + 1, center_y + radius + ring + 1), fill="#17202a")
+    draw.ellipse((center_x - radius - ring, center_y - radius - ring,
+                  center_x + radius + ring, center_y + radius + ring), fill="white")
     draw.ellipse((center_x - radius, center_y - radius,
                   center_x + radius, center_y + radius), fill=person_color(person_id))
-    label = re.sub(r"^P#?", "", person_id) or person_id
-    bounds = draw.textbbox((0, 0), label)
-    draw.text((center_x - (bounds[2] - bounds[0]) / 2,
+    bounds = draw.textbbox((0, 0), label, font=font)
+    draw.text((center_x - (bounds[2] - bounds[0]) / 2 - bounds[0],
                center_y - (bounds[3] - bounds[1]) / 2 - bounds[1]),
-              label, fill="white", stroke_width=1, stroke_fill="black")
+              label, font=font, fill="white", stroke_width=1, stroke_fill="#17202a")
 
 
 @st.cache_data
-def numbered_people_image(marked_image_path: str, person_ids: tuple[str, ...]) -> bytes:
+def numbered_people_image(
+    marked_image_path: str,
+    person_ids: tuple[str, ...],
+    marker_style_version: str = "large-bold-v2",
+) -> bytes:
     """Show numbered dots on the original RGB without boxes or external labels."""
     image = _raw_image_for_marked(marked_image_path)
     for person_id in person_ids:
@@ -493,6 +508,7 @@ def focused_people_image(
     image_path: str,
     person_ids: tuple[str, ...],
     soft_focus: bool = False,
+    marker_style_version: str = "large-bold-v2",
 ) -> bytes:
     """Highlight people by their saved boxes, but show only numbered dots."""
     image = _raw_image_for_marked(image_path)
@@ -524,7 +540,8 @@ def focused_people_image(
 
 @st.cache_data
 def focused_person_image(
-    image_path: str, person_id: str, soft_focus: bool = False
+    image_path: str, person_id: str, soft_focus: bool = False,
+    marker_style_version: str = "large-bold-v2",
 ) -> bytes:
     """Keep one selected person vivid and mute the rest of the marked scene."""
     return focused_people_image(image_path, (person_id,), soft_focus)
