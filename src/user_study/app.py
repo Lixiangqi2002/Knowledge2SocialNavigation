@@ -10,6 +10,7 @@ import hashlib
 import hmac
 import html
 import json
+import logging
 from io import BytesIO
 import math
 import mimetypes
@@ -7487,6 +7488,7 @@ def render_dataset_image_entry() -> None:
             lambda candidate_id, suffix: selected_file(group, candidate_id, suffix),
         )
     except Exception:
+        logging.exception("Could not load the selected questionnaire image group")
         st.error("This image group could not be loaded. Please try again later.")
         return
     if not DESIGNER_MODE:
