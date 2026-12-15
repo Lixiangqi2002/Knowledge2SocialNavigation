@@ -13,3 +13,9 @@ The database accepts an identical revision again if a network reply is lost. It 
 The former shared table, `public.questionnaire_responses`, is preserved. The current app does not write new answers to it. Existing records were not moved or deleted.
 
 The migration is in `migrations/20261215124513_per_response_tables.sql`. The live smoke test is in `../tests/per_response_storage.sql`. It checks response isolation, retries, terminal locking, and permissions inside a transaction, then rolls back all example tables and rows.
+
+The last page assigns at most three other conditions from the currently available material. `study_private.comparison_assignments` stores allocation metadata, not questionnaire answers or Prolific IDs. Each condition shares a counter across its image alternatives. The service prefers conditions with fewer assignments, then image alternatives with fewer assignments. It chooses a different condition for each card. The main condition is not compared with another alternative of itself.
+
+The server-only `assign_questionnaire_comparisons` function locks one image group while assigning. Refreshes and retries keep the same selection. If an assigned image is removed, the next request retains surviving selections and fills only the missing slots. If fewer than three conditions remain, it returns fewer cards. Designer previews use a separate deterministic preview and never change recruitment counts. The app does not silently fall back to unbalanced random draws when the database cannot confirm an assignment.
+
+Assignment counts measure allocated opportunities, not completed reviews. Completed comparisons remain in each participant's own response table. The saved record includes the selected IDs, candidate pool, assignment method, and completed answers. The test in `../tests/comparison_assignment.sql` checks balance and deletion handling, then rolls back its allocation rows.

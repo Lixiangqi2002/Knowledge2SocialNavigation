@@ -1,4 +1,4 @@
-"""Adapt reviewed image sidecars to the shared six-page questionnaire."""
+"""Adapt reviewed image sidecars to the shared questionnaire."""
 
 from __future__ import annotations
 

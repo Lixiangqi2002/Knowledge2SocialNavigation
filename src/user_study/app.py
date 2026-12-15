@@ -48,6 +48,7 @@ from user_study.private_dataset import (
     image_keys_from_repo,
 )
 from user_study.dataset_study import build_dataset_study
+from user_study.comparison_assignment import assign_comparisons, choose_comparisons, condition_key
 
 
 HERE = Path(__file__).resolve().parent
@@ -65,7 +66,7 @@ STAGES = (
 )
 STAGE_NUMBERS = ("1", "2", "3", "3", "3", "4", "4", "6")
 COMPACT_REVIEW_TITLE = "Review"
-VISIBLE_DESIGN_STAGES = (0, 1, 2, 4, 7, 8)
+VISIBLE_DESIGN_STAGES = (0, 1, 2, 4, 8)
 DESIGNER_MODE = os.getenv("KNOW2SOCNAV_DESIGNER_MODE", "0") == "1"
 PARTICIPANT_INFORMATION_FILE = HERE / "participant_information.md"
 INTRO_VIDEO_URL = "https://www.youtube.com/watch?v=ugOHxveRiyM"
@@ -81,7 +82,8 @@ ATTITUDE_OPTIONS = (
     "I do not want robots to operate in spaces shared with people",
 )
 MAX_REVIEWED_PEOPLE = 30
-SOCIAL_INFORMATION_WORD_LIMIT = 50
+TEXT_WORD_LIMIT = 25
+SOCIAL_INFORMATION_WORD_LIMIT = TEXT_WORD_LIMIT
 REASONING_GENERATION_VERSION = "reasoning-chain-v26-general-norm-quota-4-1"
 INSTRUCTION_GENERATION_VERSION = "instruction-generation-v6-page-three-knowledge"
 ACCESS_PASSWORD_FILE = REPO_ROOT / ".streamlit" / "access_password"
@@ -1002,7 +1004,7 @@ def render_compact_person_column(
     for field_name in changed_fields:
         if field_name == "social_group" and when == "current":
             if not group_context["groups"]:
-                final_fields[field_name] = st.text_area(
+                final_fields[field_name] = limited_text_area(
                     "Correct the social group information",
                     key=(
                         f"compact_{scene_id}_{person_id}_{when}_"
@@ -1019,7 +1021,7 @@ def render_compact_person_column(
                     key=f"compact_{scene_id}_{group_id}_member_ids",
                     placeholder="Select everyone in this group",
                 )
-                st.text_area(
+                limited_text_area(
                     f"What is {group_id} doing together?",
                     key=f"compact_{scene_id}_{group_id}_description",
                     height=76,
@@ -1031,16 +1033,16 @@ def render_compact_person_column(
             continue
         if field_name == "salient_objects":
             final_fields[field_name] = ", ".join(salient_object_names(
-                st.text_input(
+                limited_text_input(
                     f"Correct {label_by_field[field_name]}",
                     key=(
                         f"compact_{scene_id}_{person_id}_{when}_{field_name}"
                     ),
-                    help="Separate object names with commas.",
+                    placeholder="Separate object names with commas.",
                 )
             ))
         else:
-            final_fields[field_name] = st.text_area(
+            final_fields[field_name] = limited_text_area(
                 f"Correct {label_by_field[field_name]}",
                 key=(
                     f"compact_{scene_id}_{person_id}_{when}_{field_name}"
@@ -1103,6 +1105,8 @@ def compact_review_record(
         "original_groups": original_groups,
         "overall_quality_rating": quality_rating,
         "weak_field_types": weak_fields,
+        "rating_scope": "per_person",
+        "weak_field_question_shown": False,
     }
 
 
@@ -1341,11 +1345,23 @@ def study_image(image: Any) -> None:
         st.image(image, width=600)
 
 
-def limited_text_area(label: str, *, key: str, limit: int = 50, **kwargs: Any) -> str:
+def limited_text_area(label: str, *, key: str, limit: int = TEXT_WORD_LIMIT, original_text: str | None = None, **kwargs: Any) -> str:
     text = st.text_area(label, key=key, help=f"Maximum {limit} words. The count updates when you leave this box.", **kwargs)
-    st.caption(f"{word_count(text)} / {limit} words")
-    if word_count(text) > limit:
+    untouched = original_text is not None and text.strip() == original_text.strip()
+    if untouched and word_count(text) > limit:
+        st.caption(f"Original suggestion. If you change it, use at most {limit} words.")
+    else:
+        st.caption(f"{word_count(text)} / {limit} words")
+    if word_count(text) > limit and not untouched:
         st.warning(f"Use no more than {limit} words before saving. Your text has not been cut.")
+    return text
+
+
+def limited_text_input(label: str, *, key: str, **kwargs: Any) -> str:
+    text = st.text_input(label, key=key, help=f"Maximum {TEXT_WORD_LIMIT} words.", **kwargs)
+    st.caption(f"{word_count(text)} / {TEXT_WORD_LIMIT} words")
+    if word_count(text) > TEXT_WORD_LIMIT:
+        st.warning(f"Use no more than {TEXT_WORD_LIMIT} words before saving. Your text has not been cut.")
     return text
 
 
@@ -1563,9 +1579,9 @@ def render_retrieval_plan_review(
                     if field_id in fields_by_id
                 ))
             keyword_key = f"retrieval_plan_{scene_id}_{draft_id}_keywords"
-            keyword_text = st.text_input(
+            keyword_text = limited_text_input(
                 "Keywords", key=keyword_key,
-                help="Separate keywords with commas.",
+                placeholder="Separate keywords with commas.",
             )
             keywords = list(dict.fromkeys(
                 word.strip() for word in keyword_text.split(",") if word.strip()
@@ -1592,8 +1608,8 @@ def render_retrieval_plan_review(
                     or not draft["social_information"].strip()
                 ):
                     st.warning("Select details. Add keywords and a social norm.")
-                elif social_information_too_long(draft["social_information"]):
-                    st.warning("Shorten the social-information answer to 50 words before saving.")
+                elif social_information_too_long(draft["social_information"]) or word_count(keyword_text) > TEXT_WORD_LIMIT:
+                    st.warning("Shorten each written answer to 25 words before saving.")
                 else:
                     if not persist_progress(f"page_2_added_group_{draft_id}"):
                         return False
@@ -1623,7 +1639,7 @@ def render_retrieval_plan_review(
             answer, sort_keys=True, ensure_ascii=False,
         ).encode("utf-8")).hexdigest()
         if any(social_information_too_long(item["social_information"]) for item in answer["groups"]):
-            st.warning("Shorten each social-information answer to 50 words before continuing.")
+            st.warning("Shorten each social-information answer to 25 words before continuing.")
             return False
         if missing_answer != "No":
             st.session_state.answers.pop("retrieval_plan_attention_check", None)
@@ -1748,9 +1764,9 @@ def render_retrieval_plan_review(
                 if field_id in sources
             ))
             selected_ids = group["field_ids"]
-        keyword_text = st.text_input(
+        keyword_text = limited_text_input(
             "Keywords", key=keyword_key,
-            help="Separate keywords with commas.",
+            placeholder="Separate keywords with commas.",
         )
         keywords = list(dict.fromkeys(
             word.strip() for word in keyword_text.split(",") if word.strip()
@@ -1803,8 +1819,10 @@ def render_retrieval_plan_review(
                 and not str(group.get("social_information", "")).strip())
             or (decision == "Partly" and (not selected_ids or not keywords))
         )
-        if social_information_too_long(str(group.get("social_information", ""))):
-            st.warning("Shorten the social-information answer to 50 words before saving.")
+        if social_information_too_long(str(group.get("social_information", ""))) or (
+            (is_added or decision == "Partly") and word_count(keyword_text) > TEXT_WORD_LIMIT
+        ):
+            st.warning("Shorten each written answer to 25 words before saving.")
         elif not DESIGNER_MODE and invalid:
             st.warning("Choose an answer and complete the requested fields.")
         elif not persist_progress(f"page_2_group_{group_id}"):
@@ -1817,6 +1835,18 @@ def render_retrieval_plan_review(
             plan["phase"] = "summary"
             st.rerun()
     return False
+
+
+def person_edits_too_long(
+    scene_id: str, person_id: str, current: list[str], next_fields: list[str],
+    groups: list[dict[str, Any]],
+) -> bool:
+    keys = [f"compact_{scene_id}_{person_id}_{when}_{field}"
+            for when, fields in (("current", current), ("next", next_fields))
+            for field in fields]
+    if "social_group" in current:
+        keys.extend(f"compact_{scene_id}_{group['group_id']}_description" for group in groups)
+    return any(word_count(str(st.session_state.get(key, ""))) > TEXT_WORD_LIMIT for key in keys)
 
 
 def render_compact_scene_review(
@@ -1851,15 +1881,17 @@ def render_compact_scene_review(
         f"<strong style='color: #c62828; font-weight: 800;'>"
         f"{html.escape(robot_task)}</strong></p>"
     )
-    scene_description = st.text_area(
+    scene_description = limited_text_area(
         "What kind of place is this?",
         key=f"compact_{scene_id}_scene_description",
         height=68,
+        original_text=str(scene.get("spatial_setting", "")),
     )
-    scene_condition = st.text_area(
+    scene_condition = limited_text_area(
         "What is happening in the whole scene?",
         key=f"compact_{scene_id}_scene_condition",
         height=140,
+        original_text=str(scene.get("whole_scene_description", scene.get("target_condition", ""))),
     )
 
     with st.container(key=f"compact_people_review_{scene_id}"):
@@ -1942,12 +1974,24 @@ def render_compact_scene_review(
                         "possible_next": changed_next_fields,
                     },
                 }
+                st.markdown(f"#### Overall review for {person_id}")
+                person_rating = st.segmented_control(
+                    f"How accurate are the suggestions for {person_id} overall?",
+                    options=(1, 2, 3, 4, 5), default=None,
+                    key=f"compact_{scene_id}_{person_id}_quality_rating",
+                    width="stretch",
+                )
+                compact_person_answers[person_id]["overall_quality_rating"] = person_rating
                 person_index = person_ids.index(person_id)
                 if person_index < len(person_ids) - 1:
                     if st.button("Next person", type="primary", key=f"next_person_{scene_id}_{person_id}"):
                         missing = [name for state in (current_fields, next_fields)
                                    for name, value in state.items() if not value and name != "salient_objects"]
-                        if missing and not DESIGNER_MODE:
+                        if person_rating is None and not DESIGNER_MODE:
+                            st.warning(f"Give an overall score for {person_id} before continuing.")
+                        elif person_edits_too_long(scene_id, person_id, changed_current_fields, changed_next_fields, groups):
+                            st.warning("Shorten each correction to 25 words before continuing.")
+                        elif missing and not DESIGNER_MODE:
                             st.warning("Complete this person's corrections before continuing. Write Cannot tell if needed.")
                         else:
                             newly_completed = person_id not in completed_people
@@ -1984,39 +2028,8 @@ def render_compact_scene_review(
         for group in groups
     ]
 
-    quality_rating = None
-    weak_fields: list[str] = []
-    with st.container():
-        if not can_finish_people:
-            return
-        st.markdown("### Overall review")
-        quality_rating = st.segmented_control(
-            "How accurate are the suggestions overall?",
-            options=(1, 2, 3, 4, 5),
-            default=None,
-            key=f"compact_{scene_id}_quality_rating",
-            width="stretch",
-        )
-        weak_fields = st.multiselect(
-            "Which parts need the most improvement?",
-            options=(
-                "Whole scene",
-                "Roles",
-                "Social cues",
-                "Current activities",
-                "Interactions with people",
-                "Interactions with objects",
-                "Nearby objects",
-                "Interactions with the robot",
-                "Movement",
-                "Position relative to the robot",
-                "Possible next activities",
-                "Possible next movement",
-                "Groups",
-            ),
-            key=f"compact_{scene_id}_weak_fields",
-            placeholder="Optional",
-        )
+    if not can_finish_people:
+        return
 
     empty_person_fields = [
         f"{person_id}: {field_name}"
@@ -2033,8 +2046,8 @@ def render_compact_scene_review(
         scene_condition=scene_condition,
         person_answers=compact_person_answers,
         group_answers=compact_group_answers,
-        quality_rating=quality_rating,
-        weak_fields=weak_fields,
+        quality_rating=None,
+        weak_fields=[],
     )
     current_review_fingerprint = hashlib.sha256(
         json.dumps(
@@ -2052,8 +2065,20 @@ def render_compact_scene_review(
         if not DESIGNER_MODE and (not scene_description.strip() or not scene_condition.strip()):
             st.warning("Answer both scene questions before continuing.")
             return
-        if not DESIGNER_MODE and quality_rating is None:
-            st.warning("Rate the suggestions before continuing.")
+        if not DESIGNER_MODE and any(person["overall_quality_rating"] is None for person in compact_person_answers.values()):
+            st.warning("Give an overall score for every person before continuing.")
+            return
+        if any(person_edits_too_long(scene_id, pid, item["changed_fields"]["current"], item["changed_fields"]["possible_next"], groups)
+               for pid, item in compact_person_answers.items()):
+            st.warning("Shorten each correction to 25 words before continuing.")
+            return
+        original_scene = {
+            "description": str(scene.get("spatial_setting", "")).strip(),
+            "condition": str(scene.get("whole_scene_description", scene.get("target_condition", ""))).strip(),
+        }
+        if any(word_count(text) > TEXT_WORD_LIMIT and text.strip() != original_scene[name]
+               for name, text in (("description", scene_description), ("condition", scene_condition))):
+            st.warning("Shorten each scene answer you changed to 25 words before continuing.")
             return
         if not DESIGNER_MODE and any(
             not group["shared_activity_or_relation"] for group in compact_group_answers
@@ -2319,26 +2344,16 @@ def render_space_and_action(study: dict[str, Any], scene_id: str) -> None:
         for number, link in enumerate(reasoning_links, 1)
     }
     with st.container(border=True):
-        st.markdown("**Your saved answers from page 2:**")
+        st.markdown("**Your previous answer:**")
         st.caption("These are the details you reviewed and the social information you wrote. Use them to explain your own answer below.")
         if not reasoning_links:
             st.caption("No social norms were saved on the previous page. You can still give your own answer below.")
         for link in reasoning_links:
-            sentences = []
+            st.markdown(f"**{combination_labels[link['idea_id']]}: {link['social_norm']}**")
             for detail in link["selected_details"]:
                 sentence = detail["text"].strip()
                 if sentence:
-                    sentences.append(
-                        sentence if sentence[-1] in ".!?" else sentence + "."
-                    )
-            st.markdown(
-                "<p><strong>"
-                f"{html.escape(combination_labels[link['idea_id']])}: "
-                f"{html.escape(link['social_norm'])}"
-                "</strong><br>"
-                f"{html.escape(' '.join(sentences))}</p>",
-                unsafe_allow_html=True,
-            )
+                    st.markdown(f"- {sentence}")
     st.markdown(f"**Current robot task:** {robot_task}")
     saved_instruction = st.session_state.answers.get(
         "independent_instruction", {}
@@ -2399,12 +2414,6 @@ def render_space_and_action(study: dict[str, Any], scene_id: str) -> None:
     motion_supporting_combinations, motion_no_support = supporting_combinations(
         "motion_supporting_combinations"
     )
-    motion_reason = limited_text_area(
-        "Briefly explain why the robot should move this way.",
-        value=str(saved_instruction.get("motion_reason", "")),
-        height=70,
-        key=f"instruction_{scene_id}_motion_reason",
-    )
     communication_options = ("Yes", "No")
     communication_key = f"instruction_{scene_id}_communication_needed"
     if st.session_state.get(communication_key) not in (None, *communication_options):
@@ -2424,7 +2433,7 @@ def render_space_and_action(study: dict[str, Any], scene_id: str) -> None:
         key=communication_key,
     )
     communication_people: list[str] = []
-    communication = communication_purpose = ""
+    communication = ""
     communication_supporting_combinations: list[str] = []
     communication_no_support = False
     if communication_needed == "Yes":
@@ -2452,12 +2461,6 @@ def render_space_and_action(study: dict[str, Any], scene_id: str) -> None:
         communication_supporting_combinations, communication_no_support = supporting_combinations(
             "communication_supporting_combinations"
         )
-        communication_purpose = limited_text_area(
-            "Briefly explain why the robot needs to communicate.",
-            value=str(saved_instruction.get("communication_purpose", "")),
-            height=75,
-            key=f"instruction_{scene_id}_communication_purpose",
-        )
     coordination_options = ("Yes", "No")
     coordination_key = f"instruction_{scene_id}_coordination_needed"
     if st.session_state.get(coordination_key) not in (None, *coordination_options):
@@ -2482,7 +2485,7 @@ def render_space_and_action(study: dict[str, Any], scene_id: str) -> None:
     )
     if not isinstance(saved_coordination_people, list):
         saved_coordination_people = []
-    coordination = coordination_reason = ""
+    coordination = ""
     coordination_supporting_combinations: list[str] = []
     coordination_no_support = False
     if coordination_needed == "Yes":
@@ -2504,19 +2507,13 @@ def render_space_and_action(study: dict[str, Any], scene_id: str) -> None:
         coordination_supporting_combinations, coordination_no_support = supporting_combinations(
             "coordination_supporting_combinations"
         )
-        coordination_reason = limited_text_area(
-            "Briefly explain why the robot needs to coordinate.",
-            value=str(saved_instruction.get("coordination_reason", "")),
-            height=75,
-            key=f"instruction_{scene_id}_coordination_reason",
-        )
 
     if st.button("Save your instruction", type="primary"):
-        if any(word_count(text) > 50 for text in (motion, motion_reason, communication, communication_purpose, coordination, coordination_reason)):
-            st.warning("Shorten every written answer to 50 words before saving.")
+        if any(word_count(text) > TEXT_WORD_LIMIT for text in (motion, communication, coordination)):
+            st.warning("Shorten every written answer to 25 words before saving.")
             return
-        if not DESIGNER_MODE and (not motion.strip() or not motion_reason.strip()):
-            st.warning("Write the robot's next move and why it should make that move.")
+        if not DESIGNER_MODE and not motion.strip():
+            st.warning("Write the robot's next move before continuing.")
             return
         if not DESIGNER_MODE and not (motion_supporting_combinations or motion_no_support):
             st.warning("Select a saved answer or None of them above for the next move.")
@@ -2530,23 +2527,21 @@ def render_space_and_action(study: dict[str, Any], scene_id: str) -> None:
             and (
                 not communication_people
                 or not communication.strip()
-                or not communication_purpose.strip()
                 or not (communication_supporting_combinations or communication_no_support)
             )
         ):
-            st.warning("Write who the robot should address, what it should say or signal, and why.")
+            st.warning("Select who the robot should address, write what it should say or signal, and select supporting answers.")
             return
         if (
             not DESIGNER_MODE
             and coordination_needed == "Yes"
-            and (not coordination_people or not coordination.strip() or not coordination_reason.strip()
+            and (not coordination_people or not coordination.strip()
                  or not (coordination_supporting_combinations or coordination_no_support))
         ):
-            st.warning("Select who the robot should coordinate with. Write how and why.")
+            st.warning("Select who the robot should coordinate with, write how, and select supporting answers.")
             return
         instruction_answer = {
             "motion": motion.strip(),
-            "motion_reason": motion_reason.strip(),
             "motion_supporting_combinations": motion_supporting_combinations,
             "motion_supporting_combinations_none_of_them_above": motion_no_support,
             "communication_needed": communication_needed,
@@ -2557,9 +2552,6 @@ def render_space_and_action(study: dict[str, Any], scene_id: str) -> None:
                 communication_people if communication_needed == "Yes" else []
             ),
             "communication": communication.strip() if communication_needed == "Yes" else "",
-            "communication_purpose": (
-                communication_purpose.strip() if communication_needed == "Yes" else ""
-            ),
             "communication_supporting_combinations": (
                 communication_supporting_combinations
                 if communication_needed == "Yes" else []
@@ -2570,9 +2562,6 @@ def render_space_and_action(study: dict[str, Any], scene_id: str) -> None:
             "coordination_needed": coordination_needed,
             "coordination_people": coordination_people if coordination_needed == "Yes" else [],
             "coordination": coordination.strip() if coordination_needed == "Yes" else "",
-            "coordination_reason": (
-                coordination_reason.strip() if coordination_needed == "Yes" else ""
-            ),
             "coordination_supporting_combinations": (
                 coordination_supporting_combinations
                 if coordination_needed == "Yes" else []
@@ -2580,7 +2569,8 @@ def render_space_and_action(study: dict[str, Any], scene_id: str) -> None:
             "coordination_supporting_combinations_none_of_them_above": (
                 coordination_no_support if coordination_needed == "Yes" else False
             ),
-            "answer_format": "user_answer_instruction_v5",
+            "answer_format": "user_answer_instruction_v6_support_without_explanations",
+            "separate_explanation_questions_shown": False,
         }
         st.session_state.answers["independent_instruction"] = instruction_answer
         if not persist_progress("page_3_action"):
@@ -3057,7 +3047,7 @@ def render_prepared_claim_review(
     study: dict[str, Any], scene_id: str,
 ) -> None:
     try:
-        knowledge, _, source = load_offline_reviews(
+        knowledge, instruction_result, source = load_offline_reviews(
             st.session_state.get("active_group", ""),
             scene_id,
             str(study["scenes"][scene_id].get("image_sha256", "")),
@@ -3068,13 +3058,14 @@ def render_prepared_claim_review(
         return
     scene = study["scenes"][scene_id]
     cards = knowledge["answer"]["knowledge_items"]
-    st.subheader("4. Review the following claims")
+    st.subheader("4. Claims and instructions")
     study_image(numbered_people_image(str(ASSET_ROOT / scene["image"]), tuple(reviewed_person_ids(scene))))
+    st.markdown("### Review the claims")
     reviews: list[dict[str, Any]] = []
     with st.container():
         for index, card in enumerate(cards, 1):
             with st.container(border=True):
-                st.write(card["text"])
+                st.markdown(f"**Claim {index}: {card['text']}**")
                 left, right = st.columns(2)
                 with left:
                     reasonable = st.segmented_control(
@@ -3106,7 +3097,12 @@ def render_prepared_claim_review(
             options=("Yes", "No", "Not sure"), index=None, horizontal=True,
             key=f"claims_{scene_id}_attention",
         )
-        submitted = st.button("Save and continue", type="primary")
+    st.markdown("### Review the possible robot actions")
+    _, _, robot_task = build_retrieval_context(study, scene_id)
+    st.markdown(f"**Current robot task:** {robot_task}")
+    st.caption("Use Claim 1 to Claim 6 above when selecting support for each action.")
+    action_reviews = render_prepared_action_fields(cards, instruction_result["answer"]["instructions"])
+    submitted = st.button("Save and continue", type="primary", key="save_claims_and_instructions")
     if not submitted:
         return
     if not accept_attention_check("page_4", attention_answer, "Yes"):
@@ -3116,6 +3112,8 @@ def render_prepared_claim_review(
         for row in reviews
     ):
         st.warning("Give both scores for every claim.")
+        return
+    if not valid_prepared_action_reviews(action_reviews):
         return
     st.session_state.answers["claim_review"] = {
         "knowledge_items": reviews,
@@ -3130,9 +3128,13 @@ def render_prepared_claim_review(
         "instruction": copy.deepcopy(st.session_state.answers.get("independent_instruction", {})),
         "locked_at_utc": datetime.now(timezone.utc).isoformat(),
     })
-    if not persist_progress("page_4_claims"):
+    st.session_state.answers["candidate_instruction_reviews"] = action_reviews
+    st.session_state.answers["instruction_review_source"] = {
+        "offline_source": source, "model": instruction_result.get("model", ""),
+    }
+    if not persist_progress("page_4_claims_and_instructions"):
         return
-    st.session_state.questionnaire_stage = 7
+    st.session_state.questionnaire_stage = 8
     st.session_state.sync_preview_stage = True
     st.rerun()
 
@@ -3155,35 +3157,9 @@ PARTICIPANT_INSTRUCTION_CATEGORIES = {
 }
 
 
-def render_prepared_instruction_review(
-    study: dict[str, Any], scene_id: str,
-) -> None:
-    try:
-        knowledge, instruction_result, source = load_offline_reviews(
-            st.session_state.get("active_group", ""),
-            scene_id,
-            str(study["scenes"][scene_id].get("image_sha256", "")),
-            str(study["scenes"][scene_id].get("offline_review_path", "")),
-        )
-    except (OSError, ValueError, KeyError) as exc:
-        st.error(f"Offline actions are unavailable: {exc}")
-        return
-    if (
-        not DESIGNER_MODE
-        and not st.session_state.answers.get("claim_review")
-    ):
-        st.info("Review the claims before reviewing possible actions.")
-        return
-    scene = study["scenes"][scene_id]
-    cards = knowledge["answer"]["knowledge_items"]
-    actions = instruction_result["answer"]["instructions"]
-    st.subheader("5. Instruction review")
-    study_image(numbered_people_image(str(ASSET_ROOT / scene["image"]), tuple(reviewed_person_ids(scene))))
-    _, _, robot_task = build_retrieval_context(study, scene_id)
-    st.markdown(f"**Current robot task:** {robot_task}")
-    with st.container(border=True):
-        for index, card in enumerate(cards, 1):
-            st.write(f"Claim {index}: {card['text']}")
+def render_prepared_action_fields(
+    cards: list[dict[str, Any]], actions: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
     labels = {
         f"K{index}": f"Claim {index}"
         for index, card in enumerate(cards, 1)
@@ -3221,7 +3197,7 @@ def render_prepared_instruction_review(
             no_support = "None of the above" in selected_labels
             reason = ""
             if score in (1, 2) or no_support:
-                reason = st.text_area(
+                reason = limited_text_area(
                     "Briefly explain your rating or why no claim supports it.",
                     key=f"prepared_action_{index}_reason", height=80,
                 ).strip()
@@ -3238,38 +3214,33 @@ def render_prepared_instruction_review(
                 "participant_supports_none": no_support,
                 "participant_reason": reason,
             })
-    if not st.button("Save my review", type="primary"):
-        return
+    return reviews
+
+
+def valid_prepared_action_reviews(reviews: list[dict[str, Any]]) -> bool:
+    if any(word_count(review["participant_reason"]) > TEXT_WORD_LIMIT for review in reviews):
+        st.warning("Shorten each explanation to 25 words before continuing.")
+        return False
     if not DESIGNER_MODE:
         for index, review in enumerate(reviews, 1):
             if review["participant_score"] is None:
                 st.warning(f"Rate action {index} before continuing.")
-                return
+                return False
             if not review["participant_supporting_card_ids"] and not review["participant_supports_none"]:
                 st.warning(f"Select supporting claims for action {index}.")
-                return
+                return False
             if review["participant_supporting_card_ids"] and review["participant_supports_none"]:
                 st.warning(f"For action {index}, select claims or None of the above.")
-                return
+                return False
             if (review["participant_score"] in (1, 2) or review["participant_supports_none"]) and not review["participant_reason"]:
                 st.warning(f"Briefly explain your answer for action {index}.")
-                return
-    st.session_state.answers["candidate_instruction_reviews"] = reviews
-    st.session_state.answers["instruction_review_source"] = {
-        "offline_source": source,
-        "model": instruction_result.get("model", ""),
-    }
-    if not persist_progress("page_5_instructions"):
-        return
-    if DESIGNER_MODE:
-        st.session_state.questionnaire_stage = 8
-        st.rerun()
-    st.session_state.questionnaire_stage = 8
-    st.rerun()
+                return False
+    return True
 
 
 def render_instruction_review(study: dict[str, Any], scene_id: str) -> None:
-    render_prepared_instruction_review(study, scene_id)
+    # Compatibility for a session opened before pages 4 and 5 were merged.
+    render_prepared_claim_review(study, scene_id)
 
 
 def progress_record(payload: dict[str, Any], status: str, checkpoint: str) -> dict[str, Any]:
@@ -3305,7 +3276,7 @@ def persist_progress(checkpoint: str, status: str = "in_progress") -> bool:
         st.error("The secure response store is not ready. Please try again later.")
         return False
     payload = {
-        "schema_version": "0.9", "image_id": st.session_state.scene_id,
+        "schema_version": "1.0", "image_id": st.session_state.scene_id,
         "image_group": st.session_state.get("active_group", ""),
         "consent": st.session_state.consent_record,
         "robot_attitude": st.session_state.get("robot_attitude", ""),
@@ -3359,7 +3330,7 @@ def finish_questionnaire(study: dict[str, Any], scene_id: str) -> None:
             st.session_state.active_group, scene_id, scene["image_sha256"], scene["offline_review_path"]
         )
         payload = {
-            "schema_version": "0.9",
+            "schema_version": "1.0",
             "study_id": study["study_id"],
             "consent": st.session_state.get("consent_record", {}),
             "robot_attitude": st.session_state.get("robot_attitude", ""),
@@ -3401,7 +3372,7 @@ def render_counterfactual_scene_review(
     study: dict[str, Any], scene_id: str,
 ) -> None:
     """Compare the selected image with every available image in its group."""
-    st.subheader("6. Compare related images")
+    st.subheader("5. Compare related images")
     if not DESIGNER_MODE and st.session_state.get("pending_final_record"):
         st.error("The database did not confirm your final submission. Your submitted answers are locked. Click Save and finish to retry the same submission.")
         if st.button("Save and finish", type="primary"):
@@ -3437,7 +3408,7 @@ def render_counterfactual_scene_review(
 
     other_ids = [
         other_id for other_id, other in comparison_scenes.items()
-        if other_id != scene_id
+        if condition_key(other_id) != condition_key(scene_id)
         and other.get("review_availability", "ready") == "ready"
         and (ASSET_ROOT / str(other.get("raw_image", ""))).is_file()
     ]
@@ -3446,6 +3417,34 @@ def render_counterfactual_scene_review(
         else 1 if comparison_scenes[other_id].get("condition_type") == "robot_task"
         else 2
     ))
+    available_ids = sorted(other_ids)
+    assignment_key = f"comparisons:{st.session_state.get('active_group', '')}:{scene_id}"
+    assignments = st.session_state.setdefault("comparison_assignments", {})
+    previous_assignment = assignments.get(assignment_key)
+    if not previous_assignment or previous_assignment.get("available_ids") != available_ids:
+        if DESIGNER_MODE:
+            # Preview never changes recruitment counts.
+            assignment = {
+                "selected_ids": choose_comparisons(available_ids, [], f"preview:{scene_id}"),
+                "method": "designer_preview_no_counts",
+            }
+        else:
+            st.session_state.setdefault("pending_response_id", uuid4().hex)
+            try:
+                assignment = assign_comparisons(
+                    st.session_state.pending_response_id,
+                    st.session_state.get("active_group", ""), scene_id, available_ids,
+                )
+            except ResponseStorageError as exc:
+                st.error(str(exc))
+                if st.button("Retry comparison assignment"):
+                    st.rerun()
+                return
+        assignment["available_ids"] = available_ids
+        assignments[assignment_key] = assignment
+    assignment = assignments[assignment_key]
+    st.session_state.answers["comparison_assignment"] = copy.deepcopy(assignment)
+    other_ids = assignment["selected_ids"]
     if not other_ids:
         st.info("There are no other images in this group to compare.")
         if st.button("Finish questionnaire", type="primary"):
@@ -3457,7 +3456,7 @@ def render_counterfactual_scene_review(
         .get("scene", {}).get("reviewed_condition", "")
     ).strip() or str(main_scene.get("whole_scene_description", "")).strip()
     saved_reviews = st.session_state.answers.setdefault("counterfactual_scene_reviews", {})
-    st.write(f"All {len(other_ids)} reviews are on this page. Keep each answer to 15 words or fewer.")
+    st.write(f"All {len(other_ids)} reviews are on this page. Keep each answer to 25 words or fewer.")
     study_image(str(ASSET_ROOT / main_scene["raw_image"]))
     st.markdown(f"**Original robot task:** {robot_task(main_scene)}")
     st.caption("Use the original image above as your reference for every card.")
@@ -3483,14 +3482,14 @@ def render_counterfactual_scene_review(
                 difference = limited_text_area(
                     "What changed most?",
                     value=str(saved.get("most_obvious_difference", "")),
-                    key=f"{prefix}_difference", limit=15, height=68,
+                    key=f"{prefix}_difference", height=68,
                 )
             with social_column:
                 social_change = limited_text_area(
                     "What social norm or information changes?",
                     value=str(saved.get("social_change", "")),
                     placeholder="Write No change if needed.",
-                    key=f"{prefix}_social_change", limit=15, height=68,
+                    key=f"{prefix}_social_change", height=68,
                 )
             previous_action = saved.get("robot_action") or " ".join(
                 str(saved.get(name, "")).strip()
@@ -3502,7 +3501,7 @@ def render_counterfactual_scene_review(
                     "What should the robot do, say, or coordinate?",
                     placeholder="Include only what is needed.",
                     value=str(previous_action), key=f"{prefix}_robot_action",
-                    limit=15, height=68,
+                    height=68,
                 )
             pending_reviews[other_id] = {
                 "answer_format": "short_comparison_cards_v2",
@@ -3533,13 +3532,14 @@ def render_counterfactual_scene_review(
         return
     for number, record in enumerate(pending_reviews.values(), 1):
         texts = [record[name] for name in ("most_obvious_difference", "social_change", "robot_action")]
-        if any(word_count(text) > 15 for text in texts):
-            st.warning(f"Review {number}: shorten each answer to 15 words before submitting.")
+        if any(word_count(text) > TEXT_WORD_LIMIT for text in texts):
+            st.warning(f"Review {number}: shorten each answer to 25 words before submitting.")
             return
         if not DESIGNER_MODE and not all(texts):
             st.warning(f"Review {number}: answer all three questions. Write No change if appropriate.")
             return
-    saved_reviews.update(pending_reviews)
+    # Only the assigned, currently available targets form this submission.
+    st.session_state.answers["counterfactual_scene_reviews"] = pending_reviews
     finish_questionnaire(study, scene_id)
 
 
@@ -3814,14 +3814,18 @@ def render_dataset_image_entry() -> None:
     if st.session_state.scene_id != image_id:
         reset_for_scene(image_id, study)
     if DESIGNER_MODE:
+        if st.session_state.questionnaire_stage == 7:
+            st.session_state.questionnaire_stage = 4
+        if st.session_state.get("preview_stage") == 7:
+            st.session_state.preview_stage = 4
         if st.session_state.pop("sync_preview_stage", False):
             st.session_state.preview_stage = st.session_state.questionnaire_stage
         stage = st.sidebar.selectbox(
             "Page", options=[-1, *VISIBLE_DESIGN_STAGES],
             format_func=lambda stage: {
                 -1: "Information sheet and consent", 0: "1. Review", 1: "2. User Answer",
-                2: "3. Space and robot action", 4: "4. Review claims", 7: "5. Instruction review",
-                8: "6. Compare related images",
+                2: "3. Space and robot action", 4: "4. Claims and instructions",
+                8: "5. Compare related images",
             }[stage], key="preview_stage", on_change=select_preview_stage,
         )
         st.session_state.questionnaire_stage = stage
@@ -3844,7 +3848,9 @@ def render_dataset_image_entry() -> None:
 
 
 def render_questionnaire_body(study: dict[str, Any], scene_id: str) -> None:
-    """Render the single six-page body used by B0 and prepared dataset images."""
+    """Render the shared five-page body, with claims and actions on one page."""
+    if st.session_state.questionnaire_stage == 7:
+        st.session_state.questionnaire_stage = 4
     first_stage = first_stage_for_scene(study, scene_id)
     visible_stages = [
         stage for stage in VISIBLE_DESIGN_STAGES if stage >= first_stage

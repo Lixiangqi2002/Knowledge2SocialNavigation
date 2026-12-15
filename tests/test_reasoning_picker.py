@@ -8,8 +8,8 @@ from user_study.app import social_information_too_long, word_count
 class ReasoningPickerTests(unittest.TestCase):
     def test_word_limit_counts_ids_and_hyphenated_words_once(self):
         self.assertEqual(word_count("  P#1\n waits\tfor a wheelchair-user.  "), 5)
-        self.assertFalse(social_information_too_long("word " * 50))
-        self.assertTrue(social_information_too_long("word " * 51))
+        self.assertFalse(social_information_too_long("word " * 25))
+        self.assertTrue(social_information_too_long("word " * 26))
 
     def test_picker_does_not_dim_or_recreate_an_unchanged_image(self):
         source = (Path(__file__).resolve().parents[1] / "src/user_study/app.py").read_text()
