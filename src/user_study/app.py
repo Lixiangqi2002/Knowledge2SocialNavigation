@@ -80,6 +80,8 @@ STUDY_INFORMATION_URL = (
 )
 PROLIFIC_NO_CONSENT_URL = "https://app.prolific.com/submissions/complete?cc=CNGN0SF4"
 PROLIFIC_SCREENOUT_URL = "https://app.prolific.com/submissions/complete?cc=CAGECZFR"
+PROLIFIC_ATTENTION_URL = "https://app.prolific.com/submissions/complete?cc=CANEXTUD"
+PROLIFIC_COMPLETION_URL = "https://app.prolific.com/submissions/complete?cc=CGLII65Y"
 ATTITUDE_OPTIONS = (
     "Very positive",
     "Somewhat positive",
@@ -2042,7 +2044,13 @@ def render_retrieval_plan_review(
             "Save and continue", type="primary",
             key=f"retrieval_plan_{scene_id}_attention_save",
         ):
+            if attention_answer is None:
+                st.warning("Answer the attention check before continuing.")
+                return False
             if attention_answer != "No":
+                if not DESIGNER_MODE and st.session_state.get("prolific_entry", False):
+                    st.session_state.attention_failed = True
+                    st.rerun()
                 st.warning("Select No to continue.")
                 return False
             st.session_state.answers["retrieval_plan_review"] = answer
@@ -7211,6 +7219,17 @@ def render_counterfactual_scene_review(
     finish_questionnaire(study, scene_id)
 
 
+def render_prolific_exit(url: str, message: str, *, auto_redirect: bool) -> None:
+    """Send a Prolific participant to one fixed completion path."""
+    st.info(message)
+    st.link_button("Return to Prolific", url, type="primary")
+    if auto_redirect:
+        st.html(
+            f"<script>window.location.replace({json.dumps(url)});</script>",
+            unsafe_allow_javascript=True,
+        )
+
+
 def render_complete() -> None:
     if DESIGNER_MODE or st.session_state.get("preview_only", False):
         st.success("Sample preview complete. No response was saved.")
@@ -7223,24 +7242,28 @@ def render_complete() -> None:
         return
     st.success("Your response was saved. Thank you.")
     st.caption(f"Submission receipt: {st.session_state.saved_response_id}")
-    completion_url = os.getenv("KNOW2SOCNAV_PROLIFIC_COMPLETION_URL", "").strip()
-    if completion_url:
-        st.link_button("Finish on Prolific", completion_url, type="primary")
-    else:
-        st.warning("The Prolific completion link has not been configured yet.")
     st.download_button(
         "Download a copy of your response (optional)",
         data=st.session_state.saved_response_json,
         file_name=f"{st.session_state.saved_response_id}.json",
         mime="application/json",
     )
+    if st.session_state.get("prolific_entry", False):
+        render_prolific_exit(
+            PROLIFIC_COMPLETION_URL,
+            "Returning to Prolific now.",
+            auto_redirect=True,
+        )
 
 
 def render_page_zero(formal_mode: bool) -> None:
     """Collect active consent and eligibility before displaying study material."""
     st.title("0. Study information and consent")
     consent_ready = CONSENT_FINALIZED and APPROVED_CONSENT_FILE.is_file()
-    preview_only = formal_mode and not str(st.query_params.get("PROLIFIC_PID", "")).strip()
+    prolific_entry = formal_mode and bool(re.fullmatch(
+        r"[A-Za-z0-9]{24}", str(st.query_params.get("PROLIFIC_PID", "")).strip()
+    ))
+    preview_only = formal_mode and not prolific_entry
     st.subheader("Background")
     st.write(
         "You will review AI-generated images of indoor places shared by people and a robot, "
@@ -7286,22 +7309,25 @@ def render_page_zero(formal_mode: bool) -> None:
         "- You know that we save your answers in anonymised form, without your name or Prolific ID."
     )
 
-    with st.form("page_zero_form"):
-        consent = st.radio(
-            "Do you agree to take part in this study?",
-            ("Yes", "No"),
-            index=None,
-            key="consent_choice",
-            horizontal=True,
-        )
-        attitude = st.radio(
-            "How do you feel about robots operating in spaces shared with people?",
-            ATTITUDE_OPTIONS,
-            index=None,
-            key="attitude_choice",
-        )
-        submitted = st.form_submit_button("Continue", type="primary")
+    consent = st.radio(
+        "Do you agree to take part in this study?",
+        ("Yes", "No"),
+        index=None,
+        key="consent_choice",
+        horizontal=True,
+    )
+    attitude = st.radio(
+        "How do you feel about robots operating in spaces shared with people?",
+        ATTITUDE_OPTIONS,
+        index=None,
+        key="attitude_choice",
+    )
+    selection = (consent, attitude)
+    if st.session_state.get("page_zero_selection") != selection:
+        st.session_state.pop("page_zero_result", None)
+    submitted = st.button("Continue", type="primary")
     if submitted:
+        st.session_state.page_zero_selection = selection
         if consent is None:
             st.session_state.page_zero_result = "missing_consent"
         elif consent == "No":
@@ -7317,29 +7343,23 @@ def render_page_zero(formal_mode: bool) -> None:
         st.warning("Please answer both questions before continuing.")
         return
     if result == "no_consent":
-        st.info("You have not consented. The questionnaire will not continue or save answers.")
-        exit_url = os.getenv("KNOW2SOCNAV_PROLIFIC_NO_CONSENT_URL", PROLIFIC_NO_CONSENT_URL).strip()
-        if exit_url and not preview_only:
-            st.link_button("Return to Prolific", exit_url)
+        render_prolific_exit(
+            PROLIFIC_NO_CONSENT_URL,
+            "You did not consent. No answers were saved.",
+            auto_redirect=prolific_entry,
+        )
         return
     if result == "screened_out":
-        st.info("This study is not a match for you. The questionnaire will not continue.")
-        exit_url = os.getenv("KNOW2SOCNAV_PROLIFIC_SCREENOUT_URL", PROLIFIC_SCREENOUT_URL).strip()
-        if exit_url and not preview_only:
-            st.link_button("Finish screening on Prolific", exit_url)
+        render_prolific_exit(
+            PROLIFIC_SCREENOUT_URL,
+            "This study is not a match for you. No answers were saved.",
+            auto_redirect=prolific_entry,
+        )
         return
     if result != "eligible":
         return
     if formal_mode and not preview_only and not consent_ready:
         st.error("The study information is not ready for Prolific participants.")
-        return
-    if formal_mode and not preview_only and not re.fullmatch(r"[A-Za-z0-9]{24}", str(st.query_params.get("PROLIFIC_PID", "")).strip()):
-        st.error("Open this questionnaire through Prolific using your study link.")
-        return
-    if formal_mode and not preview_only and not os.getenv(
-        "KNOW2SOCNAV_PROLIFIC_COMPLETION_URL", ""
-    ).strip().startswith("https://app.prolific.com/submissions/complete?"):
-        st.error("Prolific completion and exit paths must be configured before recruitment.")
         return
     st.session_state.consent_record = {
         "agreed": True,
@@ -7348,6 +7368,7 @@ def render_page_zero(formal_mode: bool) -> None:
     }
     st.session_state.robot_attitude = attitude
     st.session_state.preview_only = preview_only
+    st.session_state.prolific_entry = prolific_entry
     st.session_state.page_zero_complete = True
     st.rerun()
 
@@ -7485,6 +7506,13 @@ def main() -> None:
             )
     if not st.session_state.page_zero_complete:
         render_page_zero(formal_mode)
+        return
+    if st.session_state.get("attention_failed", False):
+        render_prolific_exit(
+            PROLIFIC_ATTENTION_URL,
+            "The attention check was not passed. No response was saved.",
+            auto_redirect=st.session_state.get("prolific_entry", False),
+        )
         return
     if not DESIGNER_MODE and st.session_state.questionnaire_stage in visible_stages[1:]:
         if st.button("← Back one step"):
