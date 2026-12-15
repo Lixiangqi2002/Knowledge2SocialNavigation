@@ -1595,22 +1595,13 @@ def render_retrieval_plan_review(
             "Save and continue", type="primary",
             key=f"retrieval_plan_{scene_id}_attention_save",
         ):
-            if attention_answer is None and not DESIGNER_MODE:
-                st.warning("Answer the attention check before continuing.")
-                return False
-            if attention_answer != "No" and not DESIGNER_MODE:
-                if not DESIGNER_MODE:
-                    st.session_state.attention_failed = True
-                    st.session_state.terminal_exit = "attention_failed"
-                    st.query_params["exit"] = "attention_failed"
-                    st.rerun()
-                st.warning("The attention check was not passed.")
+            if not accept_attention_check("page_2", attention_answer, "No"):
                 return False
             st.session_state.answers["retrieval_plan_review"] = answer
             st.session_state.answers["retrieval_plan_attention_check"] = {
                 "instruction": "Please select No.",
                 "selected": attention_answer,
-                "passed": True,
+                "passed": attention_answer == "No",
             }
             st.session_state[f"retrieval_plan_saved_{scene_id}"] = current_hash
             st.session_state.questionnaire_stage = 2
@@ -3037,8 +3028,15 @@ def render_prepared_claim_review(
                 "What important social norm or social information is missing? (optional)",
                 key=missing_key, height=80,
             )
+        attention_answer = st.radio(
+            "Attention check: Please select Yes.",
+            options=("Yes", "No", "Not sure"), index=None, horizontal=True,
+            key=f"claims_{scene_id}_attention",
+        )
         submitted = st.button("Save and continue", type="primary")
     if not submitted:
+        return
+    if not accept_attention_check("page_4", attention_answer, "Yes"):
         return
     if not DESIGNER_MODE and any(
         row["reasonableness"] is None or row["relevance"] is None
@@ -3198,6 +3196,28 @@ def render_instruction_review(study: dict[str, Any], scene_id: str) -> None:
     render_prepared_instruction_review(study, scene_id)
 
 
+def accept_attention_check(check_id: str, selected: str | None, expected: str) -> bool:
+    """Judge a check only on Save. Designer previews never exclude the viewer."""
+    if not DESIGNER_MODE:
+        if selected is None:
+            st.warning("Answer the attention check before continuing.")
+            return False
+        if selected != expected:
+            st.session_state.attention_failed = True
+            st.session_state.terminal_exit = "attention_failed"
+            st.query_params["exit"] = "attention_failed"
+            st.rerun(scope="app")
+            return False
+    st.session_state.answers.setdefault("attention_checks", {})[check_id] = {
+        "instruction": f"Please select {expected}.",
+        "selected": selected,
+        "passed": selected == expected,
+        "designer_preview": DESIGNER_MODE,
+        "submitted_at_utc": datetime.now(timezone.utc).isoformat(),
+    }
+    return True
+
+
 def finish_questionnaire(study: dict[str, Any], scene_id: str) -> None:
     """Save the complete response only after the image comparisons."""
     if not DESIGNER_MODE and not st.session_state.get("preview_only", False):
@@ -3240,6 +3260,10 @@ def finish_questionnaire(study: dict[str, Any], scene_id: str) -> None:
         st.session_state.saved_response_backend = stored.backend
         st.session_state.saved_response_json = stored.json_text
     st.session_state.questionnaire_stage = len(STAGES) + 1
+    # A terminal route must bypass the designer page selector and all question widgets.
+    outcome = "preview_complete" if DESIGNER_MODE or st.session_state.get("preview_only", False) else "completed"
+    st.session_state.terminal_exit = outcome
+    st.query_params["exit"] = outcome
     st.rerun()
 
 
@@ -3391,6 +3415,13 @@ def render_counterfactual_scene_review(
             "Does the robot need to coordinate with anyone? If so, how?",
             value=str(saved.get("coordination", "")),
         )
+        attention_answer = None
+        if index == 2:
+            attention_answer = st.radio(
+                "Attention check: Please select Not sure.",
+                options=("Yes", "No", "Not sure"), index=None, horizontal=True,
+                key=f"comparison_{scene_id}_{other_id}_attention",
+            )
         submitted = st.form_submit_button(
             "Save and next image" if index < len(other_ids) - 1
             else "Save and finish",
@@ -3400,6 +3431,10 @@ def render_counterfactual_scene_review(
         st.session_state.counterfactual_index = index - 1
         st.rerun()
     if not submitted:
+        return
+    if index == 2 and not accept_attention_check(
+        "page_6_comparison_3", attention_answer, "Not sure"
+    ):
         return
     if not DESIGNER_MODE and not all(
         item.strip() for item in (
@@ -3446,13 +3481,25 @@ def render_prolific_exit(url: str, message: str, *, auto_redirect: bool) -> None
 
 def render_complete() -> None:
     if DESIGNER_MODE or st.session_state.get("preview_only", False):
+        st.title("Preview complete")
         st.success("Designer preview complete. No response was saved.")
         if st.button("Review this image again"):
+            st.session_state.pop("terminal_exit", None)
+            st.query_params.pop("exit", None)
             reset_for_scene(
                 st.session_state.scene_id,
                 clear_saved=True,
             )
             st.rerun()
+        return
+    st.title("Thank you for taking part")
+    if not st.session_state.get("saved_response_id"):
+        st.info(
+            "This questionnaire session has ended. "
+            "The submission receipt is not available in this browser session. "
+            "If you already submitted, do not submit again."
+        )
+        st.link_button("Return to Prolific", PROLIFIC_COMPLETION_URL, type="primary")
         return
     st.success("Your response was saved. Thank you.")
     st.caption(f"Submission receipt: {st.session_state.saved_response_id}")
@@ -3462,12 +3509,10 @@ def render_complete() -> None:
         file_name=f"{st.session_state.saved_response_id}.json",
         mime="application/json",
     )
+    st.write("You can now close this page or return to Prolific.")
+    st.link_button("Return to Prolific", PROLIFIC_COMPLETION_URL, type="primary")
     if st.session_state.get("prolific_entry", False):
-        render_prolific_exit(
-            PROLIFIC_COMPLETION_URL,
-            "Returning to Prolific now.",
-            auto_redirect=True,
-        )
+        st.caption("Use the button above to complete your submission on Prolific.")
 
 
 def render_page_zero(formal_mode: bool, designer_preview: bool = False) -> None:
@@ -3740,20 +3785,25 @@ def main() -> None:
         initial_sidebar_state="expanded" if DESIGNER_MODE else "collapsed",
     )
     exit_paths = {
-        "no_consent": (PROLIFIC_NO_CONSENT_URL, "You did not consent. No answers were saved."),
-        "screened_out": (PROLIFIC_SCREENOUT_URL, "This study is not a match for you. No answers were saved."),
-        "attention_failed": (PROLIFIC_ATTENTION_URL, "The attention check was not passed. No response was saved."),
+        "no_consent": (PROLIFIC_NO_CONSENT_URL, "You chose not to take part", "You did not consent. No answers were saved."),
+        "screened_out": (PROLIFIC_SCREENOUT_URL, "Your participation has ended", "This study is not a match for you. No answers were saved."),
+        "attention_failed": (PROLIFIC_ATTENTION_URL, "Attention check not passed", "Your participation has ended because an attention check was not passed. No response was submitted."),
     }
     reason = str(st.session_state.get("terminal_exit") or st.query_params.get("exit", "")).strip()
     if not DESIGNER_MODE:
         st.html("<style>[data-testid='stSidebar'], [data-testid='collapsedControl'] {display:none!important}</style>")
-        browser_terminal_guard(reason if reason in exit_paths else "")
+        browser_terminal_guard(reason if reason in {*exit_paths, "completed"} else "")
+    if reason == "completed" or (reason == "preview_complete" and DESIGNER_MODE):
+        st.session_state.terminal_exit = reason
+        render_complete()
+        return
     if reason in exit_paths:
         st.session_state.terminal_exit = reason
-        url, message = exit_paths[reason]
-        prolific_entry = bool(re.fullmatch(
-            r"[A-Za-z0-9]{24}", str(st.query_params.get("PROLIFIC_PID", "")).strip()))
-        render_prolific_exit(url, message, auto_redirect=prolific_entry)
+        url, title, message = exit_paths[reason]
+        st.title(title)
+        st.write("Thank you for your time.")
+        render_prolific_exit(url, message, auto_redirect=False)
+        st.caption("This questionnaire is closed. You cannot change answers or restart from this page.")
         return
     if "scene" not in st.query_params or "image" not in st.query_params:
         if not DESIGNER_MODE:

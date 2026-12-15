@@ -5,7 +5,7 @@ from unittest.mock import patch
 import json
 
 from streamlit.testing.v1 import AppTest
-from user_study.storage import StoredResponse
+from user_study.storage import ResponseStorageError, StoredResponse
 
 APP = Path(__file__).resolve().parents[1] / "src/user_study/app.py"
 
@@ -79,7 +79,7 @@ class QuestionnaireFlowTests(unittest.TestCase):
         stored = StoredResponse("test-receipt", '{"response_id":"test-receipt"}', "supabase")
         with patch("user_study.storage.storage_backend", return_value="supabase"), \
              patch("user_study.storage.storage_is_ready", return_value=True), \
-             patch("user_study.storage.save_response", return_value=stored) as save:
+             patch("user_study.storage.save_response", side_effect=[ResponseStorageError("test failure"), stored]) as save:
             app = self.enter_body()
             next(b for b in app.button if b.label == "Confirm scene and people").click().run()
             self.assertTrue(app.warning)
@@ -103,6 +103,7 @@ class QuestionnaireFlowTests(unittest.TestCase):
             self.assertEqual(app.session_state.questionnaire_stage, 4)
             for group in app.get("button_group"):
                 group.set_value(4)
+            next(r for r in app.radio if r.label == "Attention check: Please select Yes.").set_value("Yes")
             next(b for b in app.button if b.label == "Save and continue").click().run()
             self.assertEqual(app.session_state.questionnaire_stage, 7)
             for group in app.get("button_group"):
@@ -118,15 +119,100 @@ class QuestionnaireFlowTests(unittest.TestCase):
                     break
                 for field in app.text_input:
                     field.set_value("No change is needed.")
+                for radio in app.radio:
+                    if radio.label == "Attention check: Please select Not sure.":
+                        # Missing attention answers must not advance the comparison.
+                        index = app.session_state.counterfactual_index
+                        next(b for b in app.button if b.label.startswith("Save and ")).click().run()
+                        self.assertEqual(app.session_state.counterfactual_index, index)
+                        self.assertTrue(app.warning)
+                        for field in app.text_input:
+                            field.set_value("No change is needed.")
+                        app.radio[0].set_value("Not sure")
                 next(b for b in app.button if b.label.startswith("Save and ")).click().run()
                 self.assertEqual(list(app.exception), [])
+                if app.error:
+                    self.assertNotIn("exit", app.query_params)
+                    self.assertEqual(app.session_state.questionnaire_stage, 8)
+                    next(b for b in app.button if b.label == "Save and finish").click().run()
             self.assertEqual(app.session_state.questionnaire_stage, 9)
-            save.assert_called_once()
+            self.assertEqual(app.query_params["exit"], "completed")
+            self.assertEqual(save.call_count, 2)
+            self.assertEqual(save.call_args_list[0].kwargs["response_id"], save.call_args_list[1].kwargs["response_id"])
             payload = save.call_args.args[0]
             self.assertEqual(len(payload["prepared_materials"]["claims"]["knowledge_items"]), 6)
             self.assertEqual(len(payload["prepared_materials"]["instructions"]["instructions"]), 6)
             self.assertTrue(payload["answers"]["counterfactual_scene_reviews"])
+            self.assertEqual(set(payload["answers"]["attention_checks"]), {"page_2", "page_4", "page_6_comparison_3"})
+            self.assertTrue(all(c["passed"] for c in payload["answers"]["attention_checks"].values()))
             self.assertTrue(app.success)
+            self.assertEqual(len(app.text_input), 0)
+            app.run()
+            self.assertEqual(save.call_count, 2)
+            self.assertEqual(len(app.radio), 0)
+
+    def test_new_attention_checks_are_judged_only_when_saved(self):
+        with patch("user_study.storage.storage_backend", return_value="supabase"), \
+             patch("user_study.storage.storage_is_ready", return_value=True), \
+             patch("user_study.storage.save_response") as save:
+            for stage, label, wrong in [
+                (4, "Attention check: Please select Yes.", "No"),
+                (8, "Attention check: Please select Not sure.", "Yes"),
+            ]:
+                with self.subTest(stage=stage):
+                    app = self.enter_body()
+                    app.session_state.questionnaire_stage = stage
+                    if stage == 8:
+                        app.session_state.counterfactual_index = 2
+                    app.run()
+                    radio = next(r for r in app.radio if r.label == label)
+                    next(b for b in app.button if b.label.startswith("Save and ")).click().run()
+                    self.assertEqual(app.session_state.questionnaire_stage, stage)
+                    self.assertTrue(app.warning)
+                    next(r for r in app.radio if r.label == label).set_value(wrong)
+                    if stage == 4:
+                        app.run()
+                    self.assertNotIn("exit", app.query_params)
+                    next(b for b in app.button if b.label.startswith("Save and ")).click().run()
+                    self.assertEqual(app.query_params["exit"], "attention_failed")
+                    self.assertEqual(len(app.radio), 0)
+                    self.assertEqual(len(app.text_input), 0)
+                    self.assertTrue(any(h.value == "Attention check not passed" for h in app.title))
+                    app.query_params.pop("exit")
+                    app.run()
+                    self.assertEqual(len(app.radio), 0)
+            save.assert_not_called()
+
+    def test_designer_finish_has_a_separate_preview_exit(self):
+        with patch("user_study.storage.save_response") as save:
+            app = self.app(True)
+            app.sidebar.selectbox[1].select("6. Compare related images").run()
+            for _ in range(10):
+                button = next(b for b in app.button if b.label.startswith("Save and "))
+                button.click().run()
+                self.assertEqual(list(app.exception), [])
+                if app.query_params.get("exit") == "preview_complete":
+                    break
+            self.assertEqual(app.query_params["exit"], "preview_complete")
+            self.assertTrue(any(h.value == "Preview complete" for h in app.title))
+            self.assertEqual(len(app.sidebar.selectbox), 0)
+            self.assertEqual(len(app.text_input), 0)
+            self.assertTrue(app.success)
+            save.assert_not_called()
+            app.run()
+            self.assertTrue(app.success)
+            next(b for b in app.button if b.label == "Review this image again").click().run()
+            self.assertNotIn("exit", app.query_params)
+            self.assertTrue(app.sidebar.selectbox)
+
+    def test_completion_url_alone_does_not_claim_a_confirmed_save(self):
+        app = AppTest.from_file(str(APP), default_timeout=30)
+        app.query_params["exit"] = "completed"
+        app.run()
+        self.assertEqual(list(app.exception), [])
+        self.assertFalse(app.success)
+        self.assertTrue(app.info)
+        self.assertEqual(len(app.radio), 0)
 
     def test_failed_attention_check_moves_to_exit_page(self):
         with patch("user_study.storage.storage_backend", return_value="supabase"), \
