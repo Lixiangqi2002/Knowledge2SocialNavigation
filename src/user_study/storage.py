@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from dataclasses import dataclass
 import json
 import os
+import re
 from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError, URLError
@@ -14,6 +15,12 @@ from uuid import uuid4
 
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
+
+
+def validated_prolific_pid(value: Any) -> str | None:
+    """Do not save URL placeholders, arbitrary strings, or other platform identifiers."""
+    value = str(value or "").strip()
+    return value if re.fullmatch(r"[A-Za-z0-9]{24}", value) else None
 
 
 class ResponseStorageError(RuntimeError):
@@ -102,13 +109,18 @@ def save_progress(
     """Keep one current snapshot in this response's own table, never a shared answer table."""
     now = datetime.now(timezone.utc)
     response_id = response_id or uuid4().hex
-    # Do not persist platform identifiers, even if an older caller supplies them.
+    # Retain only the explicitly disclosed PID, not study/session IDs or old hashes.
     excluded_keys = {"participant_id", "session_id"}
     saved = {
         key: value
         for key, value in payload.items()
-        if key.lower() not in excluded_keys and not key.lower().startswith("prolific_")
+        if key.lower() not in excluded_keys and key != "STUDY_ID"
+        and not key.lower().startswith("prolific_")
     }
+    pid = validated_prolific_pid(payload.get("prolific_pid"))
+    consent = payload.get("consent") or {}
+    if pid and consent.get("agreed") and consent.get("prolific_id_recording_disclosed"):
+        saved["prolific_pid"] = pid
     saved["response_id"] = response_id
     saved["status"] = status
     saved.setdefault("started_at_utc", now.isoformat())

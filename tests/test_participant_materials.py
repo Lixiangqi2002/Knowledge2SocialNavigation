@@ -3,11 +3,27 @@ import json
 from pathlib import Path
 import unittest
 from scripts.import_participant_document import extract, markdown
+from user_study.participant_privacy import participant_text
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 class ParticipantMaterialsTests(unittest.TestCase):
+    def test_approved_privacy_updates_do_not_make_false_anonymity_promises(self):
+        materials = json.loads((ROOT / 'src/user_study/participant_materials.json').read_text())
+        original = (ROOT / 'src/user_study/participant_information.md').read_text()
+        notice = participant_text(original)
+        statements = "\n".join(participant_text(s) for s in materials["consent_statements"])
+        self.assertIn("pseudonymous, not fully anonymous", notice)
+        self.assertIn("only to match and manage", notice)
+        self.assertNotIn("response record does not save a Prolific ID", notice)
+        self.assertNotIn("It does not save a Prolific ID", notice)
+        self.assertNotIn("response record does not contain your name or Prolific ID", notice)
+        self.assertNotIn("response is anonymous", statements)
+        self.assertNotIn("is not linked to my Prolific ID", statements)
+        self.assertIn("My Prolific ID will not be published.", statements)
+        self.assertEqual(len(materials["consent_statements"]), 11)
+
     def test_rendered_information_contains_every_source_block(self):
         materials = json.loads((ROOT / 'src/user_study/participant_materials.json').read_text())
         rendered = (ROOT / 'src/user_study/participant_information.md').read_text()

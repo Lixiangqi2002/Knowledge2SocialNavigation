@@ -11,7 +11,7 @@ import unittest
 from unittest.mock import patch
 from urllib.error import URLError
 
-from user_study.storage import ResponseStorageError, save_progress, save_response
+from user_study.storage import ResponseStorageError, save_progress, save_response, validated_prolific_pid
 
 
 PAYLOAD = {
@@ -30,6 +30,21 @@ class _Response(BytesIO):
 
 
 class StorageTests(unittest.TestCase):
+    def test_only_disclosed_valid_pid_is_saved(self):
+        pid = "abcdef0123456789abcdef01"
+        payload = {**PAYLOAD, "prolific_pid": pid, "STUDY_ID": "do-not-save-study", "SESSION_ID": "do-not-save-session"}
+        with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ,
+            {"KNOW2SOCNAV_STORAGE_BACKEND": "local", "KNOW2SOCNAV_RESPONSE_DIR": directory}):
+            stored = save_progress(payload)
+            self.assertNotIn("prolific_pid", json.loads(stored.json_text))
+            payload["consent"] = {"agreed": True, "prolific_id_recording_disclosed": True}
+            saved = json.loads(save_progress(payload).json_text)
+            self.assertEqual(saved["prolific_pid"], pid)
+            self.assertNotIn("secret-", json.dumps(saved))
+            self.assertNotIn("do-not-save", json.dumps(saved))
+        for invalid in ("{{%PROLIFIC_PID%}}", "not-an-id", "", None, "a" * 25):
+            self.assertIsNone(validated_prolific_pid(invalid))
+
     def test_local_response_contains_receipt(self) -> None:
         with tempfile.TemporaryDirectory() as directory, patch.dict(
             os.environ,

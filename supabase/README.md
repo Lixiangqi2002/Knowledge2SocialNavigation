@@ -1,6 +1,8 @@
 # Questionnaire response storage
 
-Each consenting questionnaire session has one table in the `public` schema. Its name is `response_<UTC start time>_<random response ID>`. The timestamp groups sessions by start time. The random ID prevents collisions, including when two people start at the same time. It is not linked to a Prolific ID.
+Each consenting questionnaire session has one table in the `public` schema. Its name is `response_<UTC start time>_<random response ID>`. The timestamp groups sessions by start time. The random ID prevents collisions, including when two people start at the same time. The table name does not contain a Prolific ID.
+
+After consent to the updated notice, a valid `PROLIFIC_PID` from the study link is saved in the private `prolific_pid` column and response payload. The ID is frozen at consent. It is used only to match and manage study submissions. `STUDY_ID`, `SESSION_ID`, and legacy PID hashes are not recorded. The app does not add a PID to responses collected under the previous anonymous notice. Responses without a platform ID, such as supervisor trials, remain possible.
 
 The table contains one current response snapshot. Each explicit Save or Submit updates that snapshot. Columns include the start time, last save time, final submission time, status, revision, and JSON payload. Status is `in_progress`, `screened_out`, `attention_failed`, or `completed`. No-consent sessions do not create a response table. Designer previews do not write research responses.
 

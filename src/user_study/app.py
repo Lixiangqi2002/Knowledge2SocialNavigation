@@ -15,6 +15,7 @@ import os
 from pathlib import Path
 import re
 import sys
+from urllib.parse import parse_qs, urlparse
 from typing import Any
 from uuid import uuid4
 
@@ -35,7 +36,9 @@ from user_study.storage import (
     save_progress,
     storage_backend,
     storage_is_ready,
+    validated_prolific_pid,
 )
+from user_study.participant_privacy import NOTICE_VERSION, participant_text
 from user_study.proxemic_3d import scene_html as proxemic_scene_html
 from user_study.offline_reviews import load_offline_reviews
 from user_study.private_dataset import (
@@ -66,10 +69,10 @@ VISIBLE_DESIGN_STAGES = (0, 1, 2, 4, 7, 8)
 DESIGNER_MODE = os.getenv("KNOW2SOCNAV_DESIGNER_MODE", "0") == "1"
 PARTICIPANT_INFORMATION_FILE = HERE / "participant_information.md"
 INTRO_VIDEO_URL = "https://www.youtube.com/watch?v=ugOHxveRiyM"
-PROLIFIC_NO_CONSENT_URL = "https://app.prolific.com/submissions/complete?cc=CNGN0SF4"
-PROLIFIC_SCREENOUT_URL = "https://app.prolific.com/submissions/complete?cc=CAGECZFR"
-PROLIFIC_ATTENTION_URL = "https://app.prolific.com/submissions/complete?cc=CANEXTUD"
-PROLIFIC_COMPLETION_URL = "https://app.prolific.com/submissions/complete?cc=CGLII65Y"
+PROLIFIC_NO_CONSENT_URL = "https://app.prolific.com/submissions/complete?cc=C1FLU6PE"
+PROLIFIC_SCREENOUT_URL = "https://app.prolific.com/submissions/complete?cc=CII5ZLNK"
+PROLIFIC_ATTENTION_URL = "https://app.prolific.com/submissions/complete?cc=C1E1NEOX"
+PROLIFIC_COMPLETION_URL = "https://app.prolific.com/submissions/complete?cc=CHFT2RMF"
 ATTITUDE_OPTIONS = (
     "Very positive",
     "Somewhat positive",
@@ -2074,6 +2077,12 @@ def render_proxemic_annotation(
         "Score each direction from 0 to 1. A higher score means you want the robot "
         "to stay farther from that person in that direction."
     )
+    st.markdown(
+        '<p style="color:#6b7280;font-size:.85rem;font-weight:700">'
+        'You can drag to rotate the view and scroll to zoom. '
+        'Use the view to check people’s positions and the space shown by your ratings.</p>',
+        unsafe_allow_html=True,
+    )
     scores_by_person = st.session_state.answers.setdefault(
         "proxemic_direction_scores", {}
     )
@@ -2226,6 +2235,9 @@ def render_space_and_action(study: dict[str, Any], scene_id: str) -> None:
         for number, link in enumerate(reasoning_links, 1)
     }
     with st.container(border=True):
+        st.markdown("**Social norms saved on the previous page:**")
+        if not reasoning_links:
+            st.caption("No social norms were saved on the previous page. You can still give your own answer below.")
         for link in reasoning_links:
             sentences = []
             for detail in link["selected_details"]:
@@ -3224,6 +3236,8 @@ def progress_record(payload: dict[str, Any], status: str, checkpoint: str) -> di
         "started_at_utc": st.session_state.consent_record["recorded_at_utc"],
         "status": status, "checkpoint": checkpoint,
     })
+    if st.session_state.get("prolific_pid"):
+        payload["prolific_pid"] = st.session_state.prolific_pid
     fingerprint = hashlib.sha256(json.dumps(payload, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
     if st.session_state.get("progress_fingerprint") != fingerprint:
         st.session_state.progress_revision = int(st.session_state.get("progress_revision", 0)) + 1
@@ -3549,7 +3563,7 @@ def render_counterfactual_scene_review(
 def render_prolific_exit(url: str, message: str, *, auto_redirect: bool) -> None:
     """Send a Prolific participant to one fixed completion path."""
     st.info(message)
-    st.link_button("Return to Prolific", url, type="primary")
+    render_prolific_return(url)
     if auto_redirect:
         st.html(
             f"<script>window.location.replace({json.dumps(url)});</script>",
@@ -3557,11 +3571,20 @@ def render_prolific_exit(url: str, message: str, *, auto_redirect: bool) -> None
         )
 
 
+def render_prolific_return(url: str) -> None:
+    """Show both Prolific return methods on every terminal page."""
+    code = parse_qs(urlparse(url).query)["cc"][0]
+    st.write("Click Return to Prolific to leave this questionnaire. If the button does not work, copy and paste this code into Prolific:")
+    st.code(code, language=None)
+    st.link_button("Return to Prolific", url, type="primary")
+    st.caption(f"Return URL: {url}")
+
+
 def render_complete() -> None:
     if DESIGNER_MODE or st.session_state.get("preview_only", False):
         st.title("Preview complete")
         st.success("Designer preview complete. No response was saved.")
-        st.link_button("Return to Prolific", PROLIFIC_COMPLETION_URL, type="primary")
+        render_prolific_return(PROLIFIC_COMPLETION_URL)
         return
     st.title("Thank you for taking part")
     if not st.session_state.get("saved_response_id"):
@@ -3570,7 +3593,7 @@ def render_complete() -> None:
             "The submission receipt is not available in this browser session. "
             "If you already submitted, do not submit again."
         )
-        st.link_button("Return to Prolific", PROLIFIC_COMPLETION_URL, type="primary")
+        render_prolific_return(PROLIFIC_COMPLETION_URL)
         return
     st.success("Your response was saved. Thank you.")
     st.caption(f"Submission receipt: {st.session_state.saved_response_id}")
@@ -3581,30 +3604,43 @@ def render_complete() -> None:
         mime="application/json",
     )
     st.write("You can now close this page or return to Prolific.")
-    st.link_button("Return to Prolific", PROLIFIC_COMPLETION_URL, type="primary")
+    render_prolific_return(PROLIFIC_COMPLETION_URL)
     if st.session_state.get("prolific_entry", False):
         st.caption("Use the button above to complete your submission on Prolific.")
 
 
 def render_page_zero(formal_mode: bool, designer_preview: bool = False) -> None:
     """Show the supplied Word text and ask the two entry questions in order."""
-    st.title("0. Start here")
+    st.title("Start here")
+    st.write(
+        "You will review AI-generated images of places shared by people and a robot, "
+        "such as hospitals and university campuses. You will describe what you see, "
+        "explain which social norms the robot should follow, and say how it should move "
+        "to continue its task. You will also review possible robot actions and related images."
+    )
+    st.write(
+        "Robots can help in busy places. In a hospital, a robot might deliver supplies "
+        "or medicine, or help someone find a room. To do that well, it needs to notice "
+        "people and respect the space around them."
+    )
     st.video(INTRO_VIDEO_URL, width=880)
     materials = json.loads((HERE / "participant_materials.json").read_text(encoding="utf-8"))
-    information_text = PARTICIPANT_INFORMATION_FILE.read_text(encoding="utf-8")
-    st.markdown(information_text.replace("YOU WILL BE GIVEN A COPY OF THIS INFORMATION SHEET", "").strip())
+    information_text = participant_text(PARTICIPANT_INFORMATION_FILE.read_text(encoding="utf-8"))
+    information_text = information_text.replace("YOU WILL BE GIVEN A COPY OF THIS INFORMATION SHEET", "").strip()
+    information_text = re.sub(r"^## (?!INFORMATION SHEET FOR PARTICIPANTS$)", "#### ", information_text, flags=re.MULTILINE)
+    st.markdown(information_text)
     for block in materials["consent_blocks"]:
         if block["type"] == "paragraph":
-            text = block["text"]
+            text = participant_text(block["text"])
             st.markdown(("## " if text.startswith("CONSENT FORM FOR PARTICIPANTS") else "") + text)
         else:
             for cells in block["rows"]:
                 if cells[0].startswith("I "):
-                    text = cells[0].replace("information sheet dated 2026/12/05", "information sheet above")
+                    text = participant_text(cells[0]).replace("information sheet dated 2026/12/05", "information sheet above")
                     st.markdown(f"- {text}")
                 else:
                     for text in dict.fromkeys(cell for cell in cells if cell.strip()):
-                        st.write(text)
+                        st.write(participant_text(text))
     st.write("Select Yes only if you understand the information above and choose to take part.")
     locked = bool(st.session_state.get("consent_locked"))
     if locked:
@@ -3625,8 +3661,13 @@ def render_page_zero(formal_mode: bool, designer_preview: bool = False) -> None:
             st.session_state.setdefault("consent_record", {
                 "agreed": True, "recorded_at_utc": datetime.now(timezone.utc).isoformat(),
                 "information_source_sha256": materials["source_sha256"],
-                "statements": materials["consent_statements"],
+                "information_display_sha256": hashlib.sha256(information_text.encode()).hexdigest(),
+                "privacy_notice_version": NOTICE_VERSION,
+                "prolific_id_recording_disclosed": True,
+                "statements": [participant_text(text) for text in materials["consent_statements"]],
             })
+            if "prolific_pid" not in st.session_state:
+                st.session_state.prolific_pid = validated_prolific_pid(st.query_params.get("PROLIFIC_PID"))
             if not persist_progress("consent"):
                 return
             st.session_state.page_zero_complete = True
@@ -3770,6 +3811,7 @@ def render_dataset_image_entry() -> None:
             "page_zero_complete", "consent_record", "consent_locked", "consent_choice",
             "attitude_choice", "attitude_submitted", "robot_attitude", "prolific_entry", "preview_only", "terminal_exit",
             "pending_response_id", "progress_revision", "progress_fingerprint", "pending_storage_record",
+            "prolific_pid",
         ) if key in st.session_state}
         for key in list(st.session_state):
             if not key.startswith("dataset_image_menu_"):
@@ -3794,7 +3836,7 @@ def render_dataset_image_entry() -> None:
         stage = st.sidebar.selectbox(
             "Page", options=[-1, *VISIBLE_DESIGN_STAGES],
             format_func=lambda stage: {
-                -1: "0. Information sheet and consent", 0: "1. Review", 1: "2. User Answer",
+                -1: "Information sheet and consent", 0: "1. Review", 1: "2. User Answer",
                 2: "3. Space and robot action", 4: "4. Review claims", 7: "5. Instruction review",
                 8: "6. Compare related images",
             }[stage], key="preview_stage", on_change=select_preview_stage,

@@ -3,7 +3,7 @@
     body { margin: 0; }
     #shared-proxemic-scene { font-family: Arial, sans-serif; color: #1f2933; background: transparent; width: 100%; margin: 0; padding: 0; box-sizing: border-box; position: relative; }
     #shared-proxemic-scene * { box-sizing: border-box; }
-    #shared-proxemic-scene .view-controls { display: flex; gap: 10px; position: absolute; top: 12px; left: 12px; z-index: 2; }
+    #shared-proxemic-scene .view-controls { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 10px; }
     #shared-proxemic-scene .view-button { min-width: 112px; padding: 11px 16px; border: 2px solid #cbd8df; border-radius: 8px; background: #fff; color: #263946; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
     #shared-proxemic-scene .view-button[aria-pressed="true"] { background: #e8f3f8; border-color: #307ca1; color: #194f6b; }
     #shared-proxemic-scene .stage { position: relative; width: 100%; aspect-ratio: __IMAGE_ASPECT_RATIO__; border: 1px solid #dce3e7; border-radius: 10px; background: #f8fafb; overflow: hidden; touch-action: none; }
@@ -29,8 +29,8 @@
       const rows = spatial ? 1 : Math.max(1,Math.ceil(people.length/4));
       const centerX = spatial ? people.reduce((sum,person)=>sum+person.x,0)/people.length : 0;
       const centerZ = spatial ? people.reduce((sum,person)=>sum+person.z,0)/people.length : (rows-1)*1.7;
-      const fitFrameToStage = () => window.parent.postMessage({isStreamlitMessage:true,type:'streamlit:setFrameHeight',height:Math.ceil(stage.getBoundingClientRect().height)},'*');
-      new ResizeObserver(fitFrameToStage).observe(stage);
+      const fitFrameToStage = () => window.parent.postMessage({isStreamlitMessage:true,type:'streamlit:setFrameHeight',height:Math.ceil(root.getBoundingClientRect().height)},'*');
+      new ResizeObserver(fitFrameToStage).observe(root);
       fitFrameToStage();
       async function start() {
         try {
@@ -227,7 +227,7 @@
           });
           renderer.domElement.addEventListener('pointerup',()=>last=null);
           renderer.domElement.addEventListener('pointercancel',()=>last=null);
-          renderer.domElement.addEventListener('wheel',e => { e.preventDefault(); zoom=Math.max(.72,Math.min(1.7,zoom*(e.deltaY>0?1.08:.92))); render(); },{passive:false});
+          renderer.domElement.addEventListener('wheel',e => { e.preventDefault(); zoom=Math.max(.35,Math.min(3,zoom*(e.deltaY>0?1.08:.92))); render(); },{passive:false});
           new ResizeObserver(resize).observe(stage);
           loading.remove(); setView('top'); resize();
           // Native Streamlit sliders rerun only their fragment. Read their live

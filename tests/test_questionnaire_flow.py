@@ -18,26 +18,79 @@ class QuestionnaireFlowTests(unittest.TestCase):
         patch("user_study.storage.storage_is_ready", return_value=True).start()
         self.addCleanup(patch.stopall)
 
-    def app(self, designer=False):
+    def app(self, designer=False, pid=None):
         app = AppTest.from_file(str(APP), default_timeout=30)
         app.query_params.update({"scene": "campus_001", "image": "C1_A2"})
         if designer:
             app.query_params["designer"] = "1"
+        if pid:
+            app.query_params.update({"PROLIFIC_PID": pid, "STUDY_ID": "do-not-save-study", "SESSION_ID": "do-not-save-session"})
         app.run()
         self.assertEqual(list(app.exception), [])
         return app
 
+    def test_prolific_pid_is_captured_at_consent_and_cannot_change_with_the_url(self):
+        pid = "abcdef0123456789abcdef01"
+        app = self.app(pid=pid)
+        self.progress.assert_not_called()
+        text = "\n".join(m.value for m in app.markdown)
+        self.assertIn("pseudonymous, not fully anonymous", text)
+        self.assertNotIn("response record does not save a Prolific ID", text)
+        app.radio[0].set_value("Yes").run()
+        app.button(key="confirm_consent").click().run()
+        record = self.progress.call_args.args[0]
+        self.assertEqual(record["prolific_pid"], pid)
+        self.assertTrue(record["consent"]["prolific_id_recording_disclosed"])
+        self.assertNotIn("STUDY_ID", record)
+        self.assertNotIn("SESSION_ID", record)
+        app.query_params["PROLIFIC_PID"] = "abcdef0123456789abcdef02"
+        app.radio[0].set_value("Somewhat positive").run()
+        app.button(key="submit_robot_attitude").click().run()
+        self.assertEqual(self.progress.call_args.args[0]["prolific_pid"], pid)
+
     def test_designer_can_open_all_pages_without_answering(self):
         app = self.app(True)
-        for page in ["0. Information sheet and consent", "1. Review", "2. User Answer",
+        for page in ["Information sheet and consent", "1. Review", "2. User Answer",
                      "3. Space and robot action", "4. Review claims", "5. Instruction review",
                      "6. Compare related images"]:
             app.sidebar.selectbox[1].select(page).run()
             self.assertEqual(list(app.exception), [], page)
             self.assertEqual(list(app.error), [], page)
-            if not page.startswith("0."):
+            if page != "Information sheet and consent":
                 self.assertTrue(any(s.value.startswith(page[:2]) for s in app.subheader), page)
         self.assertTrue(any("counterfactual robot task" in m.value for m in app.markdown))
+
+    def test_start_page_has_intro_and_smaller_nested_headings(self):
+        app = self.app()
+        self.assertEqual(app.title[0].value, "Start here")
+        text = "\n".join(m.value for m in app.markdown)
+        self.assertIn("Robots can help in busy places.", text)
+        self.assertIn("## INFORMATION SHEET FOR PARTICIPANTS", text)
+        self.assertIn("#### Title of project", text)
+        self.assertIn("#### What is the purpose of the project?", text)
+        self.assertIn("## CONSENT FORM FOR PARTICIPANTS", text)
+
+    def test_every_exit_shows_its_code_and_return_url(self):
+        for outcome, code in [("completed", "CHFT2RMF"), ("attention_failed", "C1E1NEOX"),
+                              ("no_consent", "C1FLU6PE"), ("screened_out", "CII5ZLNK")]:
+            with self.subTest(outcome=outcome):
+                app = AppTest.from_file(str(APP), default_timeout=30)
+                app.query_params["exit"] = outcome
+                app.run()
+                self.assertEqual(list(app.exception), [])
+                self.assertTrue(any(block.value == code for block in app.code))
+                self.assertTrue(any(f"cc={code}" in caption.value for caption in app.caption))
+                self.assertTrue(app.get("link_button"))
+        self.progress.assert_not_called()
+
+    def test_space_page_explains_view_controls_and_empty_norms(self):
+        app = self.app(True)
+        app.sidebar.selectbox[1].select("3. Space and robot action").run()
+        self.assertEqual(list(app.exception), [])
+        text = "\n".join(m.value for m in app.markdown)
+        self.assertIn("drag to rotate", text)
+        self.assertIn("Social norms saved on the previous page", text)
+        self.assertTrue(any("No social norms were saved" in caption.value for caption in app.caption))
 
     def test_no_consent_moves_to_exit_page(self):
         app = self.app()

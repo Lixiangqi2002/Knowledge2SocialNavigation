@@ -11,10 +11,10 @@ from user_study import app
 class ProlificPathTests(unittest.TestCase):
     def test_completion_codes_are_distinct(self) -> None:
         paths = {
-            app.PROLIFIC_NO_CONSENT_URL: "CNGN0SF4",
-            app.PROLIFIC_SCREENOUT_URL: "CAGECZFR",
-            app.PROLIFIC_ATTENTION_URL: "CANEXTUD",
-            app.PROLIFIC_COMPLETION_URL: "CGLII65Y",
+            app.PROLIFIC_NO_CONSENT_URL: "C1FLU6PE",
+            app.PROLIFIC_SCREENOUT_URL: "CII5ZLNK",
+            app.PROLIFIC_ATTENTION_URL: "C1E1NEOX",
+            app.PROLIFIC_COMPLETION_URL: "CHFT2RMF",
         }
         self.assertEqual(len(paths), 4)
         for url, code in paths.items():
