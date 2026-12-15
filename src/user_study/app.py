@@ -3478,26 +3478,32 @@ def render_counterfactual_scene_review(
                 if robot_task(main_scene) != robot_task(other_scene):
                     st.markdown(f"**Robot task for this image:** {robot_task(other_scene)}")
             prefix = f"comparison_{scene_id}_{other_id}"
-            difference = limited_text_area(
-                "What is the clearest change from the original image or task?",
-                value=str(saved.get("most_obvious_difference", "")),
-                key=f"{prefix}_difference", limit=15, height=68,
-            )
-            social_change = limited_text_area(
-                "What social norm or social information changes? Write No change if needed.",
-                value=str(saved.get("social_change", "")),
-                key=f"{prefix}_social_change", limit=15, height=68,
-            )
+            difference_column, social_column, action_column = st.columns(3, gap="medium")
+            with difference_column:
+                difference = limited_text_area(
+                    "What changed most?",
+                    value=str(saved.get("most_obvious_difference", "")),
+                    key=f"{prefix}_difference", limit=15, height=68,
+                )
+            with social_column:
+                social_change = limited_text_area(
+                    "What social norm or information changes?",
+                    value=str(saved.get("social_change", "")),
+                    placeholder="Write No change if needed.",
+                    key=f"{prefix}_social_change", limit=15, height=68,
+                )
             previous_action = saved.get("robot_action") or " ".join(
                 str(saved.get(name, "")).strip()
                 for name in ("movement", "communication", "coordination")
                 if str(saved.get(name, "")).strip()
             )
-            action = limited_text_area(
-                "What should the robot do now? Include speaking or coordinating only if needed.",
-                value=str(previous_action), key=f"{prefix}_robot_action",
-                limit=15, height=68,
-            )
+            with action_column:
+                action = limited_text_area(
+                    "What should the robot do, say, or coordinate?",
+                    placeholder="Include only what is needed.",
+                    value=str(previous_action), key=f"{prefix}_robot_action",
+                    limit=15, height=68,
+                )
             pending_reviews[other_id] = {
                 "answer_format": "short_comparison_cards_v2",
                 "comparison_type": "robot_task" if task_only else "image",
