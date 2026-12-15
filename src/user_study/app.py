@@ -57,6 +57,8 @@ from user_study.private_dataset import (
     image_keys_from_folder,
     image_keys_from_repo,
 )
+from user_study.dataset_questionnaire import render_dataset_questionnaire
+from huggingface_hub.errors import EntryNotFoundError
 
 
 HERE = Path(__file__).resolve().parent
@@ -7449,21 +7451,54 @@ def render_dataset_image_entry() -> None:
             st.query_params["scene"] = scene_name
             st.query_params["image"] = selected[1]
     group, image_id = selected
+    dataset = None if use_local else PrivateImageDataset(token, repo)
+
+    def selected_file(file_group: str, file_image: str, suffix: str) -> Path:
+        if use_local:
+            return MAINTAINED_DATA_ROOT / file_group / f"{file_image}{suffix}"
+        assert dataset is not None
+        return dataset.file(file_group, file_image, suffix)
+
     try:
-        image_path = (
-            MAINTAINED_DATA_ROOT / group / f"{image_id}.png"
-            if use_local else PrivateImageDataset(token, repo).file(group, image_id, ".png")
-        )
+        image_path = selected_file(group, image_id, ".png")
+        boxes_path = selected_file(group, image_id, ".yoloe_bbox.json")
+        review_path = selected_file(group, image_id, "_person_review.json")
+        boxes = json.loads(boxes_path.read_text(encoding="utf-8"))
+        review = json.loads(review_path.read_text(encoding="utf-8"))
     except Exception:
-        st.error("This image could not be loaded. Please try again later.")
+        st.error("This image or its person review could not be loaded. Please try again later.")
         return
-    st.title("Know2SocNav questionnaire")
-    st.image(str(image_path), width=900)
-    proposal_path = MAINTAINED_DATA_ROOT / group / f"{image_id}.image_proposal.json"
-    if use_local and proposal_path.is_file():
-        st.info("The image proposal is present. The review pages for this image are being prepared.")
-    else:
-        st.info("The review questions for this image are being prepared.")
+    image_sha256 = hashlib.sha256(image_path.read_bytes()).hexdigest()
+    if any(record.get("image_sha256") != image_sha256 for record in (boxes, review)):
+        st.error("The person records do not match this image.")
+        return
+    try:
+        proposal_path = selected_file(group, image_id, ".image_proposal.json")
+        proposal = json.loads(proposal_path.read_text(encoding="utf-8"))
+    except (FileNotFoundError, EntryNotFoundError):
+        proposal = {}
+    except Exception:
+        st.error("The image proposal could not be read. Please try again later.")
+        return
+    if proposal and proposal.get("image_sha256") != image_sha256:
+        st.warning("This image's proposal does not match the image and was not used.")
+        proposal = {}
+    if not DESIGNER_MODE:
+        st.html("<style>[data-testid='stSidebar'], "
+                "[data-testid='collapsedControl'] {display:none!important}</style>")
+    st.session_state.setdefault("page_zero_complete", False)
+    if not st.session_state.page_zero_complete:
+        render_page_zero(False)
+        return
+    render_dataset_questionnaire(
+        group=group, image_id=image_id, image_path=image_path,
+        boxes=boxes, review=review, proposal=proposal,
+        image_keys=keys,
+        load_image=lambda other_group, other_id: selected_file(
+            other_group, other_id, ".png"
+        ),
+        designer=DESIGNER_MODE,
+    )
 
 
 def main() -> None:

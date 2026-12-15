@@ -38,7 +38,10 @@ class PrivateImageDataset:
         image_path = f"{category}/{group_name}/{image_id}.png"
         if not IMAGE_NAME.fullmatch(image_path):
             raise ValueError("Invalid image selection.")
-        if suffix not in {".png", ".image_proposal.json", ".yoloe_bbox.json"}:
+        if suffix not in {
+            ".png", ".image_proposal.json", ".yoloe_bbox.json",
+            "_person_review.json",
+        }:
             raise ValueError("Unsupported questionnaire file.")
         path = f"{category}/{group_name}/{image_id}{suffix}"
         return Path(hf_hub_download(
