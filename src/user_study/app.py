@@ -2345,7 +2345,7 @@ def render_space_and_action(study: dict[str, Any], scene_id: str) -> None:
     }
     with st.container(border=True):
         st.markdown("**Your previous answer:**")
-        st.caption("These are the details you reviewed and the social information you wrote. Use them to explain your own answer below.")
+        st.caption("These are the details you reviewed and the social information you wrote. Select the answers that support each action below.")
         if not reasoning_links:
             st.caption("No social norms were saved on the previous page. You can still give your own answer below.")
         for link in reasoning_links:
