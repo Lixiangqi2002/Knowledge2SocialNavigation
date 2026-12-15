@@ -80,7 +80,10 @@ VISIBLE_DESIGN_STAGES = (0, 1, 2, 4, 7, 8)
 DESIGNER_MODE = os.getenv("KNOW2SOCNAV_DESIGNER_MODE", "0") == "1"
 PUBLIC_B0_MODE = os.getenv("KNOW2SOCNAV_PUBLIC_B0", "0") == "1"
 CONSENT_FINALIZED = os.getenv("KNOW2SOCNAV_CONSENT_FINALIZED", "0") == "1"
+# Before enabling formal recruitment, verify the current ethics reference, retention
+# period, database hosting/transfer wording, Prolific details, and approved copy.
 APPROVED_CONSENT_FILE = HERE / "participant_information_approved.md"
+PARTICIPANT_INFORMATION_FILE = HERE / "participant_information.md"
 INTRO_VIDEO_URL = "https://www.youtube.com/watch?v=ugOHxveRiyM"
 PROLIFIC_NO_CONSENT_URL = "https://app.prolific.com/submissions/complete?cc=CNGN0SF4"
 PROLIFIC_SCREENOUT_URL = "https://app.prolific.com/submissions/complete?cc=CAGECZFR"
@@ -7328,26 +7331,11 @@ def render_page_zero(formal_mode: bool) -> None:
         "people and respect the space around them."
     )
     st.video(INTRO_VIDEO_URL, width=880)
-    st.subheader("Study information and consent")
-    st.write("Read the information on this page before you decide.")
-    if consent_ready:
-        st.markdown(APPROVED_CONSENT_FILE.read_text(encoding="utf-8"))
-    else:
-        st.write(
-            "Taking part is your choice. Close this page to stop before you submit. "
-            "If you submit, we save your answers and submission time in a private research database. "
-            "We do not save your name or Prolific ID with your answers. "
-            "Do not include identifying details in your answers. "
-            "Because we cannot link a saved response back to you, we may not be able to remove it later. "
-            "Results may appear in a thesis or publication without naming you. "
-            "The payment is shown on Prolific."
-        )
-        st.markdown(
-            "Questions about the study? Contact Li Xiangqi at "
-            "[xiangqi.1.li@kcl.ac.uk](mailto:xiangqi.1.li@kcl.ac.uk) or "
-            "Dr Oya Celiktutan at "
-            "[oya.celiktutan@kcl.ac.uk](mailto:oya.celiktutan@kcl.ac.uk)."
-        )
+    if not consent_ready:
+        st.info("Preview information sheet. Formal recruitment is not enabled until the final sheet is approved.")
+    information_file = APPROVED_CONSENT_FILE if consent_ready else PARTICIPANT_INFORMATION_FILE
+    st.markdown(information_file.read_text(encoding="utf-8"))
+    st.subheader("Consent")
     st.write("Select Yes only if you understand the information above and choose to take part.")
 
     consent = st.radio(
