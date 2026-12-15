@@ -74,6 +74,10 @@ PUBLIC_B0_MODE = os.getenv("KNOW2SOCNAV_PUBLIC_B0", "0") == "1"
 CONSENT_FINALIZED = os.getenv("KNOW2SOCNAV_CONSENT_FINALIZED", "0") == "1"
 APPROVED_CONSENT_FILE = HERE / "participant_information_approved.md"
 INTRO_VIDEO_URL = "https://www.youtube.com/watch?v=ugOHxveRiyM"
+STUDY_INFORMATION_URL = (
+    "https://github.com/Lixiangqi2002/Knowledge2SocialNavigation/"
+    "blob/main/src/user_study/participant_information.md"
+)
 PROLIFIC_NO_CONSENT_URL = "https://app.prolific.com/submissions/complete?cc=CNGN0SF4"
 PROLIFIC_SCREENOUT_URL = "https://app.prolific.com/submissions/complete?cc=CAGECZFR"
 ATTITUDE_OPTIONS = (
@@ -764,12 +768,6 @@ def initialise_state(study: dict[str, Any]) -> None:
     st.session_state.setdefault("questionnaire_stage", 0)
     st.session_state.setdefault("answers", {})
     st.session_state.setdefault("answers_by_scene", {})
-    prolific_id = str(st.query_params.get("PROLIFIC_PID", "")).strip()
-    st.session_state.setdefault("participant_id", prolific_id or f"preview-{uuid4().hex}")
-    if prolific_id and not st.session_state.get("page_zero_complete", False):
-        st.session_state.participant_id = prolific_id
-    st.session_state.setdefault("prolific_study_id", str(st.query_params.get("STUDY_ID", "")).strip())
-    st.session_state.setdefault("prolific_session_id", str(st.query_params.get("SESSION_ID", "")).strip())
     st.session_state.setdefault("page_zero_complete", False)
     st.session_state.setdefault("candidate_count", 5)
     st.session_state.setdefault("reasoning_evidence_count", 20)
@@ -6999,14 +6997,8 @@ def finish_questionnaire(study: dict[str, Any], scene_id: str) -> None:
     if not DESIGNER_MODE and not st.session_state.get("preview_only", False):
         scene = study["scenes"][scene_id]
         payload = {
-            "schema_version": "0.7",
+            "schema_version": "0.8",
             "study_id": study["study_id"],
-            "participant_id": st.session_state.participant_id,
-            "prolific_pid_hash": hashlib.sha256(
-                st.session_state.participant_id.encode("utf-8")
-            ).hexdigest()[:12],
-            "prolific_study_id": st.session_state.prolific_study_id,
-            "prolific_session_id": st.session_state.prolific_session_id,
             "consent": st.session_state.get("consent_record", {}),
             "robot_attitude": st.session_state.get("robot_attitude", ""),
             "image_id": scene_id,
@@ -7017,9 +7009,6 @@ def finish_questionnaire(study: dict[str, Any], scene_id: str) -> None:
             "robot_task": scene.get("robot_task", study.get("robot_task", "")),
             "answers": st.session_state.answers,
         }
-        if not str(payload["participant_id"]).strip():
-            st.error("Enter your participant ID before you submit the questionnaire.")
-            return
         st.session_state.setdefault("pending_response_id", uuid4().hex)
         try:
             stored = save_response(
@@ -7259,31 +7248,27 @@ def render_page_zero(formal_mode: bool) -> None:
         "explain which social norms the robot should follow, and say how it should move "
         "to continue its task. You will also review possible robot actions and related images."
     )
-    st.caption("This video is hosted by YouTube. Loading this page can connect your browser to YouTube.")
+    st.write(
+        "Robots can help in busy places. In a hospital, a robot might deliver supplies "
+        "or medicine, or help someone find a room. To do that well, it needs to notice "
+        "people and respect the space around them."
+    )
     st.video(INTRO_VIDEO_URL, width=880)
     st.subheader("Study information and consent")
+    st.markdown(f"Please read the [study information]({STUDY_INFORMATION_URL}) before you decide.")
     if consent_ready:
         st.markdown(APPROVED_CONSENT_FILE.read_text(encoding="utf-8"))
     else:
         st.write(
-            "Please read this study information before you decide. You will review "
-            "AI-generated indoor scenes, describe the people and activities you see, "
-            "and explain what social norms and space a robot should respect. "
-            "You will also review possible robot actions."
-        )
-        st.write(
             "Taking part is your choice. You can stop before submitting by closing this page. "
-            "If you submit, we save your answers, the Prolific participant, study, and "
-            "session IDs supplied in your study link, and a submission timestamp in a "
-            "private research database. "
-            "You do not need to enter an ID, name, or email. We also save a short hash "
-            "of the Prolific ID. Because we save the ID, "
-            "your responses are pseudonymous, not fully anonymous."
+            "If you submit, we save your answers and a submission time in a private research "
+            "database. We do not save your name or Prolific ID with your answers. "
+            "Please do not type names or other identifying details in your answers."
         )
         st.write(
-            "If you want to ask us to remove a submitted response, contact the researcher "
-            "and provide your Prolific ID. We may not be able to remove a response after "
-            "it has been de-identified or combined with other responses for analysis. "
+            "We do not keep a link between your answers and your Prolific ID. "
+            "We may not be able to remove a response after it has been de-identified "
+            "or combined with other responses for analysis. "
             "Results may be reported in a thesis or academic publications without naming participants. "
             "The study payment is shown on the Prolific study page."
         )
@@ -7298,7 +7283,7 @@ def render_page_zero(formal_mode: bool) -> None:
         "- You read and understood the study information above.\n"
         "- You choose to take part.\n"
         "- You know that you can stop before submitting.\n"
-        "- You know that we save your answers, Prolific ID, and timestamp for research."
+        "- You know that we save your answers in anonymised form, without your name or Prolific ID."
     )
 
     with st.form("page_zero_form"):
@@ -7348,8 +7333,8 @@ def render_page_zero(formal_mode: bool) -> None:
     if formal_mode and not preview_only and not consent_ready:
         st.error("The study information is not ready for Prolific participants.")
         return
-    if formal_mode and not preview_only and not re.fullmatch(r"[A-Za-z0-9]{24}", str(st.session_state.participant_id)):
-        st.error("Open this questionnaire through Prolific so your participant ID is recorded.")
+    if formal_mode and not preview_only and not re.fullmatch(r"[A-Za-z0-9]{24}", str(st.query_params.get("PROLIFIC_PID", "")).strip()):
+        st.error("Open this questionnaire through Prolific using your study link.")
         return
     if formal_mode and not preview_only and not os.getenv(
         "KNOW2SOCNAV_PROLIFIC_COMPLETION_URL", ""
@@ -7433,7 +7418,7 @@ def main() -> None:
             st.session_state.group_selector = "sample"
     if st.session_state.get("active_group") != selected_group:
         for key in list(st.session_state):
-            if key not in {"access_granted", "participant_id", "group_selector"}:
+            if key not in {"access_granted", "group_selector"}:
                 del st.session_state[key]
         st.session_state.active_group = selected_group
 

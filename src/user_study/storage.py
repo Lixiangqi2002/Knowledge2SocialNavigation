@@ -7,7 +7,6 @@ from dataclasses import dataclass
 import json
 import os
 from pathlib import Path
-import re
 from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote
@@ -53,11 +52,6 @@ def storage_is_ready() -> bool:
     )
 
 
-def _safe_participant_id(value: str) -> str:
-    cleaned = re.sub(r"[^A-Za-z0-9_-]+", "_", value.strip())
-    return cleaned.strip("_")[:60] or "anonymous"
-
-
 def _write_to_supabase(saved: dict[str, Any]) -> None:
     project_url = os.environ.get("KNOW2SOCNAV_SUPABASE_URL", "").strip().rstrip("/")
     secret_key = os.environ.get("KNOW2SOCNAV_SUPABASE_SECRET_KEY", "").strip()
@@ -66,7 +60,8 @@ def _write_to_supabase(saved: dict[str, Any]) -> None:
 
     row = {
         "response_id": saved["response_id"],
-        "participant_id": saved["participant_id"],
+        # The existing database column is required, but must not contain a Prolific ID.
+        "participant_id": "anonymous",
         "image_id": saved["image_id"],
         "submitted_at_utc": saved["submitted_at_utc"],
         "payload": saved,
@@ -126,11 +121,14 @@ def save_response(
     payload: dict[str, Any], *, response_id: str | None = None
 ) -> StoredResponse:
     now = datetime.now(timezone.utc)
-    participant_id = _safe_participant_id(str(payload.get("participant_id", "")))
-    response_id = response_id or (
-        f"{now:%Y%m%dT%H%M%SZ}_{participant_id}_{uuid4().hex[:8]}"
-    )
-    saved = dict(payload)
+    response_id = response_id or uuid4().hex
+    # Do not persist platform identifiers, even if an older caller supplies them.
+    excluded_keys = {"participant_id", "session_id"}
+    saved = {
+        key: value
+        for key, value in payload.items()
+        if key.lower() not in excluded_keys and not key.lower().startswith("prolific_")
+    }
     saved["response_id"] = response_id
     saved["submitted_at_utc"] = now.isoformat()
     json_text = json.dumps(saved, indent=2, ensure_ascii=False) + "\n"
