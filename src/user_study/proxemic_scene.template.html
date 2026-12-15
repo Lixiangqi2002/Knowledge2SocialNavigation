@@ -56,8 +56,8 @@
           sun.shadow.camera.left = -9; sun.shadow.camera.right = 9;
           sun.shadow.camera.top = 6; sun.shadow.camera.bottom = -6;
           scene.add(sun);
-          const groundWidth = spatial ? 7 : 17;
-          const groundDepth = spatial ? 5.2 : 6.8+(rows-1)*3.4;
+          const groundWidth = spatial ? Math.max(7,...people.map(p=>2*Math.abs(p.x-centerX)+3)) : 17;
+          const groundDepth = spatial ? Math.max(5.2,...people.map(p=>2*Math.abs(p.z-centerZ)+3)) : 6.8+(rows-1)*3.4;
           const ground = new THREE.Mesh(new THREE.PlaneGeometry(groundWidth,groundDepth), new THREE.MeshStandardMaterial({color:'#edf2f4', roughness:1}));
           ground.rotation.x = -Math.PI / 2;
           ground.position.set(centerX,0,centerZ);
@@ -186,8 +186,8 @@
           const render = () => {
             const aspect=stage.clientWidth/stage.clientHeight || 2;
             if (viewMode==='top') {
-              const halfWidth=(spatial?3.5:8.7)*zoom;
-              const halfHeight=Math.max(halfWidth/aspect,spatial?2.2:2.7+(rows-1)*1.7)*zoom;
+              const halfWidth=(spatial?groundWidth/2:8.7)*zoom;
+              const halfHeight=Math.max(halfWidth/aspect,spatial?groundDepth/2:2.7+(rows-1)*1.7)*zoom;
               topCamera.left=-halfWidth; topCamera.right=halfWidth;
               topCamera.top=halfHeight; topCamera.bottom=-halfHeight;
               topCamera.updateProjectionMatrix();

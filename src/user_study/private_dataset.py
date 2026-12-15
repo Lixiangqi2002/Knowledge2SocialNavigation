@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 import time
 
-from huggingface_hub import HfApi, hf_hub_download
+from huggingface_hub import HfApi, snapshot_download
 
 
 DEFAULT_REPO = "SelinaXiangqi/knowledge-to-social-navigation-assets"
@@ -40,16 +40,23 @@ class PrivateImageDataset:
             raise ValueError("Invalid image selection.")
         if suffix not in {
             ".png", ".image_proposal.json", ".image_generation.json", ".yoloe_bbox.json",
-            "_person_review.json",
+            "_person_review.json", ".knowledge_claims.json", ".knowledge_instructions.json",
+            "_human_orientation.json", "_human_pose.json", ".depth.json",
+            "_depth.png",
         }:
             raise ValueError("Unsupported questionnaire file.")
         path = f"{category}/{group_name}/{image_id}{suffix}"
-        return Path(hf_hub_download(
-            repo_id=self.repo_id,
-            filename=path,
-            repo_type="dataset",
-            token=self.token,
-        ))
+        root = _download_group(self.token, self.repo_id, group, int(time.monotonic() // 300))
+        result = root / path
+        if not result.is_file():
+            raise FileNotFoundError(f"Study material is missing: {path}")
+        return result
+
+
+@lru_cache(maxsize=32)
+def _download_group(token: str, repo: str, group: str, window: int) -> Path:
+    return Path(snapshot_download(repo_id=repo, repo_type="dataset", token=token,
+                                  allow_patterns=[f"{group}/*"], max_workers=8))
 
 
 @lru_cache(maxsize=8)

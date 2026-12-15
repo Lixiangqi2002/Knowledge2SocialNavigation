@@ -4,27 +4,56 @@ from __future__ import annotations
 
 import json
 import hashlib
+import math
 from pathlib import Path
 
 from PIL import Image
+import numpy as np
 
 
 TEMPLATE = Path(__file__).with_name("proxemic_scene.template.html")
-SAMPLE_POSE = Path(__file__).with_name("proxemic_b0_pose.json")
 
 
 def estimated_pose(raw_image_path: Path | None, person_ids: list[str]) -> dict[str, dict] | None:
-    """Use the B0 pilot only when the exact source image and IDs match."""
-    if raw_image_path is None or raw_image_path.name != "B0_rgb.png":
+    """Use the current image's reviewed boxes, depth and orientation."""
+    if raw_image_path is None or not raw_image_path.is_file():
         return None
-    if not raw_image_path.is_file() or not SAMPLE_POSE.is_file():
+    stem = raw_image_path.stem
+    paths = {"review": raw_image_path.with_name(stem + "_person_review.json"),
+             "boxes": raw_image_path.with_name(stem + ".yoloe_bbox.json"),
+             "orientation": raw_image_path.with_name(stem + "_human_orientation.json"),
+             "depth": raw_image_path.with_name(stem + "_depth.png")}
+    if not all(path.is_file() for path in paths.values()):
         return None
-    pilot = json.loads(SAMPLE_POSE.read_text(encoding="utf-8"))
-    if hashlib.sha256(raw_image_path.read_bytes()).hexdigest() != pilot["image_sha256"]:
+    review = json.loads(paths["review"].read_text())
+    boxes = json.loads(paths["boxes"].read_text())
+    orientation = json.loads(paths["orientation"].read_text())
+    image_hash = hashlib.sha256(raw_image_path.read_bytes()).hexdigest()
+    if (boxes.get("image_sha256") != image_hash or review.get("image_sha256") != image_hash
+            or orientation.get("source_image_sha256") != image_hash):
         return None
-    if not set(person_ids).issubset(pilot["people"]):
-        return None
-    return pilot["people"]
+    depth = np.asarray(Image.open(paths["depth"]), dtype=float) / 1000
+    height, width = depth.shape
+    mapping = review.get("reviewed_id_to_source_id") or {}
+    detections = {item["id"]: item["box_xyxy"] for item in boxes.get("detections") or []}
+    result = {}
+    for person_id in person_ids:
+        source_id = mapping.get(person_id)
+        if source_id not in detections:
+            return None
+        left, top, right, bottom = detections[source_id]
+        cx, cy = (left + right) / 2, top + (bottom - top) * .45
+        rx, ry = max(2, (right - left) * .15), max(2, (bottom - top) * .12)
+        patch = depth[max(0,int(cy-ry)):min(height,int(cy+ry)+1),
+                      max(0,int(cx-rx)):min(width,int(cx+rx)+1)]
+        valid = patch[np.isfinite(patch) & (patch > 0)]
+        distance = float(np.median(valid)) if valid.size else 4.0
+        yaw = ((orientation.get("people") or {}).get(source_id, {}).get("combined") or {}).get("yaw_rad")
+        result[person_id] = {
+            "camera_x_m": (cx / width - .5) * 2 * math.tan(math.radians(30)) * distance,
+            "camera_depth_m": distance, "facing": float(yaw) if yaw is not None else 0.0,
+        }
+    return result or None
 
 
 def scene_html(
@@ -57,15 +86,10 @@ def scene_html(
             }
         if pose:
             estimate = pose[person_id]
-            shoulders = estimate["shoulder_x_px"]
-            shoulder_middle = sum(shoulders) / 2
-            shoulder_width = abs(shoulders[0] - shoulders[1])
-            # A 2D pose cue, not a measured 3D body orientation.
-            heading = 2 * (estimate["nose_x_px"] - shoulder_middle) / shoulder_width
             person.update({
                 "x": estimate["camera_x_m"],
                 "z": center_depth - estimate["camera_depth_m"],
-                "facing": max(-1.2, min(1.2, heading)),
+                "facing": estimate["facing"],
                 "spatial": True,
             })
         people.append(person)

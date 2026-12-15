@@ -68,6 +68,16 @@ def _person_fields(proposal: dict[str, Any]) -> dict[str, str]:
     }
 
 
+def task_condition(draft: dict[str, Any]) -> bool:
+    """Recognize explicit task types and older task-labelled conditions."""
+    kind = str(draft.get("condition_type") or "")
+    if kind:
+        return kind == "robot_task"
+    target = str(draft.get("target_condition") or "").lower()
+    return "task" in target and "setting" not in target and (
+        "robot" in target or target.startswith("delivery task"))
+
+
 def _condition(generation: dict[str, Any], image_id: str) -> tuple[str, str]:
     if image_id == "B0":
         return "baseline", ""
@@ -77,7 +87,8 @@ def _condition(generation: dict[str, Any], image_id: str) -> tuple[str, str]:
     condition_id = str(condition.get("condition_id") or "")
     target = str(condition.get("target_condition") or "")
     for draft in (before.get("source_draft") or {}).get("counterfactuals") or []:
-        if str(draft.get("condition_id") or "") == condition_id:
+        if ((condition_id and str(draft.get("condition_id") or "") == condition_id)
+                or (target and str(draft.get("target_condition") or "") == target)):
             return str(draft.get("condition_type") or "counterfactual"), target
     return "counterfactual", target
 
@@ -91,6 +102,7 @@ def build_dataset_study(
     scenes: dict[str, Any] = {}
     proposals: dict[str, Any] = {}
     groups: dict[str, Any] = {}
+    task_counterfactuals: list[dict[str, Any]] = []
     for image_id in image_ids:
         def optional(suffix: str) -> dict[str, Any]:
             try:
@@ -108,6 +120,20 @@ def build_dataset_study(
             proposal_path = None
             image_proposal = {}
         generation = optional(".image_generation.json")
+        if not task_counterfactuals:
+            drafts = ((generation.get("pre_generation") or {}).get("source_draft") or {}).get("counterfactuals") or []
+            for condition_number, draft in enumerate(drafts, 1):
+                if not task_condition(draft):
+                    continue
+                for alternative_number, alternative in enumerate(draft.get("alternatives") or [], 1):
+                    task = str(alternative.get("value") or "").strip()
+                    if task:
+                        task_counterfactuals.append({
+                            "id": f"task_{condition_number}_{alternative_number}",
+                            "robot_task": task,
+                            "source_generation": str(file_for(image_id, ".image_generation.json")),
+                            "target_condition": str(draft.get("target_condition") or ""),
+                        })
         actual_hash = hashlib.sha256(image_path.read_bytes()).hexdigest()
         image_ids_map = review.get("reviewed_id_to_source_id") or {}
         if not isinstance(image_ids_map, dict):
@@ -131,12 +157,20 @@ def build_dataset_study(
         valid_offline_review = False
         if valid_proposal and proposal_path is not None:
             try:
+                file_for(image_id, ".knowledge_claims.json")
+                file_for(image_id, ".knowledge_instructions.json")
                 load_offline_reviews(
                     group, image_id, actual_hash, str(proposal_path)
                 )
                 valid_offline_review = True
-            except (OSError, ValueError, KeyError, TypeError):
+            except (OSError, ValueError, KeyError, TypeError, EntryNotFoundError):
                 pass
+        # These siblings also supply the numbered-dot highlights and 3D positions.
+        if valid_people:
+            optional("_human_orientation.json")
+            optional("_human_pose.json")
+            optional(".depth.json")
+            file_for(image_id, "_depth.png")
         availability = (
             "ready" if valid_people and valid_proposal and valid_offline_review else
             "person_review_mismatch" if not valid_people else
@@ -200,5 +234,6 @@ def build_dataset_study(
         "scenes": scenes,
         "vlm_proposals": proposals,
         "vlm_group_proposals": groups,
+        "task_counterfactuals": task_counterfactuals,
         "proposal_source": "Image-specific offline proposal",
     }

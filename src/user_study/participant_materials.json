@@ -1,0 +1,294 @@
+{
+  "source_filename": "Consent Form Knowledge2SocNav - anonymous consent.docx",
+  "source_sha256": "e397c571cda4cae3df6d4fe79dc2567cde22c4ef4468dd27f704cf065d67ffba",
+  "information_blocks": [
+    {
+      "type": "paragraph",
+      "text": "INFORMATION SHEET FOR PARTICIPANTS"
+    },
+    {
+      "type": "paragraph",
+      "text": "Ethical Clearance Reference Number: To be confirmed"
+    },
+    {
+      "type": "paragraph",
+      "text": "Information Sheet: 2026/12/05"
+    },
+    {
+      "type": "paragraph",
+      "text": "YOU WILL BE GIVEN A COPY OF THIS INFORMATION SHEET"
+    },
+    {
+      "type": "paragraph",
+      "text": "Title of project"
+    },
+    {
+      "type": "paragraph",
+      "text": "Knowledge-Grounded Robot Social Navigation"
+    },
+    {
+      "type": "paragraph",
+      "text": "Invitation Paragraph"
+    },
+    {
+      "type": "paragraph",
+      "text": "I invite you to take part in my PhD research at King's College London. Please read this information before you decide. It explains why I am doing the study, what you will do, and how your answers will be used. You may ask the research team questions before you decide."
+    },
+    {
+      "type": "paragraph",
+      "text": "What is the purpose of the project?"
+    },
+    {
+      "type": "paragraph",
+      "text": "This study asks how people expect a robot to move and act around others in shared indoor spaces. We will compare your own interpretation of a scene with descriptions, social knowledge, and robot actions prepared for that scene. Your answers will help us evaluate whether those materials fit what people see and support socially appropriate robot navigation."
+    },
+    {
+      "type": "paragraph",
+      "text": "Why have I been invited to take part?"
+    },
+    {
+      "type": "paragraph",
+      "text": "You are invited through Prolific to complete an English-language, image-based questionnaire. You must be an adult and meet the eligibility criteria shown in the Prolific listing. You do not need experience with robots. At the start, you will decide whether to consent and answer a question about robots operating in spaces shared with people. If you do not consent, or you select that you do not want robots to operate in these spaces, you will leave the main questionnaire. The questionnaire may also include an attention check."
+    },
+    {
+      "type": "paragraph",
+      "text": "What will happen if I take part?"
+    },
+    {
+      "type": "paragraph",
+      "text": "You will complete an online questionnaire reached through Prolific. After reading this sheet and choosing whether to take part, you may watch a short introductory video. You will view AI-generated images of shared places, such as hospital corridors and university campuses. The images may mark people with labels such as P1 and P2. You will check descriptions of the place and people, review proposed field groups and search terms, and write what social behaviour matters in the scene. You will rate how much space a robot should leave around each person and describe what the robot should do next. You will then review short social-knowledge statements and proposed robot instructions, and you may compare related images or robot tasks. Some questions ask for a choice or rating; others ask for a short written answer. The expected time is stated in the Prolific listing. You will not control a real robot. We will not record your voice or video, and we will not ask you to identify anyone shown in an image."
+    },
+    {
+      "type": "paragraph",
+      "text": "Do I have to take part?"
+    },
+    {
+      "type": "paragraph",
+      "text": "Taking part is your choice. You may stop before you submit the questionnaire by closing the page. You do not need to give a reason, and choosing not to take part will not disadvantage you. If you wish to continue, select Yes at the consent question in the online questionnaire. If you select No, you will leave the study. We will not ask for your name or signature."
+    },
+    {
+      "type": "paragraph",
+      "text": "Incentives"
+    },
+    {
+      "type": "paragraph",
+      "text": "The Prolific listing states the payment for completing the study and any payment that applies to an early screening exit. Prolific handles participation and payment separately from the research response records. You do not need to travel or pay any expenses to take part."
+    },
+    {
+      "type": "paragraph",
+      "text": "What are the possible risks of taking part?"
+    },
+    {
+      "type": "paragraph",
+      "text": "This is a minimum-risk online study. Some generated hospital or campus scenes may show people needing assistance or sharing limited space, but no graphic content is intended. You can stop before submitting if you do not wish to continue. Please do not type your name, contact details, or other identifying information in a free-text answer."
+    },
+    {
+      "type": "paragraph",
+      "text": "What are the possible benefits of taking part?"
+    },
+    {
+      "type": "paragraph",
+      "text": "There is no direct personal benefit from taking part, apart from any payment stated on Prolific. Your answers may help researchers understand how robots should navigate around people in shared spaces."
+    },
+    {
+      "type": "paragraph",
+      "text": "Data handling and confidentiality"
+    },
+    {
+      "type": "paragraph",
+      "text": "This questionnaire is part of a King's College London PhD research project. The research team will handle questionnaire data under applicable UK data-protection law. The table below explains what the questionnaire records and how the online services are used."
+    },
+    {
+      "type": "paragraph",
+      "text": "The response record contains your answers, the image or scenario you reviewed, a submission time, and a randomly generated response ID. The questionnaire does not ask you to enter your name, email address, signature, or Prolific ID, and the response record does not save a Prolific ID. Prolific handles study access and payment separately. A free-text answer could still identify someone if you include personal details, so please do not enter them."
+    },
+    {
+      "type": "paragraph",
+      "text": "Where information collected in this study is personal data, it will be handled in line with UK data-protection law, including the UK GDPR and the Data Protection Act 2018. The research team will use it to conduct and check the research."
+    },
+    {
+      "type": "paragraph",
+      "text": "The table below summarises the information collected, the services used, and how results may be reported."
+    },
+    {
+      "type": "table",
+      "rows": [
+        [
+          "Categories of Personal Data",
+          "The completed response contains answers, the image or scenario reviewed, a submission time, and a random response ID. It does not save a Prolific ID, name, email address, or signature. Please avoid entering identifying details in free text."
+        ],
+        [
+          "Data Storage",
+          "The online questionnaire is hosted on Streamlit. Its completed responses are saved in a restricted Supabase database. The research team uses a server-side key to access the database. Images and related study materials are supplied through a private Hugging Face dataset."
+        ],
+        [
+          "Data Sharing",
+          "The research team uses the answers for this study. The questionnaire and storage services process data to provide the app; participants cannot see one another’s answers. Public reports will not include names or Prolific IDs."
+        ],
+        [
+          "International Data Sharing",
+          "Because this is an online study using third-party services, processing may take place outside the UK. The research team must confirm the service locations and applicable safeguards in the approved study data-management plan before recruitment."
+        ],
+        [
+          "Data Retention",
+          "Responses will be retained under the retention schedule approved for this study and King's College London research-data requirements. The exact period must be confirmed in the approved study documents before recruitment."
+        ],
+        [
+          "Anonymity in Research Outputs",
+          "Research outputs will report combined results. Any quoted free-text answer will be checked and edited to remove identifying details. No participant name or Prolific ID will appear in an output."
+        ],
+        [
+          "Archiving/Future Use",
+          "De-identified answers or combined findings may be used in future academic analysis if permitted by the approved study documents. Direct identifiers will not be placed in public research outputs."
+        ]
+      ]
+    },
+    {
+      "type": "paragraph",
+      "text": "Further information on how King’s processes research data is available at: https://www.kcl.ac.uk/research/research-environment/rgei/research-ethics/use-of-personal-data-in-research"
+    },
+    {
+      "type": "paragraph",
+      "text": "Please contact the research team if you need more information about how this study handles your answers or if you need a copy of the linked statement."
+    },
+    {
+      "type": "paragraph",
+      "text": "What if I change my mind about taking part?"
+    },
+    {
+      "type": "paragraph",
+      "text": "You can stop before you submit the questionnaire without giving a reason. Closing the page before final submission does not add a completed response to the research response database."
+    },
+    {
+      "type": "paragraph",
+      "text": "After you submit, we may not be able to find and remove your individual response. The response record does not contain your name or Prolific ID, and responses may be de-identified or combined with others for analysis. Please decide whether to submit before you finish the questionnaire."
+    },
+    {
+      "type": "paragraph",
+      "text": "What will happen to the results of the project?"
+    },
+    {
+      "type": "paragraph",
+      "text": "We may use the results in a PhD thesis, academic papers, presentations, and project summaries. We will report combined findings and will not identify individual participants in public outputs. If we quote a written answer, we will remove any identifying details before publication."
+    },
+    {
+      "type": "paragraph",
+      "text": "Who should I contact for further information?"
+    },
+    {
+      "type": "paragraph",
+      "text": "For questions about this study, please contact:"
+    },
+    {
+      "type": "paragraph",
+      "text": "Researcher: Li Xiangqi, Department of Engineering, King's College London. Email: xiangqi.1.li@kcl.ac.uk\nSupervisor: Dr Oya Celiktutan, Department of Engineering, King's College London. Email: oya.celiktutan@kcl.ac.uk"
+    },
+    {
+      "type": "paragraph",
+      "text": "What if I have further questions, or if something goes wrong?"
+    },
+    {
+      "type": "paragraph",
+      "text": "If you have a concern or wish to complain about the study, contact the researcher, the supervisor, or the King's College London Research Ethics Office:"
+    },
+    {
+      "type": "paragraph",
+      "text": "Researcher: Li Xiangqi, Department of Engineering, King's College London. Email: xiangqi.1.li@kcl.ac.uk"
+    },
+    {
+      "type": "paragraph",
+      "text": "Supervisor: Dr Oya Celiktutan, Department of Engineering, King's College London. Email: oya.celiktutan@kcl.ac.uk\nResearch Ethics Office: rec@kcl.ac.uk"
+    },
+    {
+      "type": "paragraph",
+      "text": "Thank you for reading this information sheet and considering taking part in the study."
+    }
+  ],
+  "consent_blocks": [
+    {
+      "type": "paragraph",
+      "text": "CONSENT FORM FOR PARTICIPANTS IN RESEARCH PROJECTS "
+    },
+    {
+      "type": "paragraph",
+      "text": "Please read the Information Sheet before you decide. If you agree to take part, select Yes at the consent question in the online questionnaire."
+    },
+    {
+      "type": "table",
+      "rows": [
+        [
+          "Title of project: Knowledge-Grounded Robot Social Navigation"
+        ],
+        [
+          "Ethical review reference number: To be confirmed",
+          "Information Sheet date: 2026/12/05"
+        ],
+        [
+          "I have read the information sheet dated 2026/12/05. I understand the study and had a chance to ask questions.",
+          ""
+        ],
+        [
+          "I choose to take part. I can stop before final submission without giving a reason.",
+          ""
+        ],
+        [
+          "I understand that the saved research response is anonymous. It contains my answers, the image ID, a submission time, and a random response ID. It does not contain my name, contact details, or Prolific ID.",
+          ""
+        ],
+        [
+          "I understand that authorised King's College London staff can review anonymous study records for monitoring and audit.",
+          ""
+        ],
+        [
+          "I agree that the research team can use anonymous or combined findings for future academic research, subject to the approved study plan.",
+          ""
+        ],
+        [
+          "I will review AI-generated images, describe scenes, rate personal space, and review social knowledge and proposed robot actions.",
+          ""
+        ],
+        [
+          "I understand that the random response ID is not linked to my Prolific ID or my identity in the saved research response.",
+          ""
+        ],
+        [
+          "I will not put my name, contact details, or other identifying information in a written answer.",
+          ""
+        ],
+        [
+          "I understand that reports and publications will not identify me.",
+          ""
+        ],
+        [
+          "I understand that the research team may not be able to find or remove my answer after submission, especially after it is combined with other answers.",
+          ""
+        ],
+        [
+          "I agree that my anonymous questionnaire answers can be used for this research.",
+          ""
+        ]
+      ]
+    },
+    {
+      "type": "paragraph",
+      "text": "If you agree with these statements, select Yes in the online questionnaire. You will not be asked for your name or signature."
+    }
+  ],
+  "consent_statements": [
+    "I have read the information sheet above. I understand the study and had a chance to ask questions.",
+    "I choose to take part. I can stop before final submission without giving a reason.",
+    "I understand that the saved research response is anonymous. It contains my answers, the image ID, a submission time, and a random response ID. It does not contain my name, contact details, or Prolific ID.",
+    "I understand that authorised King's College London staff can review anonymous study records for monitoring and audit.",
+    "I agree that the research team can use anonymous or combined findings for future academic research, subject to the approved study plan.",
+    "I will review AI-generated images, describe scenes, rate personal space, and review social knowledge and proposed robot actions.",
+    "I understand that the random response ID is not linked to my Prolific ID or my identity in the saved research response.",
+    "I will not put my name, contact details, or other identifying information in a written answer.",
+    "I understand that reports and publications will not identify me.",
+    "I understand that the research team may not be able to find or remove my answer after submission, especially after it is combined with other answers.",
+    "I agree that my anonymous questionnaire answers can be used for this research."
+  ],
+  "authorized_text_replacement": {
+    "from": "information sheet dated 2026/12/05",
+    "to": "information sheet above"
+  }
+}

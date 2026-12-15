@@ -1,25 +1,20 @@
-"""Run the Know2SocNav questionnaire sample with Streamlit."""
+"""Run the image-specific Know2SocNav questionnaire with Streamlit."""
 
 from __future__ import annotations
 
-from concurrent.futures import Future, ThreadPoolExecutor
 import base64
 import copy
 from datetime import datetime, timezone
 import hashlib
-import hmac
 import html
 import json
 import logging
 from io import BytesIO
-import math
 import mimetypes
 import os
 from pathlib import Path
-from queue import Empty, Queue
 import re
 import sys
-import time
 from typing import Any
 from uuid import uuid4
 
@@ -33,17 +28,7 @@ import streamlit.components.v1 as components
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from user_study.retrieval import build_retriever
-from user_study.instruction_generation import build_instruction_generator
-from user_study.reasoning_generation import build_reasoning_chain_generator
-from user_study.generation_materials import load_generation_materials
-from user_study.knowledge_review import generate_knowledge_review
-from user_study.maintained_catalog import (
-    DATA_ROOT as MAINTAINED_DATA_ROOT,
-    group_catalog,
-    load_group_study,
-    person_color as maintained_person_color,
-)
+from user_study.maintained_catalog import DATA_ROOT as MAINTAINED_DATA_ROOT, person_color as maintained_person_color
 from user_study.storage import (
     ResponseStorageError,
     save_response,
@@ -51,7 +36,7 @@ from user_study.storage import (
     storage_is_ready,
 )
 from user_study.proxemic_3d import scene_html as proxemic_scene_html
-from user_study.offline_reviews import MissingOfflineReview, load_offline_reviews
+from user_study.offline_reviews import load_offline_reviews
 from user_study.private_dataset import (
     DEFAULT_REPO as DEFAULT_HF_DATASET_REPO,
     PrivateImageDataset,
@@ -63,7 +48,7 @@ from user_study.dataset_study import build_dataset_study
 
 HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parents[1]
-SAMPLE_DATA = HERE / "sample_data"
+ASSET_ROOT = Path()
 STAGES = (
     "Whole-scene check",
     "Person review",
@@ -78,11 +63,6 @@ STAGE_NUMBERS = ("1", "2", "3", "3", "3", "4", "4", "6")
 COMPACT_REVIEW_TITLE = "Review"
 VISIBLE_DESIGN_STAGES = (0, 1, 2, 4, 7, 8)
 DESIGNER_MODE = os.getenv("KNOW2SOCNAV_DESIGNER_MODE", "0") == "1"
-PUBLIC_B0_MODE = os.getenv("KNOW2SOCNAV_PUBLIC_B0", "0") == "1"
-CONSENT_FINALIZED = os.getenv("KNOW2SOCNAV_CONSENT_FINALIZED", "0") == "1"
-# Before enabling formal recruitment, verify the current ethics reference, retention
-# period, database hosting/transfer wording, Prolific details, and approved copy.
-APPROVED_CONSENT_FILE = HERE / "participant_information_approved.md"
 PARTICIPANT_INFORMATION_FILE = HERE / "participant_information.md"
 INTRO_VIDEO_URL = "https://www.youtube.com/watch?v=ugOHxveRiyM"
 PROLIFIC_NO_CONSENT_URL = "https://app.prolific.com/submissions/complete?cc=CNGN0SF4"
@@ -101,22 +81,9 @@ REASONING_GENERATION_VERSION = "reasoning-chain-v26-general-norm-quota-4-1"
 INSTRUCTION_GENERATION_VERSION = "instruction-generation-v6-page-three-knowledge"
 ACCESS_PASSWORD_FILE = REPO_ROOT / ".streamlit" / "access_password"
 PERSON_COLORS = (
-    (230, 57, 70),
-    (29, 108, 192),
-    (58, 150, 76),
-    (145, 76, 205),
-    (239, 127, 26),
-    (0, 153, 153),
-    (196, 74, 122),
-    (119, 119, 119),
-    (87, 91, 105),
-    (181, 166, 35),
+    (255, 35, 70), (0, 115, 255), (0, 190, 65), (175, 20, 255),
+    (255, 120, 0), (230, 200, 0), (255, 0, 190), (0, 210, 225),
 )
-
-
-@st.cache_resource
-def knowledge_review_executor() -> ThreadPoolExecutor:
-    return ThreadPoolExecutor(max_workers=4)
 
 
 def start_knowledge_review_job(
@@ -125,14 +92,6 @@ def start_knowledge_review_job(
     # The questionnaire only reads claims prepared before publication.
     # Participant edits never start retrieval or model calls.
     return
-
-
-def knowledge_review_result(kind: str) -> dict[str, Any] | None:
-    job = st.session_state.get(f"knowledge_job_{kind}", {})
-    future = job.get("future")
-    if not isinstance(future, Future) or not future.done():
-        return None
-    return future.result()
 
 
 def general_knowledge_payload(
@@ -175,29 +134,27 @@ REASONING_IMAGE_PICKER = st.components.v2.component(
         .reasoning-image { position: relative; width: 100%; line-height: 0; }
         .reasoning-image img { display: block; width: 100%; border-radius: 12px; }
         .reasoning-hotspot {
-            position: absolute; padding: 0; border: 2px solid var(--person-color);
-            border-radius: 5px; background: rgba(255, 255, 255, .03);
+            position: absolute; padding: 0; border: 0;
+            border-radius: 5px; background: transparent;
             cursor: pointer; touch-action: manipulation; transition: box-shadow .12s, background .12s;
         }
         .reasoning-hotspot:hover, .reasoning-hotspot:focus-visible,
         .reasoning-hotspot.active {
-            border-width: 4px; box-shadow: 0 0 0 3px white;
-            background: rgba(255, 255, 255, .13);
+            border: 0; box-shadow: none;
+            background-image: var(--box-image);
+            background-size: var(--box-background-size);
+            background-position: var(--box-background-position);
         }
         .reasoning-hotspot.has-selection {
-            border-width: 5px; box-shadow: 0 0 0 3px white, 0 3px 12px #0008;
-            background: rgba(255, 255, 255, .13);
+            border: 0; box-shadow: none;
         }
-        .reasoning-hotspot.has-selection.active { border-width: 6px; }
-        .reasoning-hotspot.has-selection::after {
-            content: '✓'; position: absolute; bottom: 0; right: 0;
-            padding: 4px 7px; color: white; background: #217a4c;
-            font: 700 14px sans-serif; line-height: 1;
-        }
+        .reasoning-hotspot.has-selection span { box-shadow: 0 0 0 3px white, 0 0 0 5px #217a4c; }
         .reasoning-hotspot span {
-            position: absolute; top: 0; left: 0; padding: 4px 8px;
+            position: absolute; top: 35%; left: 50%; transform: translate(-50%, -50%);
+            width: 25px; height: 25px; display: grid; place-items: center;
+            border: 2px solid white; border-radius: 50%;
             color: white; background: var(--person-color);
-            font: 700 14px sans-serif; line-height: 1.2; border-radius: 0 0 5px 0;
+            font: 700 12px sans-serif; line-height: 1;
         }
         .reasoning-scope-bar {
             display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 9px; line-height: normal;
@@ -283,6 +240,7 @@ REASONING_IMAGE_PICKER = st.components.v2.component(
                     button.classList.toggle('active', button.dataset.scope === scope);
                 }
                 wrapper.dataset.scope = scope;
+                root.querySelector('img').style.filter = scope === 'Scene' ? '' : 'saturate(.18) brightness(.72)';
                 const header = document.createElement('div');
                 header.className = 'reasoning-panel-header';
                 const title = document.createElement('span');
@@ -332,12 +290,15 @@ REASONING_IMAGE_PICKER = st.components.v2.component(
                 button.title = 'Select ' + box.id;
                 button.setAttribute('aria-label', 'Select ' + box.id);
                 button.style.setProperty('--person-color', box.color);
+                button.style.setProperty('--box-image', 'url("' + data.image + '")');
+                button.style.setProperty('--box-background-size', (10000/box.width) + '% ' + (10000/box.height) + '%');
+                button.style.setProperty('--box-background-position', (100*box.left/(100-box.width)) + '% ' + (100*box.top/(100-box.height)) + '%');
                 button.style.left = box.left + '%';
                 button.style.top = box.top + '%';
                 button.style.width = box.width + '%';
                 button.style.height = box.height + '%';
                 const label = document.createElement('span');
-                label.textContent = box.id;
+                label.textContent = box.id.replace(/^P#?/, '');
                 button.appendChild(label);
                 button.onclick = () => { scope = box.id; renderPanel(); };
                 root.appendChild(button);
@@ -437,157 +398,14 @@ GROUP_REVIEW_OPTIONS = (
 
 
 def load_study() -> dict[str, Any]:
-    active_group = st.session_state.get("active_group", "sample")
-    if active_group != "sample":
-        dataset_study = st.session_state.get("dataset_study")
-        if (isinstance(dataset_study, dict)
-                and dataset_study.get("study_id") == active_group.replace("/", "_")):
-            return dataset_study
-        return load_group_study(active_group)
-    study = json.loads(
-        (SAMPLE_DATA / "study.json").read_text(encoding="utf-8")
-    )
-    person_path = SAMPLE_DATA / "vlm_proposals_gemini_3_8_flash_v5.json"
-    if person_path.exists():
-        artifact = json.loads(person_path.read_text(encoding="utf-8"))
-        study["vlm_proposals"] = artifact.get("proposals", {})
-        study["vlm_proposal_metadata"] = {
-            key: artifact.get(key)
-            for key in (
-                "generator",
-                "provider",
-                "model",
-                "prompt_version",
-                "generated_at",
-            )
-        }
-    salient_path = SAMPLE_DATA / "vlm_proposals_luna_v6.json"
-    if salient_path.exists():
-        salient_artifact = json.loads(salient_path.read_text(encoding="utf-8"))
-        for scene_id, people in salient_artifact.get("proposals", {}).items():
-            for person_id, proposal in people.items():
-                if "current_salient_objects" not in proposal:
-                    continue
-                study.setdefault("vlm_proposals", {}).setdefault(
-                    scene_id, {}
-                ).setdefault(person_id, {})["current_salient_objects"] = (
-                    proposal["current_salient_objects"]
-                )
-        study["salient_object_proposal_metadata"] = {
-            key: salient_artifact.get(key)
-            for key in ("provider", "model", "prompt_version", "generated_at")
-        }
-    group_path = SAMPLE_DATA / "vlm_group_proposals_gemini_3_8_flash.json"
-    if group_path.exists():
-        artifact = json.loads(group_path.read_text(encoding="utf-8"))
-        study["vlm_group_proposals"] = artifact.get("proposals", {})
-        study["vlm_group_proposal_metadata"] = {
-            key: artifact.get(key)
-            for key in (
-                "generator",
-                "provider",
-                "model",
-                "prompt_version",
-                "generated_at",
-            )
-        }
-    # Keep the reviewed B0 text and retrieval groups inside this public sample.
-    # The complete maintained dataset is intentionally not part of the app repo.
-    b0_scene_path = SAMPLE_DATA / "b0_scene_review.json"
-    b0_image_path = SAMPLE_DATA / "images" / "B0_rgb.png"
-    if b0_scene_path.is_file() and b0_image_path.is_file():
-        b0_scene = json.loads(b0_scene_path.read_text(encoding="utf-8"))
-        if hashlib.sha256(b0_image_path.read_bytes()).hexdigest() == b0_scene.get(
-            "image_sha256"
-        ):
-            scene = study["scenes"]["B0"]
-            scene["whole_scene_description"] = b0_scene["whole_scene"]
-            scene["whole_scene_description_source"] = "bundled_b0_scene_review"
-            scene["spatial_setting"] = b0_scene["place"]
-            pilot_path = SAMPLE_DATA / "b0_keyword_group_pilot_v5.json"
-            if pilot_path.is_file():
-                pilot = json.loads(pilot_path.read_text(encoding="utf-8"))
-                if not pilot.get("validation_errors"):
-                    scene["retrieval_groups"] = pilot.get("groups") or []
-    # Keep the public B0 comparison self-contained. These descriptions came
-    # from the matching maintained image-information records; never attach one
-    # to a replaced image unless its exact bytes still match.
-    description_path = SAMPLE_DATA / "scene_descriptions.json"
-    if description_path.is_file():
-        descriptions = json.loads(description_path.read_text(encoding="utf-8"))
-        for scene_id, item in descriptions.items():
-            scene = study.get("scenes", {}).get(scene_id)
-            if not scene or not isinstance(item, dict):
-                continue
-            image_path = SAMPLE_DATA / str(scene.get("raw_image", ""))
-            if not image_path.is_file():
-                continue
-            if hashlib.sha256(image_path.read_bytes()).hexdigest() != item.get(
-                "image_sha256"
-            ):
-                continue
-            if item.get("whole_scene"):
-                scene["whole_scene_description"] = str(
-                    item["whole_scene"]
-                ).strip()
-                scene["whole_scene_description_source"] = (
-                    "bundled_matched_scene_description"
-                )
-    # The fixed prototype sample uses the same six source images as hospital_031.
-    # Only attach the maintained retrieval plan when the source image matches.
-    sample_source_group = MAINTAINED_DATA_ROOT / "hospital" / "hospital_031"
-    for scene_id, scene in study.get("scenes", {}).items():
-        source_path = sample_source_group / f"{scene_id}.image_information.json"
-        image_path = SAMPLE_DATA / str(scene.get("raw_image", ""))
-        if not source_path.is_file() or not image_path.is_file():
-            continue
-        source = json.loads(source_path.read_text(encoding="utf-8"))
-        if hashlib.sha256(image_path.read_bytes()).hexdigest() != (
-            source.get("image") or {}
-        ).get("sha256"):
-            continue
-        # Reuse the image-specific scene description only when this exact
-        # image matches its maintained image-information record. The sample
-        # JSON's target_condition is a condition label, not a full-scene
-        # description suitable for participant review.
-        source_scene = (source.get("luna_proposal") or {}).get("scene") or {}
-        if source_scene.get("whole_scene"):
-            scene["whole_scene_description"] = str(
-                source_scene["whole_scene"]
-            ).strip()
-            scene["whole_scene_description_source"] = (
-                "matched_image_information.luna_proposal.scene.whole_scene"
-            )
-        if source_scene.get("place"):
-            scene["spatial_setting"] = str(source_scene["place"]).strip()
-        scene["retrieval_groups"] = (
-            (source.get("luna_proposal") or {}).get("retrieval_groups") or []
-        )
-        if scene_id == "B0":
-            pilot_path = SAMPLE_DATA / "b0_keyword_group_pilot_v5.json"
-            if pilot_path.is_file():
-                pilot = json.loads(pilot_path.read_text(encoding="utf-8"))
-                if not pilot.get("validation_errors"):
-                    scene["retrieval_groups"] = pilot.get("groups") or []
-    generation_source = study.get("generation_source")
-    if isinstance(generation_source, dict):
-        # The public B0 study uses its packaged offline reviews. The full
-        # generation archive belongs to the private research dataset and is
-        # neither needed nor published with the questionnaire.
-        generation_path = REPO_ROOT / str(generation_source.get("artifact_path", ""))
-        if not PUBLIC_B0_MODE and generation_path.is_file():
-            materials, metadata = load_generation_materials(
-                REPO_ROOT, generation_source
-            )
-            study["generation_materials"] = materials
-            study["generation_material_metadata"] = metadata
-    return study
+    """Return the current image menu selection."""
+    return st.session_state.dataset_study
 
 
 def reviewed_person_ids(scene: dict[str, Any]) -> list[str]:
-    """Use the curated review order and cap one scene at ten people."""
+    """Use every person in the curated review order."""
     person_ids = scene.get("review_person_ids", scene.get("person_ids", []))
-    return [str(person_id) for person_id in person_ids[:MAX_REVIEWED_PEOPLE]]
+    return [str(person_id) for person_id in person_ids]
 
 
 def scene_condition_kind(scene: dict[str, Any]) -> str:
@@ -708,50 +526,6 @@ def focused_person_image(
     return focused_people_image(image_path, (person_id,), soft_focus)
 
 
-@st.cache_data
-def focused_person_and_group_image(
-    image_path: str,
-    person_id: str,
-    group_member_ids: tuple[str, ...],
-) -> bytes:
-    """Emphasise one person and keep their group members partly visible."""
-    image = _raw_image_for_marked(image_path)
-    muted = ImageEnhance.Color(image).enhance(0.08)
-    muted = ImageEnhance.Brightness(muted).enhance(0.58)
-
-    related_ids = tuple(
-        value for value in group_member_ids if value != person_id
-    )
-    for related_id in related_ids:
-        try:
-            focus_box = _person_box(image_path, related_id, image)
-        except ValueError:
-            continue
-        related_crop = image.crop(focus_box)
-        related_crop = ImageEnhance.Color(related_crop).enhance(0.88)
-        related_crop = ImageEnhance.Brightness(related_crop).enhance(0.98)
-        muted.paste(related_crop, focus_box)
-
-    try:
-        focus_box = _person_box(image_path, person_id, image)
-        focus_crop = image.crop(focus_box)
-        focus_crop = ImageEnhance.Color(focus_crop).enhance(1.18)
-        focus_crop = ImageEnhance.Brightness(focus_crop).enhance(1.04)
-        muted.paste(focus_crop, focus_box)
-    except ValueError:
-        pass
-
-    for member_id in (*related_ids, person_id):
-        try:
-            _draw_person_dot(muted, member_id, _person_box(image_path, member_id, image))
-        except ValueError:
-            continue
-
-    output = BytesIO()
-    muted.save(output, format="PNG")
-    return output.getvalue()
-
-
 def initialise_state(study: dict[str, Any]) -> None:
     if st.session_state.get("scene_state_ui_version") != 34:
         for key in list(st.session_state):
@@ -852,43 +626,6 @@ def reset_for_scene(
             del st.session_state[key]
 
 
-def load_preview_candidates(scene_id: str) -> None:
-    """Run live retrieval when a designer opens a later section directly."""
-    existing = st.session_state.answers.get("retrieved_candidates", [])
-    metadata = st.session_state.answers.get("retrieval_metadata", {})
-    candidate_count = int(st.session_state.get("candidate_count", 5))
-    is_live_result = (
-        bool(existing)
-        and metadata.get("graph_scope") == "full_candidate_paper_episode"
-        and metadata.get("retrieval_policy_version")
-        == "combined-direct-first-v1"
-        and int(metadata.get("requested_top_k", 0)) == candidate_count
-        and all(
-            not str(candidate.get("knowledge_id", "")).startswith("K-DEMO-")
-            for candidate in existing
-        )
-    )
-    if is_live_result:
-        return
-
-    study = load_study()
-    scene_state, scene_summary, robot_task = build_retrieval_context(
-        study, scene_id
-    )
-    try:
-        run_knowledge_retrieval(
-            image_id=scene_id,
-            scene_state=scene_state,
-            scene_summary=scene_summary,
-            robot_task=robot_task,
-            top_k=candidate_count,
-        )
-    except (RuntimeError, ValueError, OSError) as error:
-        st.session_state.answers.pop("retrieved_candidates", None)
-        st.session_state.answers.pop("retrieval_metadata", None)
-        st.session_state.answers["preview_retrieval_error"] = str(error)
-
-
 def load_preview_reasoning_chain(scene_id: str) -> None:
     """A preview reads prepared suggestions and never calls an online model."""
     return
@@ -946,150 +683,11 @@ def render_preview_navigation(first_stage: int = 1) -> None:
     with right:
         st.button(
             "Next →",
-            disabled=(
-                (
-                    current_stage == visible_stages[0]
-                    and not st.session_state.answers.get(
-                        "compact_scene_review_confirmed"
-                    )
-                )
-                or current_stage == visible_stages[-1]
-            ),
+            disabled=current_stage == visible_stages[-1],
             on_click=move_preview_stage,
             args=(1,),
             width="stretch",
         )
-
-
-def show_scene_images(study: dict[str, Any], scene_id: str) -> None:
-    scene = study["scenes"][scene_id]
-    st.image(str(SAMPLE_DATA / scene["image"]))
-
-
-def condition_change_for_scene(
-    study: dict[str, Any], scene_id: str
-) -> dict[str, Any]:
-    """Return the change already recorded when the stimulus was generated."""
-    scene = study["scenes"][scene_id]
-    recorded = generation_materials_for_scene(study, scene_id).get(
-        "condition_change", {}
-    )
-    return {
-        "target_condition": str(
-            recorded.get("target_condition")
-            or scene.get("target_condition", "")
-        ).strip(),
-        "baseline_value": str(recorded.get("baseline_value", "")).strip(),
-        "counterfactual_value": str(
-            recorded.get("counterfactual_value")
-            or scene.get("target_condition", "")
-        ).strip(),
-    }
-
-
-def render_counterfactual_comparison(
-    study: dict[str, Any], scene_id: str, placement: str
-) -> int | None:
-    """Show the baseline beside the current image and rate the recorded change."""
-    scene = study["scenes"][scene_id]
-    baseline_scene_id = str(study.get("baseline_image_id", "B0"))
-    baseline_scene = study["scenes"][baseline_scene_id]
-    change = condition_change_for_scene(study, scene_id)
-
-    st.markdown(f"**Difference to look for:** {change['target_condition']}")
-    baseline_column, current_column = st.columns(2, gap="large")
-    with baseline_column:
-        st.image(
-            str(SAMPLE_DATA / baseline_scene["raw_image"]),
-            width="stretch",
-        )
-        st.markdown(f"**Baseline:** {change['baseline_value']}")
-    with current_column:
-        st.image(str(SAMPLE_DATA / scene["raw_image"]), width="stretch")
-        st.markdown(
-            f"**Current image:** {change['counterfactual_value']}"
-        )
-
-    st.caption("1 = not visible, 5 = very clear")
-    return st.segmented_control(
-        "How clearly does the current image show this change?",
-        options=COUNTERFACTUAL_CLARITY_OPTIONS,
-        default=None,
-        key=f"counterfactual_clarity_{scene_id}_{placement}",
-        width="stretch",
-    )
-
-
-def save_counterfactual_check(
-    study: dict[str, Any], scene_id: str, placement: str, score: int
-) -> None:
-    scene = study["scenes"][scene_id]
-    change = condition_change_for_scene(study, scene_id)
-    checks = st.session_state.answers.setdefault("counterfactual_checks", {})
-    checks[scene_condition_kind(scene)] = {
-        "recorded_condition_type": scene.get("condition_type", ""),
-        "page": placement,
-        **change,
-        "clarity_score": int(score),
-    }
-
-
-def render_scene_check(study: dict[str, Any], scene_id: str) -> None:
-    """Check whether the generated image matches its broad scene description."""
-    scene = study["scenes"][scene_id]
-    condition_kind = scene_condition_kind(scene)
-    st.subheader("1. Check the whole scene")
-    counterfactual_score: int | None = None
-    scene_match_rating: str | None = None
-    if condition_kind in {"navigation", "spatial"}:
-        counterfactual_score = render_counterfactual_comparison(
-            study, scene_id, "whole_scene"
-        )
-    else:
-        st.image(
-            str(SAMPLE_DATA / scene["raw_image"]),
-            width="stretch",
-        )
-        st.markdown(f"**Expected setting:** {scene['spatial_setting']}")
-        scene_match_rating = st.radio(
-            "How much do you agree that the image matches this description?",
-            SCENE_MATCH_OPTIONS,
-            index=None,
-            key=f"field_{scene_id}_scene_match",
-        )
-    important_objects = st.text_input(
-        "Which objects stand out as important in this scene? Name them briefly.",
-        key=f"field_{scene_id}_important_objects",
-        placeholder="List only the objects that seem important.",
-    )
-    if st.button("Save this answer and review the people", type="primary"):
-        if condition_kind in {"navigation", "spatial"}:
-            if counterfactual_score is None:
-                st.warning("Select one answer before continuing.")
-                return
-            save_counterfactual_check(
-                study,
-                scene_id,
-                "whole_scene",
-                counterfactual_score,
-            )
-        elif scene_match_rating is None:
-            st.warning("Select one answer before continuing.")
-            return
-        st.session_state.answers["whole_scene_check"] = {
-            "spatial_setting": scene["spatial_setting"],
-            "agreement": (
-                int(scene_match_rating[0]) if scene_match_rating else None
-            ),
-            "check_type": (
-                "counterfactual_change"
-                if condition_kind in {"navigation", "spatial"}
-                else "scene_description"
-            ),
-            "important_objects": important_objects.strip(),
-        }
-        st.session_state.questionnaire_stage = 2
-        st.rerun()
 
 
 def compact_person_field_labels(
@@ -1163,17 +761,6 @@ def salient_object_names(value: Any) -> list[str]:
         if name and name.lower() not in unavailable
         and not re.fullmatch(r"P\d+", name, flags=re.IGNORECASE)
     ))
-
-
-def compact_person_text(
-    proposal: dict[str, Any], when: str
-) -> str:
-    """Create a readable copy of the original structured proposal."""
-    state = compact_person_fields(proposal, when)
-    return "\n".join(
-        f"{label}: {state[field_name]}"
-        for field_name, label in compact_person_field_labels(when)
-    )
 
 
 def compact_group_proposals(
@@ -1599,68 +1186,6 @@ def sync_compact_review_to_retrieval(
     }
 
 
-def compact_reasoning_answer(scene_id: str) -> dict[str, Any]:
-    """Read the short independent-reasoning fields on the combined page."""
-    details = str(
-        st.session_state.get(f"compact_{scene_id}_reasoning_details", "")
-    ).strip()
-    explanation = str(
-        st.session_state.get(f"compact_{scene_id}_reasoning_why", "")
-    ).strip()
-    social_rules = str(
-        st.session_state.get(f"compact_{scene_id}_reasoning_rules", "")
-    ).strip()
-    return {
-        "decision_factors": details,
-        "decision_evidence": explanation,
-        "selected_detail_ids": [],
-        "selected_details": [],
-        "selection_reasons": {},
-        "scope_selections": [],
-        "scope_reasoning": [],
-        "social_expectations": [],
-        "person_reasoning": {},
-        "short_reason": explanation,
-        "task_difference": "",
-        "scene_social_norms": social_rules,
-        "answer_format": "compact_combined_page",
-    }
-
-
-def compact_instruction_answer(
-    scene_id: str, person_ids: list[str]
-) -> dict[str, Any]:
-    """Read the short motion, communication, and coordination answers."""
-    communication_needed = st.session_state.get(
-        f"compact_{scene_id}_communication_needed"
-    )
-    coordination_needed = st.session_state.get(
-        f"compact_{scene_id}_coordination_needed"
-    )
-    return {
-        "motion": str(
-            st.session_state.get(f"compact_{scene_id}_motion", "")
-        ).strip(),
-        "communication_needed": communication_needed,
-        "communication": str(
-            st.session_state.get(f"compact_{scene_id}_communication", "")
-        ).strip(),
-        "communication_purpose": "",
-        "coordination_needed": coordination_needed,
-        "coordination_people": [
-            person_id
-            for person_id in st.session_state.get(
-                f"compact_{scene_id}_coordination_people", []
-            )
-            if person_id in person_ids
-        ],
-        "coordination": str(
-            st.session_state.get(f"compact_{scene_id}_coordination", "")
-        ).strip(),
-        "answer_format": "compact_combined_page",
-    }
-
-
 def reviewed_reasoning_sources(
     review: dict[str, Any], person_ids: list[str], robot_task: str = ""
 ) -> dict[str, str]:
@@ -2070,12 +1595,13 @@ def render_retrieval_plan_review(
             "Save and continue", type="primary",
             key=f"retrieval_plan_{scene_id}_attention_save",
         ):
-            if attention_answer is None:
+            if attention_answer is None and not DESIGNER_MODE:
                 st.warning("Answer the attention check before continuing.")
                 return False
-            if attention_answer != "No":
+            if attention_answer != "No" and not DESIGNER_MODE:
                 if not DESIGNER_MODE:
                     st.session_state.attention_failed = True
+                    st.session_state.terminal_exit = "attention_failed"
                     st.query_params["exit"] = "attention_failed"
                     st.rerun()
                 st.warning("The attention check was not passed.")
@@ -2241,190 +1767,6 @@ def render_retrieval_plan_review(
     return False
 
 
-def render_linked_reasoning(
-    scene_id: str, review: dict[str, Any], robot_task: str,
-    raw_image_path: Path, marked_image_path: Path,
-) -> tuple[list[dict[str, Any]], dict[str, str]]:
-    """Let one idea cite fields from several people and the whole scene."""
-    person_ids = list(review.get("people", {}))
-    sources = reviewed_reasoning_sources(review, person_ids, robot_task)
-    st.markdown(
-        "### As the robot continues its task, what social norms should it follow? "
-        "Why do you think so?"
-    )
-    st.write(
-        "Select Scene or a person in the image to view details. "
-        "Choose the details that lead you to one social norm. "
-        "You can combine the robot task, scene details, and details about several people. "
-        "Write the norm and explain why it matters here. Add 2 or 3 ideas."
-    )
-    count_key = f"reasoning_card_count_{scene_id}"
-    st.session_state.setdefault(count_key, 1)
-    idea_values_key = f"reasoning_idea_values_{scene_id}"
-    idea_values = st.session_state.setdefault(idea_values_key, {})
-    for card_id in range(1, st.session_state[count_key] + 1):
-        idea = idea_values.setdefault(str(card_id), {
-            "selected_ids": [],
-            "selection_revision": 0,
-            "scope": "Scene",
-            "social_expectation": "",
-        })
-        idea.setdefault("social_expectation", "")
-        idea.setdefault("selection_revision", 0)
-        idea["selected_ids"] = [
-            field_id for field_id in idea["selected_ids"] if field_id in sources
-        ]
-        if idea["scope"] not in ("Scene", *person_ids):
-            idea["scope"] = "Scene"
-        widget_key = f"reasoning_link_{scene_id}_{card_id}_social_expectation"
-        if widget_key in st.session_state:
-            idea["social_expectation"] = st.session_state[widget_key]
-
-    active_key = f"reasoning_active_idea_{scene_id}"
-    pending_active_key = f"reasoning_pending_active_idea_{scene_id}"
-    if pending_active_key in st.session_state:
-        st.session_state[active_key] = st.session_state.pop(pending_active_key)
-    if st.session_state[count_key] > 1:
-        if st.session_state.get(active_key, 1) > st.session_state[count_key]:
-            st.session_state[active_key] = st.session_state[count_key]
-        active_card = st.segmented_control(
-            "Edit idea",
-            options=list(range(1, st.session_state[count_key] + 1)),
-            key=active_key,
-        ) or 1
-    else:
-        active_card = 1
-        st.session_state[active_key] = 1
-    active_idea = idea_values[str(active_card)]
-
-    fields_by_scope: dict[str, list[dict[str, str]]] = {}
-    fields_by_id: dict[str, dict[str, str]] = {}
-    for field_id, source_text in sources.items():
-        scope = "Scene" if field_id.startswith("scene.") else field_id.split(".")[0]
-        when = field_id.split(".")[1] if field_id.count(".") > 1 else ""
-        label = reasoning_source_label(field_id)
-        if label.startswith("Now · "):
-            label = label.removeprefix("Now · ")
-        elif label.startswith("Next · "):
-            label = label.removeprefix("Next · ")
-        field = {
-            "id": field_id,
-            "scope": scope,
-            "group": "Now" if when == "now" else "Next" if when == "next" else "Scene",
-            "label": label,
-            "text": source_text.split(": ", 1)[-1],
-        }
-        fields_by_scope.setdefault(scope, []).append(field)
-        fields_by_id[field_id] = field
-
-    result = REASONING_IMAGE_PICKER(
-        data={
-            "image": reasoning_image_data(str(raw_image_path)),
-            "boxes": reasoning_person_boxes(
-                str(marked_image_path), tuple(person_ids)
-            ),
-            "other_scopes": ["Scene", *person_ids],
-            "fields_by_scope": fields_by_scope,
-            "fields_by_id": fields_by_id,
-            "selected_ids": active_idea["selected_ids"],
-            "selection_revision": active_idea["selection_revision"],
-            "scope": active_idea["scope"],
-            "idea_key": f"{scene_id}:{active_card}",
-        },
-        key=f"reasoning_image_picker_{scene_id}_{active_card}",
-    )
-    selection = result.get("selection")
-    if (isinstance(selection, dict)
-            and selection.get("revision") == active_idea["selection_revision"]):
-        active_idea["selected_ids"] = list(dict.fromkeys(
-            field_id for field_id in selection.get("ids", [])
-            if field_id in sources
-        ))
-        active_idea["scope"] = str(selection.get("scope", ""))
-
-    with st.container(border=True):
-        st.markdown(f"#### Idea {active_card}")
-        selected_ids = [
-            field_id for field_id in active_idea["selected_ids"]
-            if field_id in sources
-        ]
-        if selected_ids:
-            st.markdown("Details for this idea")
-            for field_id in selected_ids:
-                remove_column, detail_column = st.columns(
-                    [1, 10], vertical_alignment="center", gap="small"
-                )
-                with remove_column:
-                    if st.button(
-                        "×",
-                        key=f"reasoning_remove_{scene_id}_{active_card}_{field_id}",
-                        help=f"Remove {reasoning_source_label(field_id)}",
-                    ):
-                        active_idea["selected_ids"] = [
-                            selected_id for selected_id in active_idea["selected_ids"]
-                            if selected_id != field_id
-                        ]
-                        active_idea["selection_revision"] += 1
-                        st.rerun()
-                with detail_column:
-                    st.markdown(sources[field_id])
-        else:
-            st.caption("Select details from the image above.")
-        expectation_key = f"reasoning_link_{scene_id}_{active_card}_social_expectation"
-        st.session_state.setdefault(expectation_key, active_idea["social_expectation"])
-        active_idea["social_expectation"] = st.text_area(
-            "State the social norm and why it matters here.",
-            height=90,
-            key=expectation_key,
-        ).strip()
-
-    links: list[dict[str, Any]] = []
-    for index in range(st.session_state[count_key]):
-        card_id = index + 1
-        idea = idea_values[str(card_id)]
-        selected_ids = [field_id for field_id in idea["selected_ids"] if field_id in sources]
-        links.append(
-            {
-                "idea_id": f"R{card_id}",
-                "selected_detail_ids": selected_ids,
-                "selected_details": [
-                    {"field_id": field_id, "text": sources[field_id]}
-                    for field_id in selected_ids
-                ],
-                "social_expectation": str(idea["social_expectation"]).strip(),
-                "social_norm": str(idea["social_expectation"]).strip(),
-            }
-        )
-
-    st.session_state[idea_values_key] = idea_values
-    add_column, remove_column, _ = st.columns([2, 1.5, 2])
-    with add_column:
-        if st.button(
-            "Save idea and add another",
-            disabled=st.session_state[count_key] >= 3,
-            width="stretch",
-        ):
-            if (
-                not active_idea["selected_ids"]
-                or not active_idea["social_expectation"]
-            ):
-                st.warning("Select details and write a social norm before adding another idea.")
-            else:
-                active_idea["saved"] = True
-                st.session_state[count_key] += 1
-                st.session_state[pending_active_key] = st.session_state[count_key]
-                st.rerun()
-    with remove_column:
-        if st.button("Remove last idea", disabled=st.session_state[count_key] <= 1):
-            idea_values.pop(str(st.session_state[count_key]), None)
-            st.session_state[count_key] -= 1
-            st.session_state[pending_active_key] = min(
-                active_card, st.session_state[count_key]
-            )
-            st.rerun()
-    return links, sources
-
-
 def render_compact_scene_review(
     study: dict[str, Any], scene_id: str
 ) -> None:
@@ -2434,8 +1776,8 @@ def render_compact_scene_review(
     proposals = study.get("vlm_proposals", {}).get(proposal_scene_id, {})
     person_ids = reviewed_person_ids(scene)
     groups = compact_group_proposals(study, scene_id)
-    raw_image_path = SAMPLE_DATA / scene["raw_image"]
-    marked_image_path = SAMPLE_DATA / scene["image"]
+    raw_image_path = ASSET_ROOT / scene["raw_image"]
+    marked_image_path = ASSET_ROOT / scene["image"]
     initialise_compact_review_fields(study, scene_id)
 
     st.subheader(f"1. {COMPACT_REVIEW_TITLE}")
@@ -2496,7 +1838,7 @@ def render_compact_scene_review(
         st.markdown("### People review")
         person_tabs = st.tabs(
             person_ids, key=f"compact_people_review_tabs_{scene_id}"
-        )
+        ) if person_ids else []
         compact_person_answers: dict[str, dict[str, Any]] = {}
         for person_id, person_tab in zip(person_ids, person_tabs):
             with person_tab:
@@ -2557,7 +1899,7 @@ def render_compact_scene_review(
 
     quality_rating = None
     weak_fields: list[str] = []
-    if not DESIGNER_MODE:
+    with st.container():
         st.markdown("### Overall review")
         quality_rating = st.segmented_control(
             "How accurate are the suggestions overall?",
@@ -2748,7 +2090,7 @@ def render_proxemic_annotation(
         for person_id in person_ids
     }
     scene_markup, scene_height = proxemic_scene_html(
-        person_ids, displayed_scores, PERSON_COLORS, raw_image_path
+        person_ids, displayed_scores, tuple(person_color(pid) for pid in person_ids), raw_image_path
     )
     image_column, scene_column = st.columns(2, gap="medium")
     with image_column:
@@ -2764,8 +2106,8 @@ def render_user_answer(study: dict[str, Any], scene_id: str) -> None:
     """Collect linked independent reasoning before system suggestions appear."""
     scene = study["scenes"][scene_id]
     person_ids = reviewed_person_ids(scene)
-    marked_image_path = SAMPLE_DATA / scene["image"]
-    raw_image_path = SAMPLE_DATA / scene["raw_image"]
+    marked_image_path = ASSET_ROOT / scene["image"]
+    raw_image_path = ASSET_ROOT / scene["raw_image"]
     if not st.session_state.answers.get("compact_scene_review_confirmed"):
         st.info("Confirm the scene and people before writing your answer.")
         return
@@ -2788,8 +2130,8 @@ def render_space_and_action(study: dict[str, Any], scene_id: str) -> None:
         return
     scene = study["scenes"][scene_id]
     person_ids = reviewed_person_ids(scene)
-    marked_image_path = SAMPLE_DATA / scene["image"]
-    raw_image_path = SAMPLE_DATA / scene["raw_image"]
+    marked_image_path = ASSET_ROOT / scene["image"]
+    raw_image_path = ASSET_ROOT / scene["raw_image"]
     _, _, robot_task = build_retrieval_context(study, scene_id)
     st.subheader("3. Space and robot action")
     plan_answer = st.session_state.answers.get("retrieval_plan_review", {})
@@ -2867,10 +2209,11 @@ def render_space_and_action(study: dict[str, Any], scene_id: str) -> None:
         if detail_payload["ideas"]:
             start_knowledge_review_job("detail", detail_payload)
 
-    if not render_proxemic_annotation(
+    ratings_saved = render_proxemic_annotation(
         scene_id, person_ids, reasoning_fingerprint,
         marked_image_path, raw_image_path,
-    ):
+    )
+    if not ratings_saved and not DESIGNER_MODE:
         return
     st.markdown("### What should the robot do next?")
     combination_options = [link["idea_id"] for link in reasoning_links]
@@ -3071,6 +2414,9 @@ def render_space_and_action(study: dict[str, Any], scene_id: str) -> None:
         if not DESIGNER_MODE and (not motion.strip() or not motion_reason.strip()):
             st.warning("Write the robot's next move and why it should make that move.")
             return
+        if not DESIGNER_MODE and not (motion_supporting_combinations or motion_no_support):
+            st.warning("Select supporting combinations or None of them above for the next move.")
+            return
         if not DESIGNER_MODE and (communication_needed is None or coordination_needed is None):
             st.warning("Answer both instruction questions.")
             return
@@ -3081,6 +2427,7 @@ def render_space_and_action(study: dict[str, Any], scene_id: str) -> None:
                 not communication_people
                 or not communication.strip()
                 or not communication_purpose.strip()
+                or not (communication_supporting_combinations or communication_no_support)
             )
         ):
             st.warning("Write who the robot should address, what it should say or signal, and why.")
@@ -3088,7 +2435,8 @@ def render_space_and_action(study: dict[str, Any], scene_id: str) -> None:
         if (
             not DESIGNER_MODE
             and coordination_needed == "Yes"
-            and (not coordination_people or not coordination.strip() or not coordination_reason.strip())
+            and (not coordination_people or not coordination.strip() or not coordination_reason.strip()
+                 or not (coordination_supporting_combinations or coordination_no_support))
         ):
             st.warning("Select who the robot should coordinate with. Write how and why.")
             return
@@ -3141,42 +2489,6 @@ def render_space_and_action(study: dict[str, Any], scene_id: str) -> None:
         st.session_state.questionnaire_stage = 4
         st.session_state.sync_preview_stage = True
         st.rerun()
-
-def initialise_person_fields(
-    scene_id: str,
-    person_ids: list[str],
-) -> None:
-    for person_id in person_ids:
-        defaults = {
-            "current_flagged_items": [],
-            "current_contextual_role": "",
-            "current_social_cues": "",
-            "current_activity": "",
-            "current_people_interaction": "",
-            "current_object_interaction": "",
-            "current_robot_interaction": "",
-            "current_movement_status": "Cannot tell",
-            "current_direction": "Cannot tell",
-            "current_speed": "Cannot tell",
-            "current_relative_position": "Cannot tell",
-            "current_relative_distance": "Cannot tell",
-            "current_route_relation": "Cannot tell",
-            "next_flagged_items": [],
-            "next_activity": "",
-            "next_people_interaction": "",
-            "next_object_interaction": "",
-            "next_robot_interaction": "",
-            "next_movement_trend": "Cannot tell",
-            "next_direction": "Cannot tell",
-            "next_speed": "Cannot tell",
-            "next_relative_position": "Cannot tell",
-            "next_relative_distance": "Cannot tell",
-            "next_route_relation": "Cannot tell",
-        }
-        for field_name, value in defaults.items():
-            st.session_state.setdefault(
-                f"field_{scene_id}_{person_id}_{field_name}", value
-            )
 
 
 def readable_vlm_proposal_text(
@@ -3312,161 +2624,6 @@ def proposal_state(proposal: dict[str, Any], when: str) -> dict[str, str]:
     }
 
 
-def collect_person_fields(
-    scene_id: str,
-    person_ids: list[str],
-    proposals: dict[str, Any],
-) -> dict[str, Any]:
-    fields: dict[str, Any] = {}
-    for person_id in person_ids:
-        prefix = f"field_{scene_id}_{person_id}_"
-        current = proposal_state(proposals.get(person_id, {}), "current")
-        following = proposal_state(proposals.get(person_id, {}), "next")
-
-        def reviewed_item(
-            when: str,
-            item_id: str,
-            proposal_text: str,
-            correction: Any,
-        ) -> dict[str, Any]:
-            flagged_items = st.session_state[f"{prefix}{when}_flagged_items"]
-            if item_id in flagged_items:
-                review = st.session_state.get(
-                    f"{prefix}{when}_{item_id}_judgement", "Disagree"
-                )
-            else:
-                review = "Agree"
-            return {
-                "proposal": proposal_text,
-                "review": review,
-                "correction": correction if review == "Disagree" else None,
-            }
-
-        fields[person_id] = {
-            "current_state": {
-                "contextual_role": reviewed_item(
-                    "current",
-                    "contextual_role",
-                    current["contextual_role"],
-                    st.session_state[f"{prefix}current_contextual_role"].strip(),
-                ),
-                "social_cues": reviewed_item(
-                    "current",
-                    "social_cues",
-                    current["social_cues"],
-                    st.session_state[f"{prefix}current_social_cues"].strip(),
-                ),
-                "activity": reviewed_item(
-                    "current",
-                    "activity",
-                    current["activity"],
-                    st.session_state[f"{prefix}current_activity"].strip(),
-                ),
-                "people_interaction": reviewed_item(
-                    "current",
-                    "people_interaction",
-                    current["people_interaction"],
-                    st.session_state[f"{prefix}current_people_interaction"].strip(),
-                ),
-                "object_interaction": reviewed_item(
-                    "current",
-                    "object_interaction",
-                    current["object_interaction"],
-                    st.session_state[f"{prefix}current_object_interaction"].strip(),
-                ),
-                "robot_interaction": reviewed_item(
-                    "current",
-                    "robot_interaction",
-                    current["robot_interaction"],
-                    st.session_state[f"{prefix}current_robot_interaction"].strip(),
-                ),
-                "movement": reviewed_item(
-                    "current",
-                    "movement",
-                    current["movement"],
-                    {
-                        "movement_status": st.session_state[
-                            f"{prefix}current_movement_status"
-                        ],
-                        "direction": st.session_state[f"{prefix}current_direction"],
-                        "speed": st.session_state[f"{prefix}current_speed"],
-                    },
-                ),
-                "spatial_relationship": reviewed_item(
-                    "current",
-                    "spatial_relationship",
-                    current["spatial_relationship"],
-                    {
-                        "relative_position": st.session_state[
-                            f"{prefix}current_relative_position"
-                        ],
-                        "relative_distance": st.session_state[
-                            f"{prefix}current_relative_distance"
-                        ],
-                        "route_relation": st.session_state[
-                            f"{prefix}current_route_relation"
-                        ],
-                    },
-                ),
-            },
-            "possible_next_state": {
-                "activity": reviewed_item(
-                    "next",
-                    "activity",
-                    following["activity"],
-                    st.session_state[f"{prefix}next_activity"].strip(),
-                ),
-                "people_interaction": reviewed_item(
-                    "next",
-                    "people_interaction",
-                    following["people_interaction"],
-                    st.session_state[f"{prefix}next_people_interaction"].strip(),
-                ),
-                "object_interaction": reviewed_item(
-                    "next",
-                    "object_interaction",
-                    following["object_interaction"],
-                    st.session_state[f"{prefix}next_object_interaction"].strip(),
-                ),
-                "robot_interaction": reviewed_item(
-                    "next",
-                    "robot_interaction",
-                    following["robot_interaction"],
-                    st.session_state[f"{prefix}next_robot_interaction"].strip(),
-                ),
-                "movement": reviewed_item(
-                    "next",
-                    "movement",
-                    following["movement"],
-                    {
-                        "movement_trend": st.session_state[
-                            f"{prefix}next_movement_trend"
-                        ],
-                        "direction": st.session_state[f"{prefix}next_direction"],
-                        "speed": st.session_state[f"{prefix}next_speed"],
-                    },
-                ),
-                "spatial_relationship": reviewed_item(
-                    "next",
-                    "spatial_relationship",
-                    following["spatial_relationship"],
-                    {
-                        "relative_position": st.session_state[
-                            f"{prefix}next_relative_position"
-                        ],
-                        "relative_distance": st.session_state[
-                            f"{prefix}next_relative_distance"
-                        ],
-                        "route_relation": st.session_state[
-                            f"{prefix}next_route_relation"
-                        ],
-                    },
-                ),
-            },
-        }
-    return fields
-
-
 def format_group_members(groups: list[dict[str, Any]]) -> str:
     """Format group membership as short editable text."""
     formatted: list[str] = []
@@ -3475,413 +2632,6 @@ def format_group_members(groups: list[dict[str, Any]]) -> str:
         if len(members) >= 2:
             formatted.append("(" + ", ".join(members) + ")")
     return ", ".join(formatted)
-
-
-def parse_group_correction(
-    text: str,
-    person_ids: list[str],
-    proposed_groups: list[list[str]] | None = None,
-) -> list[list[str]]:
-    """Parse compact group text while preserving only visible person IDs."""
-    text = text.replace("，", ",").replace("、", ",")
-    allowed = set(person_ids)
-
-    def ids_in(value: str) -> list[str]:
-        return [
-            person_id
-            for person_id in re.findall(r"P\d+", value, flags=re.IGNORECASE)
-            if person_id in allowed
-        ]
-
-    excluded: set[frozenset[str]] = set()
-    negative_pattern = re.compile(
-        r"((?:P\d+\s*,\s*)+P\d+)\s+(?:is\s+|are\s+)?"
-        r"not\s+(?:a\s+)?group",
-        flags=re.IGNORECASE,
-    )
-    for match in negative_pattern.finditer(text):
-        members = ids_in(match.group(1))
-        if len(members) >= 2:
-            excluded.add(frozenset(members))
-
-    candidates: list[list[str]] = []
-    parenthesised = re.findall(r"\(([^()]*)\)", text)
-    if parenthesised:
-        for value in parenthesised:
-            if "not" in value.lower():
-                continue
-            members = list(dict.fromkeys(ids_in(value)))
-            if len(members) >= 2:
-                candidates.append(members)
-    else:
-        for value in re.split(r"[;\n]+", text):
-            if "not" in value.lower():
-                continue
-            members = list(dict.fromkeys(ids_in(value)))
-            if len(members) >= 2:
-                candidates.append(members)
-    if not candidates and excluded and proposed_groups:
-        candidates = [
-            list(members)
-            for members in proposed_groups
-            if frozenset(members) not in excluded
-        ]
-
-    groups: list[list[str]] = []
-    seen: set[frozenset[str]] = set()
-    for members in candidates:
-        member_set = frozenset(members)
-        if member_set in excluded or member_set in seen:
-            continue
-        seen.add(member_set)
-        groups.append(members)
-    return groups
-
-
-def group_description_from_proposals(
-    members: list[str], proposals: list[dict[str, Any]]
-) -> str:
-    """Reuse a proposal description only when the reviewed members match."""
-    member_set = set(members)
-    for proposal in proposals:
-        proposal_members = {
-            str(value) for value in proposal.get("member_ids", [])
-        }
-        if member_set == proposal_members:
-            return str(
-                proposal.get("shared_activity_or_relation", "")
-            ).strip()
-    return ""
-
-
-def group_id_from_proposals(
-    members: list[str], proposals: list[dict[str, Any]]
-) -> str:
-    """Preserve a proposal ID when the reviewed group keeps its members."""
-    member_set = set(members)
-    for proposal in proposals:
-        if member_set == {
-            str(value) for value in proposal.get("member_ids", [])
-        }:
-            return str(proposal.get("group_id", "")).strip()
-    return ""
-
-
-def render_social_group_review(
-    scene_id: str,
-    person_ids: list[str],
-    image_path: Path,
-    proposals: list[dict[str, Any]],
-) -> dict[str, Any]:
-    """Review each proposed group without editing unrelated groups."""
-    valid_proposals: list[dict[str, Any]] = []
-    for proposal_index, proposal in enumerate(proposals, 1):
-        members = [
-            value
-            for value in map(str, proposal.get("member_ids", []))
-            if value in person_ids
-        ]
-        if len(members) < 2:
-            continue
-        valid_proposals.append(
-            {
-                "group_id": str(
-                    proposal.get("group_id", f"G{proposal_index}")
-                ),
-                "member_ids": members,
-                "shared_activity_or_relation": str(
-                    proposal.get("shared_activity_or_relation", "")
-                ).strip(),
-            }
-        )
-
-    st.markdown("### Review the proposed groups")
-    proposal_reviews: list[dict[str, Any]] = []
-    group_candidates: list[dict[str, Any]] = []
-    unanswered_proposal_ids: list[str] = []
-    other_group_review: dict[str, Any] = {
-        "answer": None,
-        "member_ids": [],
-        "shared_activity_or_relation": "",
-    }
-    if valid_proposals:
-        proposal_tabs = st.tabs(
-            [
-                *[str(group["group_id"]) for group in valid_proposals],
-                "Others",
-            ]
-        )
-        for proposal, proposal_tab in zip(
-            valid_proposals, proposal_tabs[:-1]
-        ):
-            with proposal_tab:
-                group_id = str(proposal["group_id"])
-                members = list(proposal["member_ids"])
-                # Keep every person ID visible in the original proposal image.
-                st.image(str(image_path), width="stretch")
-                st.write(
-                    ", ".join(members)
-                    + ": "
-                    + proposal["shared_activity_or_relation"]
-                )
-                review = st.radio(
-                    "Does this proposed group look correct?",
-                    (*GROUP_REVIEW_OPTIONS[:2], "Not a group", "Cannot tell"),
-                    index=None,
-                    horizontal=True,
-                    key=f"field_{scene_id}_{group_id}_group_review",
-                )
-                member_corrections: list[dict[str, Any]] = []
-                if review == "Yes":
-                    group_candidates.append(
-                        {
-                            **proposal,
-                            "source": "vlm_proposal",
-                            "review": review,
-                        }
-                    )
-                elif review == "Needs changes":
-                    changed_members = st.multiselect(
-                        "Which people in this proposed group need a change?",
-                        options=members,
-                        key=f"field_{scene_id}_{group_id}_changed_members",
-                    )
-                    if not changed_members:
-                        unanswered_proposal_ids.append(group_id)
-
-                    retained_members = [
-                        member
-                        for member in members
-                        if member not in changed_members
-                    ]
-                    if len(retained_members) >= 2:
-                        group_candidates.append(
-                            {
-                                "group_id": group_id,
-                                "member_ids": retained_members,
-                                "shared_activity_or_relation": proposal[
-                                    "shared_activity_or_relation"
-                                ],
-                                "source": "participant_correction",
-                                "review": review,
-                            }
-                        )
-
-                    for member in changed_members:
-                        possible_partners = [
-                            person_id
-                            for person_id in person_ids
-                            if person_id != member
-                        ]
-                        partners = st.multiselect(
-                            f"Who is {member} acting together with?",
-                            options=possible_partners,
-                            key=(
-                                f"field_{scene_id}_{group_id}_{member}_partners"
-                            ),
-                        )
-                        relation = st.text_input(
-                            f"What are {member} and these people doing together?",
-                            key=(
-                                f"field_{scene_id}_{group_id}_{member}_relation"
-                            ),
-                        ).strip()
-                        corrected_members = list(
-                            dict.fromkeys([member, *partners])
-                        )
-                        if partners:
-                            st.image(
-                                focused_people_image(
-                                    str(image_path),
-                                    tuple(corrected_members),
-                                    soft_focus=False,
-                                ),
-                                width="stretch",
-                            )
-                        if not partners or not relation:
-                            unanswered_proposal_ids.append(
-                                f"{group_id}: {member}"
-                            )
-                        else:
-                            group_candidates.append(
-                                {
-                                    "group_id": "",
-                                    "member_ids": corrected_members,
-                                    "shared_activity_or_relation": relation,
-                                    "source": "participant_correction",
-                                    "review": review,
-                                }
-                            )
-                        member_corrections.append(
-                            {
-                                "person_id": member,
-                                "partner_ids": partners,
-                                "shared_activity_or_relation": relation,
-                            }
-                        )
-                elif review is None:
-                    unanswered_proposal_ids.append(group_id)
-
-                proposal_reviews.append(
-                    {
-                        "group_id": group_id,
-                        "member_ids": members,
-                        "review": review,
-                        "member_corrections": member_corrections,
-                    }
-                )
-
-        with proposal_tabs[-1]:
-            st.image(str(image_path), width="stretch")
-            missed_group_answer = st.radio(
-                "Did the system miss another group among the labelled people?",
-                ("No", "Yes", "Cannot tell"),
-                index=None,
-                horizontal=True,
-                key=f"field_{scene_id}_other_group_answer",
-            )
-            other_group_review["answer"] = missed_group_answer
-            if missed_group_answer == "Yes":
-                missed_group_text = st.text_input(
-                    "Write the people in the missed group.",
-                    placeholder="(P1, P3)",
-                    key=f"field_{scene_id}_other_group_members",
-                ).strip()
-                missed_groups = parse_group_correction(
-                    missed_group_text, person_ids
-                )
-                missed_members = missed_groups[0] if missed_groups else []
-                missed_activity = st.text_input(
-                    "What are these people doing together?",
-                    key=f"field_{scene_id}_other_group_activity",
-                ).strip()
-                other_group_review.update(
-                    {
-                        "member_ids": missed_members,
-                        "shared_activity_or_relation": missed_activity,
-                        "raw_members": missed_group_text,
-                    }
-                )
-                if len(missed_members) >= 2:
-                    st.image(
-                        focused_people_image(
-                            str(image_path),
-                            tuple(missed_members),
-                            soft_focus=False,
-                        ),
-                        width="stretch",
-                    )
-                if len(missed_members) < 2 or not missed_activity:
-                    unanswered_proposal_ids.append("Others")
-                else:
-                    group_candidates.append(
-                        {
-                            "group_id": "",
-                            "member_ids": missed_members,
-                            "shared_activity_or_relation": missed_activity,
-                            "source": "participant_added_group",
-                            "review": "Added by participant",
-                        }
-                    )
-            elif missed_group_answer is None:
-                unanswered_proposal_ids.append("Others")
-    else:
-        st.image(str(image_path), width="stretch")
-        st.write("The system did not propose a group.")
-        review = st.radio(
-            "Do any reviewed people form a social group?",
-            ("No", "Yes", "Cannot tell"),
-            index=None,
-            horizontal=True,
-            key=f"field_{scene_id}_social_group_review",
-        )
-        correction_text = ""
-        if review == "Yes":
-            correction_key = f"field_{scene_id}_social_group_correction"
-            correction_text = st.text_input(
-                "Write the groups that you can see.",
-                key=correction_key,
-                placeholder="(P1, P2), (P3, P4)",
-            ).strip()
-            reviewed_members = parse_group_correction(
-                correction_text, person_ids
-            )
-            for members in reviewed_members:
-                group_candidates.append(
-                    {
-                        "group_id": "",
-                        "member_ids": members,
-                        "shared_activity_or_relation": "",
-                        "source": "participant_correction",
-                        "review": review,
-                    }
-                )
-            if not correction_text:
-                unanswered_proposal_ids.append("group review")
-        elif review is None:
-            unanswered_proposal_ids.append("group review")
-        proposal_reviews.append(
-            {
-                "group_id": "",
-                "member_ids": [],
-                "review": review,
-                "member_corrections": [],
-            }
-        )
-
-    groups: list[dict[str, Any]] = []
-    seen_member_sets: set[frozenset[str]] = set()
-    used_group_ids: set[str] = set()
-    for candidate in group_candidates:
-        members = list(dict.fromkeys(candidate["member_ids"]))
-        member_set = frozenset(members)
-        if len(members) < 2 or member_set in seen_member_sets:
-            continue
-        seen_member_sets.add(member_set)
-        group_id = str(candidate.get("group_id", "")).strip()
-        if not group_id:
-            group_id = group_id_from_proposals(members, valid_proposals)
-        if not group_id or group_id in used_group_ids:
-            group_number = 1
-            while f"G{group_number}" in used_group_ids:
-                group_number += 1
-            group_id = f"G{group_number}"
-        used_group_ids.add(group_id)
-        groups.append(
-            {
-                "group_id": group_id,
-                "member_ids": members,
-                "shared_activity_or_relation": str(
-                    candidate.get("shared_activity_or_relation", "")
-                ).strip(),
-                "source": candidate.get("source", "participant_correction"),
-                "review": candidate.get("review"),
-            }
-        )
-
-    reviews = [item.get("review") for item in proposal_reviews]
-    if groups:
-        answer = "Yes"
-    elif reviews and all(value == "Cannot tell" for value in reviews):
-        answer = "Cannot tell"
-    elif any(value is None for value in reviews):
-        answer = None
-    else:
-        answer = "No"
-
-    return {
-        "answer": answer,
-        "review": "Per proposed group",
-        "groups": groups,
-        "proposal_groups": valid_proposals,
-        "proposal_text": format_group_members(valid_proposals),
-        "correction_text": "",
-        "proposal_reviews": proposal_reviews,
-        "other_group_review": other_group_review,
-        "unanswered_proposal_ids": list(
-            dict.fromkeys(unanswered_proposal_ids)
-        ),
-    }
 
 
 def proposal_scene_state(
@@ -4185,861 +2935,6 @@ def build_retrieval_context(
     return scene_state, scene_summary, robot_task
 
 
-def build_reasoning_scopes(
-    scene_state: dict[str, Any],
-    scene_summary: str,
-    group_review: dict[str, Any] | None = None,
-) -> list[dict[str, Any]]:
-    """Keep scene, person, and reviewed-group knowledge searches separate."""
-    def compact_text(value: str, limit: int = 80) -> str:
-        """Keep the part of one reviewed field that helps semantic retrieval."""
-        text = " ".join(str(value).split()).strip()
-        if len(text) <= limit:
-            return text
-        shortened = text[:limit].rsplit(" ", 1)[0].rstrip(" ,;:")
-        return shortened + "."
-
-    def reviewed_field(
-        person_state: dict[str, Any], section: str, field_id: str
-    ) -> str:
-        item = person_state.get(section, {}).get(field_id)
-        if not isinstance(item, dict):
-            return ""
-        return compact_text(resolved_review_text(item))
-
-    def person_retrieval_facts(
-        person_id: str, person_state: dict[str, Any]
-    ) -> str:
-        """Build a compact query that retains human and social information."""
-        current_fields = (
-            "contextual_role",
-            "social_cues",
-            "activity",
-            "people_interaction",
-            "movement",
-        )
-        current = [
-            reviewed_field(person_state, "current_state", field_id)
-            for field_id in current_fields
-        ]
-        facts = compact_text(
-            " ".join(value for value in current if value),
-            limit=360,
-        )
-        return f"Reviewed facts about {person_id}: {facts}"
-
-    person_facts = {
-        str(person_id): person_retrieval_facts(
-            str(person_id), person_state
-        )
-        for person_id, person_state in scene_state.items()
-    }
-    person_queries = {
-        person_id: (
-            facts
-            + " Find semantically related knowledge in the combined graph."
-        )
-        for person_id, facts in person_facts.items()
-    }
-    scopes: list[dict[str, Any]] = [
-        {
-            "scope_id": "scene",
-            "scope_type": "scene",
-            "member_ids": [],
-            "text": scene_summary,
-            "retrieval_query": (
-                "Reviewed whole-scene facts: "
-                + " ".join(
-                    compact_text(facts, limit=220)
-                    for facts in person_facts.values()
-                )
-                + " Find semantically related knowledge in the combined graph."
-            ),
-        }
-    ]
-    for person_id, person_state in scene_state.items():
-        current, following = person_recap_lines(person_state)
-        scopes.append(
-            {
-                "scope_id": str(person_id),
-                "scope_type": "person",
-                "member_ids": [str(person_id)],
-                "text": (
-                    f"{person_id}\n[CURRENT]\n{current}\n"
-                    f"[POSSIBLE NEXT]\n{following}"
-                ),
-                "retrieval_query": person_queries[str(person_id)],
-            }
-        )
-
-    if group_review is None:
-        group_review = st.session_state.answers.get(
-            "social_group_review", {}
-        )
-    if group_review.get("answer") == "Yes":
-        for group in group_review.get("groups", []):
-            members = [
-                str(person_id)
-                for person_id in group.get("member_ids", [])
-                if str(person_id) in scene_state
-            ]
-            if len(members) < 2:
-                continue
-            group_id = str(group.get("group_id", "Group"))
-            description = str(
-                group.get("shared_activity_or_relation", "")
-            ).strip()
-            member_facts = " ".join(
-                compact_text(person_facts[member], limit=180)
-                for member in members
-                if member in person_facts
-            )
-            scopes.append(
-                {
-                    "scope_id": group_id,
-                    "scope_type": "group",
-                    "member_ids": members,
-                    "text": (
-                        f"{group_id}: {', '.join(members)} were reviewed as "
-                        "people acting together as a social group. "
-                        f"{description} {member_facts}"
-                    ),
-                    "retrieval_query": (
-                        f"Reviewed group {group_id} includes "
-                        f"{', '.join(members)}. Their shared activity or "
-                        f"relationship is: {description}. {member_facts} "
-                        "Find semantically related knowledge in the combined graph."
-                    ),
-                }
-            )
-    return scopes
-
-
-def build_knowledge_retrieval_queries(
-    scene_state: dict[str, Any],
-    scene_summary: str,
-    robot_task: str,
-    group_review: dict[str, Any] | None = None,
-) -> list[dict[str, Any]]:
-    """Build retrieval queries only from reviewed page 1 and page 2 text."""
-    queries: list[dict[str, Any]] = []
-
-    def add_query(
-        query_id: str,
-        category: str,
-        scope_id: str,
-        field_ids: list[str],
-        values: list[Any],
-    ) -> None:
-        text = " ".join(
-            " ".join(str(value).split()).strip()
-            for value in values
-            if str(value or "").strip()
-        ).strip()
-        if not text:
-            return
-        queries.append(
-            {
-                "query_id": query_id,
-                "category": category,
-                "scope_id": scope_id,
-                "field_ids": field_ids,
-                "text": text,
-            }
-        )
-
-    add_query(
-        "scene-reviewed-summary",
-        "reviewed_scene",
-        "scene",
-        ["whole_scene_check", "important_objects", "scene_notes"],
-        [scene_summary],
-    )
-    add_query(
-        "robot-task",
-        "robot_task",
-        "scene",
-        ["robot_task"],
-        [robot_task],
-    )
-
-    category_values: dict[str, list[str]] = {
-        "contextual_role": [],
-        "activity_and_interaction": [],
-        "social_cues": [],
-        "movement_and_spatial_relation": [],
-        "possible_next": [],
-    }
-    for person_id, person_state in scene_state.items():
-        person_id = str(person_id)
-
-        def field(section: str, field_id: str) -> str:
-            item = person_state.get(section, {}).get(field_id)
-            if not isinstance(item, dict):
-                return ""
-            return resolved_review_text(item).strip()
-
-        role = field("current_state", "contextual_role")
-        activity = field("current_state", "activity")
-        movement = field("current_state", "movement")
-        current_interactions = [
-            field("current_state", "people_interaction"),
-            field("current_state", "object_interaction"),
-            field("current_state", "robot_interaction"),
-        ]
-        social_cues = field("current_state", "social_cues")
-        spatial = field("current_state", "spatial_relationship")
-        possible_next = [
-            field("possible_next_state", field_id)
-            for field_id in (
-                "activity",
-                "people_interaction",
-                "object_interaction",
-                "robot_interaction",
-                "movement",
-                "spatial_relationship",
-            )
-        ]
-        if role:
-            category_values["contextual_role"].append(f"{person_id}: {role}")
-        interaction_text = " ".join(
-            value for value in [activity, *current_interactions] if value
-        )
-        if interaction_text:
-            category_values["activity_and_interaction"].append(
-                f"{person_id}: {interaction_text}"
-            )
-        if social_cues:
-            category_values["social_cues"].append(
-                f"{person_id}: {social_cues}"
-            )
-        movement_text = " ".join(value for value in [movement, spatial] if value)
-        if movement_text:
-            category_values["movement_and_spatial_relation"].append(
-                f"{person_id}: {movement_text}"
-            )
-        next_text = " ".join(value for value in possible_next if value)
-        if next_text:
-            category_values["possible_next"].append(
-                f"{person_id}: {next_text}"
-            )
-
-        # This is the small person-level combination requested for 4.1.
-        # It contains only reviewed fields and does not expand or infer them.
-        add_query(
-            f"{person_id}-role-activity-movement",
-            "person_composite",
-            person_id,
-            ["contextual_role", "activity", "movement"],
-            [f"{person_id}: {value}" for value in (role, activity, movement) if value],
-        )
-
-    for category, values in category_values.items():
-        add_query(
-            f"all-{category}",
-            category,
-            "scene",
-            [category],
-            values,
-        )
-
-    if group_review is None:
-        group_review = st.session_state.answers.get("social_group_review", {})
-    if group_review.get("answer") == "Yes":
-        group_values = []
-        for group in group_review.get("groups", []):
-            members = ", ".join(map(str, group.get("member_ids", [])))
-            description = str(group.get("shared_activity_or_relation", "")).strip()
-            if members:
-                group_values.append(f"{members}: {description}".strip())
-        add_query(
-            "reviewed-groups",
-            "social_groups",
-            "scene",
-            ["social_group_review"],
-            group_values,
-        )
-    return queries
-
-
-def run_knowledge_retrieval(
-    *,
-    image_id: str,
-    scene_state: dict[str, Any],
-    scene_summary: str,
-    robot_task: str,
-    top_k: int,
-) -> None:
-    """Run retrieval and store the candidates and retrieval evidence."""
-    st.session_state.answers["retrieval_input"] = {
-        "image_id": image_id,
-        "scene_state": scene_state,
-        "scene_summary": scene_summary,
-        "social_group_review": st.session_state.answers.get(
-            "social_group_review", {}
-        ),
-        "robot_task": robot_task,
-        "top_k": top_k,
-    }
-    retriever = build_retriever(SAMPLE_DATA)
-    candidates = retriever.retrieve(
-        image_id=image_id,
-        scene_state=scene_state,
-        robot_task=robot_task,
-        top_k=top_k,
-        scene_summary=scene_summary,
-    )
-    st.session_state.answers["retrieved_candidates"] = [
-        candidate.to_dict() for candidate in candidates
-    ]
-    st.session_state.answers["retrieval_metadata"] = getattr(
-        retriever, "last_metadata", {}
-    )
-    st.session_state.answers.pop("preview_retrieval_error", None)
-
-
-def run_reasoning_chain_generation(
-    *,
-    image_id: str,
-    scene_state: dict[str, Any],
-    scene_summary: str,
-    robot_task: str,
-    generation_knowledge: list[dict[str, Any]] | None,
-    evidence_count: int,
-) -> None:
-    """Retrieve graph evidence and generate one complete reasoning chain."""
-    request_payload = {
-        "image_id": image_id,
-        "scene_state": scene_state,
-        "scene_summary": scene_summary,
-        "robot_task": robot_task,
-        "scopes": build_reasoning_scopes(scene_state, scene_summary),
-        "generation_knowledge": generation_knowledge or [],
-        "evidence_count": evidence_count,
-    }
-    result = build_reasoning_chain_generator().generate(**request_payload)
-    st.session_state.answers["reasoning_generation_input"] = request_payload
-    st.session_state.answers["reasoning_chain"] = result["reasoning_chain"]
-    st.session_state.answers["reasoning_evidence"] = result["evidence"]
-    st.session_state.answers["reasoning_retrieval_metadata"] = result[
-        "retrieval"
-    ]
-    st.session_state.answers["reasoning_generation_metadata"] = result[
-        "generation"
-    ]
-    st.session_state.answers.pop("reasoning_generation_error", None)
-
-
-@st.cache_resource
-def reasoning_background_executor() -> ThreadPoolExecutor:
-    """Keep one small worker pool across Streamlit reruns."""
-    return ThreadPoolExecutor(max_workers=2, thread_name_prefix="reasoning")
-
-
-def _generate_reasoning_chain_in_background(
-    request_payload: dict[str, Any],
-) -> dict[str, Any]:
-    """Call the retrieval service without touching Streamlit session state."""
-    return build_reasoning_chain_generator().generate(**request_payload)
-
-
-def _stream_reasoning_scopes_in_background(
-    request_payload: dict[str, Any], event_queue: Queue,
-) -> None:
-    """Forward remote scope events without touching Streamlit state."""
-    try:
-        for event in build_reasoning_chain_generator().generate_scopes(
-            **request_payload
-        ):
-            event_queue.put(event)
-    except (RuntimeError, ValueError, OSError) as error:
-        event_queue.put({"event": "error", "message": str(error)})
-
-
-def reasoning_request_payload(
-    *,
-    image_id: str,
-    scene_state: dict[str, Any],
-    scene_summary: str,
-    robot_task: str,
-    generation_knowledge: list[dict[str, Any]] | None = None,
-) -> dict[str, Any]:
-    retrieval_queries = build_knowledge_retrieval_queries(
-        scene_state,
-        scene_summary,
-        robot_task,
-    )
-    return {
-        "image_id": image_id,
-        "scene_state": scene_state,
-        "scene_summary": scene_summary,
-        "robot_task": robot_task,
-        "scopes": [
-            {
-                "scope_id": "scene",
-                "scope_type": "scene",
-                "member_ids": [],
-                "text": scene_summary,
-                "retrieval_queries": retrieval_queries,
-            }
-        ],
-        "generation_knowledge": generation_knowledge or [],
-        "evidence_count": int(
-            st.session_state.get("reasoning_evidence_count", 10)
-        ),
-        "supplied_knowledge_only": False,
-    }
-
-
-def reviewed_knowledge_for_situated_reasoning() -> list[dict[str, Any]]:
-    """Reuse page 4.1 output and ratings without running retrieval again."""
-    review = st.session_state.answers.get("reasoning_knowledge_review", {})
-    items = review.get("knowledge_items", []) if isinstance(review, dict) else []
-    if not items:
-        scene_step = reasoning_steps_from_state().get("scene", {})
-        evidence_by_text = {
-            str(item.get("text", "")).strip(): list(
-                map(str, item.get("evidence_ids", []))
-            )
-            for item in scene_step.get("knowledge_evidence", [])
-            if isinstance(item, dict)
-        }
-        items = [
-            {
-                "text": text,
-                "reasonableness": None,
-                "relevance": None,
-                "evidence_ids": evidence_by_text.get(text, []),
-            }
-            for text in reasoning_text_items(scene_step.get("knowledge_items"))
-        ]
-    return [
-        {
-            "knowledge_id": f"REVIEWED-K{item_index}",
-            "text": str(item.get("text", "")).strip(),
-            "source_evidence_ids": list(map(str, item.get("evidence_ids", []))),
-            "reasonableness": item.get("reasonableness"),
-            "relevance": item.get("relevance"),
-        }
-        for item_index, item in enumerate(items, 1)
-        if str(item.get("text", "")).strip()
-    ]
-
-
-def situated_reasoning_request_payload(
-    *,
-    image_id: str,
-    scene_state: dict[str, Any],
-    scene_summary: str,
-    robot_task: str,
-) -> dict[str, Any]:
-    scopes = [
-        scope
-        for scope in build_reasoning_scopes(scene_state, scene_summary)
-        if scope.get("scope_type") != "scene"
-    ]
-    return {
-        "image_id": image_id,
-        "scene_state": scene_state,
-        "scene_summary": scene_summary,
-        "robot_task": robot_task,
-        "scopes": scopes,
-        "generation_knowledge": reviewed_knowledge_for_situated_reasoning(),
-        "evidence_count": int(
-            st.session_state.get("reasoning_evidence_count", 10)
-        ),
-        "supplied_knowledge_only": True,
-    }
-
-
-def generation_materials_for_scene(
-    study: dict[str, Any], scene_id: str
-) -> dict[str, Any]:
-    materials = study.get("generation_materials", {})
-    if not isinstance(materials, dict):
-        return {"knowledge": [], "instructions": []}
-    scene_materials = materials.get(scene_id, {})
-    if not isinstance(scene_materials, dict):
-        return {"knowledge": [], "instructions": []}
-    return scene_materials
-
-
-def reasoning_request_fingerprint(request_payload: dict[str, Any]) -> str:
-    encoded = json.dumps(
-        {
-            "generation_version": REASONING_GENERATION_VERSION,
-            "request": request_payload,
-        },
-        ensure_ascii=False,
-        sort_keys=True,
-    ).encode("utf-8")
-    return hashlib.sha256(encoded).hexdigest()
-
-
-def start_reasoning_generation(
-    request_payload: dict[str, Any],
-) -> str:
-    """Start one claim-generation job and reuse it across page reruns."""
-    fingerprint = reasoning_request_fingerprint(request_payload)
-    if (
-        st.session_state.answers.get("reasoning_generation_fingerprint")
-        == fingerprint
-        and st.session_state.answers.get("reasoning_chain")
-    ):
-        return fingerprint
-
-    if st.session_state.get("reasoning_future_fingerprint") != fingerprint:
-        if (
-            st.session_state.answers.get("reasoning_generation_fingerprint")
-            != fingerprint
-        ):
-            st.session_state.answers.pop("reasoning_chain", None)
-            st.session_state.answers.pop("reasoning_evidence", None)
-            st.session_state.answers.pop("reasoning_retrieval_metadata", None)
-            st.session_state.answers.pop("reasoning_generation_metadata", None)
-            st.session_state.answers.pop("reasoning_partial_steps", None)
-            st.session_state.answers.pop("reasoning_partial_evidence", None)
-        event_queue: Queue = Queue()
-        future = reasoning_background_executor().submit(
-            _stream_reasoning_scopes_in_background,
-            request_payload,
-            event_queue,
-        )
-        st.session_state.reasoning_future = future
-        st.session_state.reasoning_event_queue = event_queue
-        st.session_state.reasoning_future_fingerprint = fingerprint
-        st.session_state.answers.pop("reasoning_generation_error", None)
-    return fingerprint
-
-
-def collect_reasoning_generation(
-    request_payload: dict[str, Any], *, wait: bool
-) -> bool:
-    """Store a completed background result. Wait only after the human submits."""
-    fingerprint = start_reasoning_generation(request_payload)
-    if (
-        st.session_state.answers.get("reasoning_generation_fingerprint")
-        == fingerprint
-        and st.session_state.answers.get("reasoning_chain")
-    ):
-        return True
-
-    event_queue = st.session_state.get("reasoning_event_queue")
-    future = st.session_state.get("reasoning_future")
-    if not isinstance(event_queue, Queue) or not isinstance(future, Future):
-        return False
-
-    deadline = time.monotonic() + 180 if wait else time.monotonic()
-    while True:
-        try:
-            event = event_queue.get(
-                timeout=max(0.0, deadline - time.monotonic()) if wait else 0
-            )
-        except Empty:
-            break
-
-        event_type = str(event.get("event", ""))
-        if event_type == "scope":
-            scope_id = str(event.get("scope_id", ""))
-            if scope_id:
-                partial_steps = st.session_state.answers.setdefault(
-                    "reasoning_partial_steps", {}
-                )
-                partial_steps[scope_id] = event.get("reasoning_step", {})
-                partial_evidence = st.session_state.answers.setdefault(
-                    "reasoning_partial_evidence", {}
-                )
-                for item in event.get("evidence", []):
-                    knowledge_id = str(item.get("knowledge_id", ""))
-                    if knowledge_id:
-                        partial_evidence[knowledge_id] = item
-        elif event_type == "complete":
-            result = event.get("result", {})
-            if not isinstance(result, dict):
-                st.session_state.answers["reasoning_generation_error"] = (
-                    "The remote reasoning service returned an invalid result."
-                )
-                return False
-            st.session_state.answers["reasoning_generation_input"] = request_payload
-            st.session_state.answers["reasoning_chain"] = result["reasoning_chain"]
-            st.session_state.answers["reasoning_evidence"] = result["evidence"]
-            st.session_state.answers["reasoning_retrieval_metadata"] = result[
-                "retrieval"
-            ]
-            st.session_state.answers["reasoning_generation_metadata"] = result[
-                "generation"
-            ]
-            st.session_state.answers[
-                "reasoning_generation_fingerprint"
-            ] = fingerprint
-            st.session_state.answers.pop("reasoning_generation_error", None)
-            return True
-        elif event_type == "error":
-            st.session_state.answers["reasoning_generation_error"] = str(
-                event.get("message", "The remote reasoning service failed.")
-            )
-            return False
-
-        if not wait and event_queue.empty():
-            break
-        if wait and time.monotonic() >= deadline:
-            break
-
-    if future.done() and not st.session_state.answers.get(
-        "reasoning_generation_error"
-    ):
-        try:
-            future.result()
-        except (RuntimeError, ValueError, OSError) as error:
-            st.session_state.answers["reasoning_generation_error"] = str(error)
-    return False
-
-
-def start_situated_reasoning_generation(
-    request_payload: dict[str, Any],
-) -> str:
-    """Start one 4.2 request that returns all person and group scopes."""
-    fingerprint = reasoning_request_fingerprint(
-        {**request_payload, "request_stage": "4.2"}
-    )
-    if (
-        st.session_state.answers.get("situated_generation_fingerprint")
-        == fingerprint
-        and st.session_state.answers.get("situated_reasoning_chain")
-    ):
-        return fingerprint
-    if st.session_state.get("situated_future_fingerprint") != fingerprint:
-        future = reasoning_background_executor().submit(
-            _generate_reasoning_chain_in_background,
-            request_payload,
-        )
-        st.session_state.situated_future = future
-        st.session_state.situated_future_fingerprint = fingerprint
-        st.session_state.answers.pop("situated_generation_error", None)
-        st.session_state.answers.pop("situated_reasoning_chain", None)
-    return fingerprint
-
-
-def collect_situated_reasoning_generation(
-    request_payload: dict[str, Any], *, wait: bool = False,
-) -> bool:
-    fingerprint = start_situated_reasoning_generation(request_payload)
-    if (
-        st.session_state.answers.get("situated_generation_fingerprint")
-        == fingerprint
-        and st.session_state.answers.get("situated_reasoning_chain")
-    ):
-        return True
-    future = st.session_state.get("situated_future")
-    if not isinstance(future, Future):
-        return False
-    if not future.done() and not wait:
-        return False
-    try:
-        result = future.result(timeout=180 if wait else 0)
-    except (RuntimeError, ValueError, OSError, TimeoutError) as error:
-        st.session_state.answers["situated_generation_error"] = str(error)
-        return False
-    st.session_state.answers["situated_reasoning_chain"] = result["reasoning_chain"]
-    st.session_state.answers["situated_reasoning_evidence"] = result["evidence"]
-    st.session_state.answers["situated_retrieval_metadata"] = result["retrieval"]
-    st.session_state.answers["situated_generation_metadata"] = result["generation"]
-    st.session_state.answers["situated_generation_input"] = request_payload
-    st.session_state.answers["situated_generation_fingerprint"] = fingerprint
-    st.session_state.answers.pop("situated_generation_error", None)
-    return True
-
-
-def instruction_request_payload(
-    *,
-    image_id: str,
-    scene_state: dict[str, Any],
-    scene_summary: str,
-    robot_task: str,
-) -> dict[str, Any]:
-    """Use reviewed scene facts and the raw sources selected on page three."""
-    return {
-        "image_id": image_id,
-        "scene_state": {
-            person_id: {
-                section: {
-                    field_name: resolved_review_text(field)
-                    for field_name, field in person.get(section, {}).items()
-                    if isinstance(field, dict)
-                }
-                for section in ("current_state", "possible_next_state")
-            }
-            for person_id, person in scene_state.items()
-            if isinstance(person, dict)
-        },
-        "scene_summary": scene_summary,
-        "robot_task": robot_task,
-        "knowledge": page_three_instruction_knowledge(),
-        "instruction_count": 6,
-    }
-
-
-def page_three_knowledge_sections() -> tuple[dict[str, Any], dict[str, Any]] | None:
-    """Get generated knowledge without waiting for participant ratings."""
-    sections = []
-    for kind, answer_key in (
-        ("general", "general_knowledge_review"),
-        ("detail", "detail_knowledge_review"),
-    ):
-        result = knowledge_review_result(kind)
-        section = result or st.session_state.answers.get(answer_key)
-        if not section:
-            return None
-        sections.append(section)
-    return sections[0], sections[1]
-
-
-def page_three_instruction_knowledge() -> list[dict[str, str]]:
-    """Resolve every displayed page-three item to its unmodified graph text."""
-    sections = page_three_knowledge_sections()
-    if sections is None:
-        return []
-    knowledge: list[dict[str, str]] = []
-    seen: set[str] = set()
-    for review in sections:
-        raw_by_id = {
-            str(record.get("source_id", "")): str(record.get("text", "")).strip()
-            for group in review.get(
-                "retrieved_records", review.get("retrieval", []),
-            )
-            for record in group.get("records", [])
-        }
-        items = review.get("knowledge_items")
-        if items is None:
-            items = [
-                item
-                for idea in review.get("ideas", [])
-                for item in idea.get("knowledge", [])
-            ]
-        for item in items:
-            source_id = str(item.get("source_id", "")).strip()
-            if not source_id or source_id in seen:
-                continue
-            raw_text = raw_by_id.get(source_id, "")
-            if not raw_text:
-                raise ValueError(f"Raw graph knowledge is missing for {source_id}")
-            knowledge.append({"knowledge_id": source_id, "text": raw_text})
-            seen.add(source_id)
-    return knowledge
-
-
-def instruction_request_fingerprint(request_payload: dict[str, Any]) -> str:
-    encoded = json.dumps(
-        {
-            "generation_version": INSTRUCTION_GENERATION_VERSION,
-            "request": request_payload,
-        },
-        ensure_ascii=False,
-        sort_keys=True,
-    ).encode("utf-8")
-    return hashlib.sha256(encoded).hexdigest()
-
-
-def _generate_instructions_in_background(
-    request_payload: dict[str, Any],
-) -> dict[str, Any]:
-    return build_instruction_generator().generate(**request_payload)
-
-
-@st.cache_resource
-def instruction_background_executor() -> ThreadPoolExecutor:
-    """Run instruction generation without waiting for reasoning jobs."""
-    return ThreadPoolExecutor(max_workers=1, thread_name_prefix="instruction")
-
-
-def start_instruction_generation(request_payload: dict[str, Any]) -> str:
-    """Start instruction generation while the participant answers page 5."""
-    fingerprint = instruction_request_fingerprint(request_payload)
-    if (
-        st.session_state.answers.get("instruction_generation_fingerprint")
-        == fingerprint
-        and st.session_state.answers.get("instruction_candidates")
-    ):
-        return fingerprint
-
-    if st.session_state.get("instruction_future_fingerprint") != fingerprint:
-        if (
-            st.session_state.answers.get("instruction_generation_fingerprint")
-            != fingerprint
-        ):
-            st.session_state.answers.pop("instruction_candidates", None)
-            st.session_state.answers.pop("instruction_evidence", None)
-            st.session_state.answers.pop("instruction_retrieval_metadata", None)
-            st.session_state.answers.pop("instruction_generation_metadata", None)
-        future = instruction_background_executor().submit(
-            _generate_instructions_in_background, request_payload
-        )
-        st.session_state.instruction_future = future
-        st.session_state.instruction_future_fingerprint = fingerprint
-        st.session_state.answers.pop("instruction_generation_error", None)
-    return fingerprint
-
-
-def collect_instruction_generation(
-    request_payload: dict[str, Any], *, wait: bool
-) -> bool:
-    """Store the generated instructions when the background job finishes."""
-    fingerprint = start_instruction_generation(request_payload)
-    if (
-        st.session_state.answers.get("instruction_generation_fingerprint")
-        == fingerprint
-        and st.session_state.answers.get("instruction_candidates")
-    ):
-        return True
-
-    future = st.session_state.get("instruction_future")
-    if not isinstance(future, Future):
-        return False
-    if not wait and not future.done():
-        return False
-    try:
-        result = future.result()
-    except (RuntimeError, ValueError, OSError) as error:
-        st.session_state.answers["instruction_generation_error"] = str(error)
-        return False
-
-    st.session_state.answers["instruction_generation_input"] = request_payload
-    st.session_state.answers["instruction_candidates"] = result["instructions"]
-    st.session_state.answers["instruction_evidence"] = result["evidence"]
-    st.session_state.answers["instruction_retrieval_metadata"] = result[
-        "retrieval"
-    ]
-    st.session_state.answers["instruction_generation_metadata"] = result[
-        "generation"
-    ]
-    st.session_state.answers["instruction_generation_fingerprint"] = fingerprint
-    st.session_state.answers.pop("instruction_generation_error", None)
-    return True
-
-
-def render_scene_state_recap(
-    scene_state: dict[str, Any], person_ids: list[str]
-) -> None:
-    """Show the participant exactly what will be used for the next step."""
-    st.markdown("#### Your reviewed answers")
-    st.write("These notes include the suggestions you accepted and the changes you made.")
-    for row_start in range(0, len(person_ids), 2):
-        columns = st.columns(2, gap="medium")
-        for column_index, person_id in enumerate(
-            person_ids[row_start : row_start + 2]
-        ):
-            current, following = person_recap_lines(
-                scene_state.get(person_id, {})
-            )
-            with columns[column_index]:
-                with st.container(border=True):
-                    st.markdown(
-                        f"**{person_id}**\n\n"
-                        f"- **Now:** {current}\n"
-                        f"- **Possible next:** {following}"
-                    )
-
-
 REASONING_DETAIL_FIELDS = (
     "contextual_role",
     "social_cues",
@@ -5052,1321 +2947,12 @@ REASONING_DETAIL_FIELDS = (
 )
 
 
-def reasoning_detail_options(
-    scene_state: dict[str, Any], person_id: str, state_name: str
-) -> dict[str, str]:
-    """Return stable field IDs and the reviewed text shown to participants."""
-    state = scene_state.get(person_id, {}).get(state_name, {})
-    scope = "now" if state_name == "current_state" else "next"
-    options: dict[str, str] = {}
-    for field_name in REASONING_DETAIL_FIELDS:
-        item = state.get(field_name)
-        if not isinstance(item, dict):
-            continue
-        text = resolved_review_text(item).strip()
-        if not text:
-            continue
-        option_id = f"{person_id}.{scope}.{field_name}"
-        options[option_id] = text
-    return options
-
-
-def reasoning_detail_display_text(option_id: str, text: str) -> str:
-    """Keep the field and time horizon visible beside every statement."""
-    field_name = option_id.rsplit(".", 1)[-1]
-    if ".now." in option_id:
-        labels = {
-            "contextual_role": "Role in this scene",
-            "social_cues": "Visible social cues",
-            "activity": "Doing now",
-            "people_interaction": "Interacting with people now",
-            "object_interaction": "Interacting with objects now",
-            "robot_interaction": (
-                "Noticing or interacting with the robot now"
-            ),
-            "movement": "Movement now",
-            "spatial_relationship": "Position relative to the robot now",
-        }
-    elif ".next." in option_id:
-        labels = {
-            "activity": "May do next",
-            "people_interaction": "May interact with other people next",
-            "object_interaction": "May interact with objects next",
-            "robot_interaction": (
-                "May notice or interact with the robot next"
-            ),
-            "movement": "Likely movement next",
-            "spatial_relationship": (
-                "Possible position relative to the robot next"
-            ),
-        }
-    else:
-        labels = {
-            "contextual_role": "Role in this scene",
-            "social_cues": "Visible social cues",
-        }
-    label = labels.get(field_name)
-    return f"{label}: {text}" if label else text
-
-
-def render_reasoning_detail_selector(
-    scene_id: str,
-    scene_state: dict[str, Any],
-    person_ids: list[str],
-    social_group_review: dict[str, Any],
-    image_path: Path,
-    raw_image_path: Path,
-    robot_task: str,
-    *,
-    disabled: bool = False,
-) -> tuple[
-    list[str],
-    dict[str, str],
-    dict[str, str],
-    dict[str, str],
-    dict[str, str],
-]:
-    """Review each person or confirmed group in matching tab panels."""
-    selected_ids: list[str] = []
-    option_text: dict[str, str] = {}
-    selection_reasons: dict[str, str] = {}
-    scope_reasons: dict[str, str] = {}
-    scope_social_expectations: dict[str, str] = {}
-
-    def render_scope_card(
-        options: dict[str, str],
-        scope_id: str,
-        scope_label: str,
-        *,
-        is_group: bool = False,
-    ) -> None:
-        with st.container(border=True):
-            st.markdown(f"**Current robot task:** {robot_task}")
-            with st.container(height=300):
-                sections = (
-                    ("What can you see now?", ".now."),
-                    ("What may happen next?", ".next."),
-                    ("Social group", ".group."),
-                )
-                for section_title, marker in sections:
-                    section_options = [
-                        (option_id, text)
-                        for option_id, text in options.items()
-                        if marker in option_id
-                    ]
-                    if not section_options:
-                        continue
-                    st.markdown(f"**{section_title}**")
-                    for option_id, text in section_options:
-                        selected = st.checkbox(
-                            reasoning_detail_display_text(option_id, text),
-                            key=f"reasoning_choice_{scene_id}_{option_id}",
-                            disabled=disabled,
-                        )
-                        if selected:
-                            selected_ids.append(option_id)
-            reason = st.text_area(
-                (
-                    f"Why do the selected details about {scope_label} matter "
-                    "for the robot's next decision?"
-                ),
-                height=100,
-                key=f"reasoning_scope_why_{scene_id}_{scope_id}",
-                placeholder="Briefly explain why these details matter.",
-                disabled=disabled,
-            ).strip()
-            expectation_subject = (
-                "the people in this group" if is_group else scope_label
-            )
-            social_expectation = st.text_area(
-                (
-                    f"What might {expectation_subject} expect the robot to do "
-                    "or avoid doing?"
-                ),
-                height=100,
-                key=f"reasoning_scope_social_{scene_id}_{scope_id}",
-                placeholder="Describe what the robot would be expected to do or avoid.",
-                disabled=disabled,
-            ).strip()
-        scope_reasons[scope_id] = reason
-        scope_social_expectations[scope_id] = social_expectation
-        for option_id in options:
-            if option_id in selected_ids:
-                selection_reasons[option_id] = reason
-
-    person_options_by_id: dict[str, dict[str, str]] = {}
-    for person_id in person_ids:
-        person_options: dict[str, str] = {}
-        for state_name in ("current_state", "possible_next_state"):
-            options = reasoning_detail_options(
-                scene_state, person_id, state_name
-            )
-            person_options.update(options)
-        person_options_by_id[person_id] = person_options
-        option_text.update(person_options)
-
-    group_options_by_person: dict[str, dict[str, str]] = {
-        person_id: {} for person_id in person_ids
-    }
-    if social_group_review.get("answer") == "Yes":
-        for group in social_group_review.get("groups", []):
-            members = [
-                str(value)
-                for value in group.get("member_ids", [])
-                if str(value).strip()
-            ]
-            if len(members) < 2:
-                continue
-            group_id = str(group.get("group_id", "Group"))
-            description = str(
-                group.get("shared_activity_or_relation", "")
-            ).strip()
-            for person_id in members:
-                if person_id not in group_options_by_person:
-                    continue
-                other_members = [
-                    value for value in members if value != person_id
-                ]
-                option_id = f"{person_id}.group.{group_id}"
-                text = (
-                    f"{person_id} is in {group_id} with "
-                    + ", ".join(other_members)
-                    + "."
-                )
-                if description:
-                    text += f" They are {description}."
-                group_options_by_person[person_id][option_id] = text
-                option_text[option_id] = text
-
-    for person_id, group_options in group_options_by_person.items():
-        person_options_by_id[person_id].update(group_options)
-
-    st.markdown(
-        """
-        <style>
-        div[data-testid="stCheckbox"] {
-            margin-bottom: -0.35rem;
-        }
-        div[data-testid="stCheckbox"] label {
-            padding-top: 0.15rem;
-            padding-bottom: 0.15rem;
-        }
-        </style>
-        """,
-        unsafe_allow_html=True,
-    )
-    person_tabs = st.tabs(["Whole scene", *person_ids])
-    with person_tabs[0]:
-        st.image(str(raw_image_path), width="stretch")
-        with st.container(border=True):
-            st.markdown(f"**Current robot task:** {robot_task}")
-            scene_social_norms = st.text_area(
-                (
-                    "Considering the whole scene and the current robot task, "
-                    "what social rules should the robot follow?"
-                ),
-                height=120,
-                key=f"reasoning_scope_social_{scene_id}_scene",
-                placeholder=(
-                    "Describe the social rules that should guide the robot in "
-                    "this shared space."
-                ),
-                disabled=disabled,
-            ).strip()
-            scope_social_expectations["scene"] = scene_social_norms
-
-    for person_id, person_tab in zip(person_ids, person_tabs[1:]):
-        with person_tab:
-            st.image(str(image_path), width="stretch")
-            render_scope_card(
-                person_options_by_id[person_id],
-                person_id,
-                person_id,
-            )
-    return (
-        selected_ids,
-        option_text,
-        selection_reasons,
-        scope_reasons,
-        scope_social_expectations,
-    )
-
-
-def render_proposal(
-    scene_id: str,
-    person_id: str,
-    when: str,
-    proposal: dict[str, str],
-) -> None:
-    prefix = f"field_{scene_id}_{person_id}_"
-    if when == "current":
-        st.markdown("#### What can you see now?")
-        items = (
-            (
-                "contextual_role",
-                "Role in this scene",
-                proposal["contextual_role"],
-            ),
-            (
-                "social_cues",
-                "Visible social cues",
-                proposal["social_cues"],
-            ),
-            ("activity", "Doing now", proposal["activity"]),
-            (
-                "people_interaction",
-                "Interacting with people",
-                proposal["people_interaction"],
-            ),
-            (
-                "object_interaction",
-                "Interacting with objects",
-                proposal["object_interaction"],
-            ),
-            (
-                "robot_interaction",
-                "Noticing or interacting with the robot",
-                proposal["robot_interaction"],
-            ),
-            ("movement", "Movement", proposal["movement"]),
-            (
-                "spatial_relationship",
-                "Position relative to the robot",
-                proposal["spatial_relationship"],
-            ),
-        )
-    else:
-        st.markdown("#### What may happen next?")
-        items = (
-            ("activity", "May do next", proposal["activity"]),
-            (
-                "people_interaction",
-                "May interact with other people",
-                proposal["people_interaction"],
-            ),
-            (
-                "object_interaction",
-                "May interact with objects",
-                proposal["object_interaction"],
-            ),
-            (
-                "robot_interaction",
-                "May notice or interact with the robot",
-                proposal["robot_interaction"],
-            ),
-            ("movement", "Likely movement", proposal["movement"]),
-            (
-                "spatial_relationship",
-                "Possible position relative to the robot",
-                proposal["spatial_relationship"],
-            ),
-        )
-
-    labels = {item_id: label for item_id, label, _ in items}
-    for _, label, value in items:
-        st.markdown(f"**{label}:** {value}")
-
-    flagged_items = st.multiselect(
-        "Which suggestions are not fully correct?",
-        options=list(labels),
-        format_func=labels.get,
-        key=f"{prefix}{when}_flagged_items",
-        help="Leave this empty if all suggestions are correct.",
-        placeholder="Select only the suggestions that need review",
-    )
-
-    for item_id in flagged_items:
-        with st.container(border=True):
-            st.markdown(f"**Review: {labels[item_id]}**")
-            review = st.radio(
-                "What do you think about this suggestion?",
-                FLAGGED_REVIEW_OPTIONS,
-                horizontal=True,
-                key=f"{prefix}{when}_{item_id}_judgement",
-            )
-            if review != "Disagree":
-                continue
-
-            if when == "current" and item_id == "contextual_role":
-                st.text_input(
-                    f"What role does {person_id} appear to have in this scene?",
-                    key=f"{prefix}current_contextual_role",
-                    placeholder="Write Cannot tell if the image is unclear.",
-                )
-            elif when == "current" and item_id == "social_cues":
-                st.text_input(
-                    f"What visible social cues does {person_id} show?",
-                    key=f"{prefix}current_social_cues",
-                    placeholder="Consider gaze, gestures, and body direction.",
-                )
-            elif when == "current" and item_id == "activity":
-                st.text_area(
-                    f"What is {person_id} doing now?",
-                    key=f"{prefix}current_activity",
-                )
-            elif when == "current" and item_id == "people_interaction":
-                st.text_input(
-                    f"Who is {person_id} interacting with now, and how?",
-                    key=f"{prefix}current_people_interaction",
-                )
-            elif when == "current" and item_id == "object_interaction":
-                st.text_input(
-                    f"Which objects is {person_id} interacting with now, and how?",
-                    key=f"{prefix}current_object_interaction",
-                )
-            elif when == "current" and item_id == "robot_interaction":
-                st.text_input(
-                    f"How is {person_id} noticing, responding to, or interacting with the robot now?",
-                    key=f"{prefix}current_robot_interaction",
-                )
-            elif when == "current" and item_id == "movement":
-                movement, direction, speed = st.columns(3)
-                with movement:
-                    st.selectbox(
-                        "Does this person seem to be moving?",
-                        MOVEMENT_STATUS_OPTIONS,
-                        key=f"{prefix}current_movement_status",
-                    )
-                with direction:
-                    st.selectbox(
-                        "Which direction?",
-                        CURRENT_DIRECTION_OPTIONS,
-                        key=f"{prefix}current_direction",
-                    )
-                with speed:
-                    st.selectbox(
-                        "How fast?", SPEED_OPTIONS, key=f"{prefix}current_speed"
-                    )
-            elif when == "current" and item_id == "spatial_relationship":
-                position, distance, route = st.columns(3)
-                with position:
-                    st.selectbox(
-                        f"Where is {person_id} relative to the robot?",
-                        RELATIVE_POSITION_OPTIONS,
-                        key=f"{prefix}current_relative_position",
-                    )
-                with distance:
-                    st.selectbox(
-                        f"How far is {person_id} from the robot?",
-                        RELATIVE_DISTANCE_OPTIONS,
-                        key=f"{prefix}current_relative_distance",
-                    )
-                with route:
-                    st.selectbox(
-                        "Where is this person relative to the area directly ahead?",
-                        CURRENT_ROUTE_RELATION_OPTIONS,
-                        key=f"{prefix}current_route_relation",
-                    )
-            elif when == "next" and item_id == "activity":
-                st.text_area(
-                    f"What may {person_id} do next?",
-                    key=f"{prefix}next_activity",
-                )
-            elif when == "next" and item_id == "people_interaction":
-                st.text_input(
-                    f"Who may {person_id} interact with next, and how?",
-                    key=f"{prefix}next_people_interaction",
-                )
-            elif when == "next" and item_id == "object_interaction":
-                st.text_input(
-                    f"Which objects may {person_id} interact with next, and how?",
-                    key=f"{prefix}next_object_interaction",
-                )
-            elif when == "next" and item_id == "robot_interaction":
-                st.text_input(
-                    f"How may {person_id} notice, respond to, or interact with the robot next?",
-                    key=f"{prefix}next_robot_interaction",
-                )
-            elif item_id == "movement":
-                movement, direction, speed = st.columns(3)
-                with movement:
-                    st.selectbox(
-                        "How may the movement change?",
-                        MOVEMENT_TREND_OPTIONS,
-                        key=f"{prefix}next_movement_trend",
-                    )
-                with direction:
-                    st.selectbox(
-                        "Likely direction",
-                        CURRENT_DIRECTION_OPTIONS,
-                        key=f"{prefix}next_direction",
-                    )
-                with speed:
-                    st.selectbox(
-                        "Likely speed", SPEED_OPTIONS, key=f"{prefix}next_speed"
-                    )
-            else:
-                position, distance, route = st.columns(3)
-                with position:
-                    st.selectbox(
-                        f"Where may {person_id} be relative to the robot?",
-                        RELATIVE_POSITION_OPTIONS,
-                        key=f"{prefix}next_relative_position",
-                    )
-                with distance:
-                    st.selectbox(
-                        f"How far may {person_id} be from the robot?",
-                        RELATIVE_DISTANCE_OPTIONS,
-                        key=f"{prefix}next_relative_distance",
-                    )
-                with route:
-                    st.selectbox(
-                        "How may this person relate to the area directly ahead?",
-                        NEXT_ROUTE_RELATION_OPTIONS,
-                        key=f"{prefix}next_route_relation",
-                    )
-
-
-def render_person_card(
-    scene_id: str,
-    person_id: str,
-    image_path: Path,
-    proposal: dict[str, Any],
-) -> None:
-    st.image(
-        focused_person_image(str(image_path), person_id),
-        caption=f"The highlighted person is {person_id}.",
-        width="stretch",
-    )
-    st.markdown(f"### Person {person_id}")
-    current_column, next_column = st.columns(2, gap="large")
-    with current_column:
-        render_proposal(
-            scene_id, person_id, "current", proposal_state(proposal, "current")
-        )
-
-    with next_column:
-        render_proposal(scene_id, person_id, "next", proposal_state(proposal, "next"))
-
-
-def render_scene_state(study: dict[str, Any], scene_id: str) -> None:
-    scene = study["scenes"][scene_id]
-    condition_kind = scene_condition_kind(scene)
-    proposal_scene_id = scene.get("scene_state_id", scene_id)
-    proposals = study.get("vlm_proposals", {}).get(proposal_scene_id, {})
-    group_proposals = study.get("vlm_group_proposals", {}).get(
-        proposal_scene_id, []
-    )
-    person_ids = reviewed_person_ids(scene)
-    initialise_person_fields(scene_id, person_ids)
-
-    st.subheader("2. Review each person")
-    social_counterfactual_score: int | None = None
-    if condition_kind == "social":
-        social_counterfactual_score = render_counterfactual_comparison(
-            study, scene_id, "person_review"
-        )
-    st.markdown(
-        f"**Review all {len(person_ids)} people, then open the Group tab.** "
-        "A selected person will be highlighted only in that person's tab."
-    )
-    st.markdown(
-        """
-        <style>
-        div[data-baseweb="tab-list"] {
-            gap: 0.6rem;
-            padding: 0.55rem;
-            margin-bottom: 0.7rem;
-            border: 1px solid rgba(128, 128, 128, 0.45);
-            border-radius: 0.65rem;
-            background: rgba(128, 128, 128, 0.08);
-        }
-        button[role="tab"] {
-            min-width: 5rem;
-            min-height: 2.8rem;
-            padding: 0.6rem 1rem;
-            border: 1px solid rgba(128, 128, 128, 0.45);
-            border-radius: 0.45rem;
-            font-weight: 700;
-        }
-        button[role="tab"][aria-selected="true"] {
-            border-color: #ff4b4b;
-            background: rgba(255, 75, 75, 0.14);
-            color: #ff6b6b;
-        }
-        </style>
-        """,
-        unsafe_allow_html=True,
-    )
-    image_path = SAMPLE_DATA / scene["image"]
-    review_tabs = st.tabs([*person_ids, "Group"])
-    person_tabs = review_tabs[:-1]
-    group_tab = review_tabs[-1]
-    for person_id, person_tab in zip(person_ids, person_tabs):
-        with person_tab:
-            render_person_card(
-                scene_id,
-                person_id,
-                image_path,
-                proposals.get(person_id, {}),
-            )
-            st.text_area(
-                f"Is there any important information about {person_id} "
-                "that the suggestions above did not cover?",
-                key=f"field_{scene_id}_{person_id}_additional_information",
-                height=90,
-            )
-
-    with group_tab:
-        social_group_review = render_social_group_review(
-            scene_id,
-            person_ids,
-            image_path,
-            group_proposals,
-        )
-    if st.button("Save these answers and continue", type="primary"):
-        if condition_kind == "social" and social_counterfactual_score is None:
-            st.warning("Rate how clearly the social change is visible.")
-            return
-        if social_group_review["answer"] is None:
-            st.warning("Answer the question about people acting together.")
-            return
-        if social_group_review["unanswered_proposal_ids"]:
-            st.warning(
-                "Review each proposed group: "
-                + ", ".join(
-                    social_group_review["unanswered_proposal_ids"]
-                )
-            )
-            return
-        incomplete_groups = [
-            group["group_id"]
-            for group in social_group_review["groups"]
-            if len(group["member_ids"]) < 2
-        ]
-        if incomplete_groups:
-            st.warning(
-                "Select at least two people for: " + ", ".join(incomplete_groups)
-            )
-            return
-        scene_state = collect_person_fields(
-            scene_id, person_ids, proposals
-        )
-        for person_id in person_ids:
-            scene_state[person_id]["additional_information"] = str(
-                st.session_state.get(
-                    f"field_{scene_id}_{person_id}_additional_information",
-                    "",
-                )
-            ).strip()
-        st.session_state.answers["scene_state"] = scene_state
-        st.session_state.answers["person_review_selection"] = {
-            "reviewed_person_ids": person_ids,
-            "omitted_person_ids": [
-                person_id
-                for person_id in scene.get("person_ids", [])
-                if person_id not in person_ids
-            ],
-            "maximum_reviewed_people": MAX_REVIEWED_PEOPLE,
-        }
-        st.session_state.answers["social_group_review"] = social_group_review
-        st.session_state.answers.pop("scene_notes", None)
-        if social_counterfactual_score is not None:
-            save_counterfactual_check(
-                study,
-                scene_id,
-                "person_review",
-                social_counterfactual_score,
-            )
-        scene_state, scene_summary, robot_task = build_retrieval_context(
-            study, scene_id
-        )
-        start_reasoning_generation(
-            reasoning_request_payload(
-                image_id=scene_id,
-                scene_state=scene_state,
-                scene_summary=scene_summary,
-                robot_task=robot_task,
-                generation_knowledge=generation_materials_for_scene(
-                    study, scene_id
-                ).get("knowledge", []),
-            )
-        )
-        st.session_state.questionnaire_stage = 3
-        st.rerun()
-
-
-def render_independent_knowledge(study: dict[str, Any], scene_id: str) -> None:
-    scene = study["scenes"][scene_id]
-    person_ids = reviewed_person_ids(scene)
-    scene_state, scene_summary, robot_task = build_retrieval_context(
-        study, scene_id
-    )
-    request_payload = reasoning_request_payload(
-        image_id=scene_id,
-        scene_state=scene_state,
-        scene_summary=scene_summary,
-        robot_task=robot_task,
-        generation_knowledge=generation_materials_for_scene(
-            study, scene_id
-        ).get("knowledge", []),
-    )
-    start_reasoning_generation(request_payload)
-
-    st.subheader(
-        "3. Imagine that you are controlling the robot from this camera view. "
-        "Think through the robot's next decision."
-    )
-
-    saved_reasoning = st.session_state.answers.get("independent_reasoning", {})
-    independent_saved = bool(saved_reasoning)
-    locked = independent_saved and not DESIGNER_MODE
-
-    (
-        selected_detail_ids,
-        detail_text,
-        selection_reasons,
-        scope_reasons,
-        scope_social_expectations,
-    ) = render_reasoning_detail_selector(
-        scene_id,
-        scene_state,
-        person_ids,
-        st.session_state.answers.get("social_group_review", {}),
-        SAMPLE_DATA / scene["image"],
-        SAMPLE_DATA / scene["raw_image"],
-        robot_task,
-        disabled=locked,
-    )
-
-    group_review = st.session_state.answers.get("social_group_review", {})
-    group_members = {
-        str(group.get("group_id", "Group")): [
-            str(value) for value in group.get("member_ids", [])
-        ]
-        for group in group_review.get("groups", [])
-    }
-
-    selected_scope_ids: list[str] = []
-    if scope_social_expectations.get("scene", "").strip():
-        selected_scope_ids.append("scene")
-    for option_id in selected_detail_ids:
-        scope_id = option_id.split(".", 1)[0]
-        if scope_id in person_ids and scope_id not in selected_scope_ids:
-            selected_scope_ids.append(scope_id)
-        elif option_id.startswith("group."):
-            group_id = option_id.removeprefix("group.")
-            if group_id not in selected_scope_ids:
-                selected_scope_ids.append(group_id)
-    for person_id in person_ids:
-        if (
-            scope_reasons.get(person_id, "").strip()
-            or scope_social_expectations.get(person_id, "").strip()
-        ) and person_id not in selected_scope_ids:
-            selected_scope_ids.append(person_id)
-    for group_id in group_members:
-        if (
-            scope_reasons.get(group_id, "").strip()
-            or scope_social_expectations.get(group_id, "").strip()
-        ) and group_id not in selected_scope_ids:
-            selected_scope_ids.append(group_id)
-
-    scope_selections: dict[str, dict[str, Any]] = {}
-    for scope_id in selected_scope_ids:
-        if scope_id == "scene":
-            scope_type = "scene"
-            members = []
-        elif scope_id in group_members:
-            scope_type = "group"
-            members = group_members[scope_id]
-        else:
-            scope_type = "person"
-            members = [scope_id]
-        scope_selections[scope_id] = {
-            "scope_id": scope_id,
-            "scope_type": scope_type,
-            "member_ids": members,
-            "selected_detail_ids": [
-                value
-                for value in selected_detail_ids
-                if (
-                    value.startswith(f"{scope_id}.")
-                    or value == f"group.{scope_id}"
-                )
-            ],
-            "reasons_by_detail_id": {
-                value: selection_reasons.get(value, "")
-                for value in selected_detail_ids
-                if (
-                    value.startswith(f"{scope_id}.")
-                    or value == f"group.{scope_id}"
-                )
-            },
-            "overall_reason": (
-                scope_reasons.get(scope_id, "")
-                or (
-                    scope_reasons.get("groups", "")
-                    if scope_type == "group"
-                    else ""
-                )
-            ),
-            "social_expectation": (
-                scope_social_expectations.get(scope_id, "")
-                or (
-                    scope_social_expectations.get("groups", "")
-                    if scope_type == "group"
-                    else ""
-                )
-            ),
-        }
-
-    task_difference = ""
-    if scene.get("condition_type") == "robot_task":
-        st.markdown("##### The image is unchanged, but the robot task is different")
-        st.write(f"Earlier task: {study['robot_task']}")
-        st.write(f"Current task: {robot_task}")
-        task_difference = st.text_area(
-            "Does the new task change how you understand the situation or what you would consider? If yes, briefly explain what changes.",
-            height=100,
-            key=f"reasoning_{scene_id}_task_difference",
-            disabled=locked,
-        )
-
-    submitted = False
-    if not locked:
-        submitted = st.button(
-            "Save my reasoning and continue",
-            type="primary",
-        )
-    else:
-        st.success("Your independent reasoning is saved.")
-    if submitted:
-        if not scope_social_expectations.get("scene", "").strip():
-            st.warning(
-                "Describe the social rules for the whole scene before "
-                "continuing."
-            )
-            return
-        if not selected_detail_ids:
-            st.warning("Select at least one statement before continuing.")
-            return
-        selected_details = [
-            {
-                "field_id": option_id,
-                "text": detail_text[option_id],
-                "reason": selection_reasons.get(option_id, ""),
-            }
-            for option_id in selected_detail_ids
-        ]
-        decision_factors = "\n".join(
-            item["text"] for item in selected_details
-        )
-        decision_evidence_parts: list[str] = []
-        for scope in scope_selections.values():
-            reason = str(scope.get("overall_reason", "")).strip()
-            if reason and reason not in decision_evidence_parts:
-                decision_evidence_parts.append(reason)
-        decision_evidence = "\n".join(decision_evidence_parts)
-        st.session_state.answers["independent_reasoning"] = {
-            "decision_factors": decision_factors.strip(),
-            "decision_evidence": decision_evidence,
-            "selected_detail_ids": selected_detail_ids,
-            "selected_details": selected_details,
-            "selection_reasons": selection_reasons,
-            "scope_selections": list(scope_selections.values()),
-            "scope_reasoning": [
-                {
-                    "scope_id": scope["scope_id"],
-                    "scope_type": scope["scope_type"],
-                    "member_ids": scope["member_ids"],
-                    "overall_reason": scope["overall_reason"],
-                    "social_expectation": scope["social_expectation"],
-                }
-                for scope in scope_selections.values()
-            ],
-            "social_expectations": [
-                {
-                    "scope_id": scope["scope_id"],
-                    "scope_type": scope["scope_type"],
-                    "member_ids": scope["member_ids"],
-                    "social_expectation": scope["social_expectation"],
-                }
-                for scope in scope_selections.values()
-            ],
-            "person_reasoning": {},
-            "short_reason": decision_evidence,
-            "task_difference": task_difference.strip(),
-            "scene_social_norms": scope_social_expectations.get(
-                "scene", ""
-            ).strip(),
-        }
-        st.session_state.answers["independent_knowledge"] = decision_factors.strip()
-        st.session_state.answers["reported_no_independent_knowledge"] = False
-        collect_reasoning_generation(request_payload, wait=False)
-        st.session_state.questionnaire_stage = 4
-        st.rerun()
-
-
-def reasoning_text_items(value: Any) -> list[str]:
-    """Return complete participant-facing statements from one model field."""
-    if isinstance(value, list):
-        return [str(item).strip() for item in value if str(item).strip()]
-    text = str(value or "").strip()
-    return [text] if text else []
-
-
-def render_reasoning_step_text(
-    step: dict[str, Any], scope_type: str,
-) -> None:
-    """Render one scope while its ratings are not available yet."""
-    if scope_type == "scene":
-        st.markdown("**Relevant guidance**")
-        for item in reasoning_text_items(step.get("knowledge_items")):
-            st.markdown(f"- {item}")
-        return
-    st.markdown("**Key details in this situation**")
-    st.write(str(step.get("condition", "")).strip())
-    st.markdown("**What people may expect**")
-    st.write(str(step.get("social_expectation", "")).strip())
-    st.markdown("**What the robot should do**")
-    st.write(str(step.get("navigation_principle", "")).strip())
-
-
-@st.fragment(run_every=1.0)
-def render_reasoning_stream_status(
-    study: dict[str, Any], request_payload: dict[str, Any], scene_id: str,
-) -> None:
-    """Refresh the page as each remote scope becomes available."""
-    if collect_reasoning_generation(request_payload, wait=False):
-        st.rerun()
-    generation_error = st.session_state.answers.get(
-        "reasoning_generation_error"
-    )
-    if generation_error:
-        st.error(generation_error)
-        return
-
-    partial_steps = st.session_state.answers.get(
-        "reasoning_partial_steps", {}
-    )
-    scopes = request_payload.get("scopes", [])
-    total = max(1, len(scopes))
-    st.progress(len(partial_steps) / total)
-    scene = study["scenes"][scene_id]
-    image_path = SAMPLE_DATA / scene["image"]
-    labels = [
-        "Whole scene"
-        if str(scope.get("scope_id", "scene")) == "scene"
-        else str(scope.get("scope_id", "scene"))
-        for scope in scopes
-    ]
-    tabs = st.tabs(labels)
-    for scope, tab in zip(scopes, tabs):
-        scope_id = str(scope.get("scope_id", "scene"))
-        scope_type = str(scope.get("scope_type", "scene"))
-        member_ids = tuple(str(value) for value in scope.get("member_ids", []))
-        with tab:
-            if scope_type == "scene":
-                st.image(
-                    str(SAMPLE_DATA / scene["raw_image"]), width="stretch"
-                )
-            elif scope_type == "group":
-                st.image(
-                    focused_people_image(
-                        str(image_path), member_ids, soft_focus=True
-                    ),
-                    width="stretch",
-                )
-            else:
-                st.image(
-                    focused_person_image(
-                        str(image_path), scope_id, soft_focus=True
-                    ),
-                    width="stretch",
-                )
-            step = partial_steps.get(scope_id)
-            if not isinstance(step, dict):
-                st.info("Preparing this card.")
-                continue
-            render_reasoning_step_text(step, scope_type)
-
-
-def reasoning_steps_from_state() -> dict[str, dict[str, Any]]:
-    """Return every complete scope that is available now."""
-    steps: dict[str, dict[str, Any]] = {}
-    partial = st.session_state.answers.get("reasoning_partial_steps", {})
-    if isinstance(partial, dict):
-        steps.update(
-            {
-                str(scope_id): step
-                for scope_id, step in partial.items()
-                if isinstance(step, dict)
-            }
-        )
-    chain = st.session_state.answers.get("reasoning_chain", {})
-    if isinstance(chain, dict):
-        for step in chain.get("reasoning_steps", []):
-            scope_ids = [str(value) for value in step.get("scope_ids", [])]
-            if scope_ids:
-                steps[scope_ids[0]] = step
-    return steps
-
-
-@st.fragment(run_every=1.0)
-def render_knowledge_review_live(
-    request_payload: dict[str, Any], scene_id: str,
-) -> None:
-    """Show ratings as soon as the whole-scene knowledge is ready."""
-    collect_reasoning_generation(request_payload, wait=False)
-    generation_error = st.session_state.answers.get("reasoning_generation_error")
-    if generation_error:
-        st.error(generation_error)
-        return
-
-    step = reasoning_steps_from_state().get("scene")
-    if not isinstance(step, dict):
-        st.info("Preparing the relevant guidance.")
-        return
-
-    items = reasoning_text_items(step.get("knowledge_items"))
-    if not items:
-        st.error("No relevant guidance was returned.")
-        return
-
-    evidence_for_text = {
-        str(item.get("text", "")).strip(): [
-            str(value) for value in item.get("evidence_ids", [])
-        ]
-        for item in step.get("knowledge_evidence", [])
-        if isinstance(item, dict) and str(item.get("text", "")).strip()
-    }
-    review_options = (1, 2, 3, 4, 5)
-    with st.form(f"knowledge_review_form_{scene_id}"):
-        reviews: list[dict[str, Any]] = []
-        for item_index, item in enumerate(items, 1):
-            with st.container(border=True):
-                st.write(item)
-                columns = st.columns(2, gap="large")
-                with columns[0]:
-                    reasonable = st.segmented_control(
-                        "Reasonable",
-                        options=review_options,
-                        default=None,
-                        key=f"knowledge_{scene_id}_{item_index}_reasonable",
-                        width="stretch",
-                    )
-                with columns[1]:
-                    relevant = st.segmented_control(
-                        "Relevant here",
-                        options=review_options,
-                        default=None,
-                        key=f"knowledge_{scene_id}_{item_index}_relevant",
-                        width="stretch",
-                    )
-            reviews.append(
-                {
-                    "text": item,
-                    "reasonableness": reasonable,
-                    "relevance": relevant,
-                    "evidence_ids": evidence_for_text.get(item, []),
-                }
-            )
-        submitted = st.form_submit_button(
-            "Save these ratings and continue", width="stretch"
-        )
-    if submitted:
-        if not DESIGNER_MODE and any(
-            item["reasonableness"] is None or item["relevance"] is None
-            for item in reviews
-        ):
-            st.warning("Give both ratings for every item before continuing.")
-            return
-        st.session_state.answers["reasoning_knowledge_review"] = {
-            "scope_id": "scene",
-            "knowledge_items": reviews,
-            "step_evidence_ids": [
-                str(value) for value in step.get("evidence_ids", [])
-            ],
-        }
-        st.session_state.questionnaire_stage = 5
-        st.rerun()
-
-
-def render_knowledge_review(study: dict[str, Any], scene_id: str) -> None:
-    scene = study["scenes"][scene_id]
-    scene_state, scene_summary, robot_task = build_retrieval_context(
-        study, scene_id
-    )
-    request_payload = reasoning_request_payload(
-        image_id=scene_id,
-        scene_state=scene_state,
-        scene_summary=scene_summary,
-        robot_task=robot_task,
-        generation_knowledge=generation_materials_for_scene(
-            study, scene_id
-        ).get("knowledge", []),
-    )
-    start_reasoning_generation(request_payload)
-    st.subheader("4.1 Review social norms and relevant guidance")
-    st.image(str(SAMPLE_DATA / scene["raw_image"]), width="stretch")
-    st.markdown(f"**Current robot task:** {robot_task}")
-    render_knowledge_review_live(request_payload, scene_id)
-
-
-@st.cache_data
-def idea_knowledge_image(
-    marked_image_path: str,
-    raw_image_path: str,
-    all_people: tuple[str, ...],
-    selected_people: tuple[str, ...],
-    scene_selected: bool,
-) -> bytes:
-    """Emphasize selected people; keep the whole background when scene is selected."""
-    if not selected_people:
-        return Path(raw_image_path).read_bytes()
-    if not scene_selected:
-        return focused_people_image(marked_image_path, selected_people)
-    image = Image.open(raw_image_path).convert("RGB")
-    marked = Image.open(marked_image_path).convert("RGB")
-    boxes = reasoning_person_boxes(marked_image_path, all_people)
-    draw = ImageDraw.Draw(image)
-    for box in boxes:
-        left = round(box["left"] * image.width / 100)
-        top = round(box["top"] * image.height / 100)
-        right = round((box["left"] + box["width"]) * image.width / 100)
-        bottom = round((box["top"] + box["height"]) * image.height / 100)
-        bounds = (left, top, right, bottom)
-        if box["id"] in selected_people:
-            draw.rectangle(bounds, outline=person_color(box["id"]), width=10)
-        else:
-            crop = image.crop(bounds)
-            crop = ImageEnhance.Color(crop).enhance(0.12)
-            crop = ImageEnhance.Brightness(crop).enhance(0.72)
-            image.paste(crop, bounds)
-    output = BytesIO()
-    image.save(output, format="PNG")
-    return output.getvalue()
-
-
-def continue_after_knowledge_review(
-    study: dict[str, Any], scene_id: str,
-) -> None:
-    """Move on when both knowledge sets exist, even without ratings."""
-    if page_three_knowledge_sections() is None:
-        st.rerun()
-        return
-    scene_state, scene_summary, robot_task = build_retrieval_context(
-        study, scene_id
-    )
-    start_instruction_generation(instruction_request_payload(
-        image_id=scene_id,
-        scene_state=scene_state,
-        scene_summary=scene_summary,
-        robot_task=robot_task,
-    ))
-    st.session_state.questionnaire_stage = 7
-    st.session_state.sync_preview_stage = True
-    st.rerun()
-
-
-def render_general_knowledge_section(
-    study: dict[str, Any], scene_id: str, scene: dict[str, Any],
-    options: tuple[int, ...],
-) -> None:
-    """Keep the scene and the reviewed general knowledge visible."""
-    general_review = st.session_state.answers.get("general_knowledge_review")
-    st.markdown("### 3.1 General knowledge")
-    st.image(str(SAMPLE_DATA / scene["raw_image"]), width="stretch")
-    if general_review:
-        for item in general_review.get("knowledge_items", []):
-            with st.container(border=True):
-                st.write(item["text"])
-                left, right = st.columns(2)
-                with left:
-                    st.write(f"Reasonable: {item.get('reasonableness') or '—'}")
-                with right:
-                    st.write(f"Relevant here: {item.get('relevance') or '—'}")
-        return
-    try:
-        result = knowledge_review_result("general")
-    except (RuntimeError, ValueError) as exc:
-        st.error(str(exc))
-        return
-    if result is None:
-        st.info("Preparing knowledge from the reviewed scene.")
-        return
-    knowledge = next((
-        idea.get("knowledge", []) for idea in result.get("ideas", [])
-        if idea.get("idea_id") == "scene"
-    ), [])
-    if len(knowledge) != 6:
-        st.error("The knowledge service did not return six source-linked items.")
-        return
-    with st.form(f"general_knowledge_form_{scene_id}"):
-        reviews = []
-        for index, item in enumerate(knowledge, 1):
-            with st.container(border=True):
-                st.write(item["text"])
-                left, right = st.columns(2)
-                with left:
-                    reasonable = st.segmented_control(
-                        "Reasonable", options=options, default=None,
-                        key=f"general_knowledge_{scene_id}_{index}_reasonable",
-                        width="stretch",
-                    )
-                with right:
-                    relevant = st.segmented_control(
-                        "Relevant here", options=options, default=None,
-                        key=f"general_knowledge_{scene_id}_{index}_relevant",
-                        width="stretch",
-                    )
-            reviews.append({
-                **item, "reasonableness": reasonable, "relevance": relevant,
-            })
-        submitted = st.form_submit_button("Save general knowledge ratings")
-    if submitted:
-        if not DESIGNER_MODE and any(
-            row["reasonableness"] is None or row["relevance"] is None
-            for row in reviews
-        ):
-            st.warning("Rate all six items before saving.")
-            return
-        st.session_state.answers["general_knowledge_review"] = {
-            "knowledge_items": reviews,
-            "retrieval": result.get("retrieved_records", []),
-            "generation": {
-                "model_profile": result.get("model_profile"),
-                "retrieval_elapsed_ms": result.get("retrieval_elapsed_ms"),
-                "generation_elapsed_ms": result.get("generation_elapsed_ms"),
-            },
-        }
-        st.session_state.answers["reasoning_knowledge_review"] = {
-            "scope_id": "scene", "knowledge_items": [
-                {
-                    "text": row["text"],
-                    "evidence_ids": [row["source_id"]],
-                    "reasonableness": row["reasonableness"],
-                    "relevance": row["relevance"],
-                }
-                for row in reviews
-            ],
-        }
-        st.rerun()
-
-
-@st.fragment(run_every=1.0)
-def render_new_knowledge_live(
-    study: dict[str, Any], scene_id: str,
-) -> None:
-    scene = study["scenes"][scene_id]
-    options = (1, 2, 3, 4, 5)
-    render_general_knowledge_section(study, scene_id, scene, options)
-    if not st.session_state.answers.get("general_knowledge_review"):
-        return
-    st.markdown("### 3.2 Detail knowledge")
-    reasoning = st.session_state.answers.get("independent_reasoning", {})
-    links = [
-        link for link in reasoning.get("linked_reasoning", [])
-        if link.get("selected_details") and link.get("social_norm")
-    ]
-    if not links:
-        st.info("No complete ideas were saved on the previous page.")
-        return
-    try:
-        result = knowledge_review_result("detail")
-    except (RuntimeError, ValueError) as exc:
-        st.error(str(exc))
-        return
-    if result is None:
-        st.info("Preparing knowledge for each idea.")
-        return
-    knowledge_by_idea = {
-        str(item.get("idea_id", "")): item.get("knowledge", [])
-        for item in result.get("ideas", [])
-    }
-    all_people = tuple(reviewed_person_ids(scene))
-    with st.form(f"detail_knowledge_form_{scene_id}"):
-        reviews = []
-        columns = st.columns(2, gap="medium")
-        for index, link in enumerate(links):
-            idea_id = str(link.get("idea_id", f"R{index + 1}"))
-            knowledge = knowledge_by_idea.get(idea_id, [])
-            selected_ids = [str(value) for value in link.get("selected_detail_ids", [])]
-            selected_people = tuple(person_id for person_id in all_people if any(
-                field_id.startswith(person_id + ".") for field_id in selected_ids
-            ))
-            scene_selected = any(field_id.startswith("scene.") for field_id in selected_ids)
-            with columns[index % 2]:
-                with st.container(border=True):
-                    st.markdown(f"#### Idea {index + 1}")
-                    st.image(idea_knowledge_image(
-                        str(SAMPLE_DATA / scene["image"]),
-                        str(SAMPLE_DATA / scene["raw_image"]),
-                        all_people, selected_people, scene_selected,
-                    ), width="stretch")
-                    st.markdown("**Details you selected**")
-                    for detail in link.get("selected_details", []):
-                        st.write(f"• {detail['text']}")
-                    st.markdown("**Social norm you proposed**")
-                    st.write(link["social_norm"])
-                    st.markdown("**Knowledge from the graph**")
-                    if len(knowledge) != 2:
-                        st.warning("Two source-linked items were not returned for this idea.")
-                    for item_index, item in enumerate(knowledge, 1):
-                        st.write(item["text"])
-                        left, right = st.columns(2)
-                        with left:
-                            reasonable = st.segmented_control(
-                                f"Reasonable · {item_index}", options=options,
-                                default=None,
-                                key=f"detail_knowledge_{scene_id}_{idea_id}_{item_index}_reasonable",
-                                width="stretch",
-                            )
-                        with right:
-                            relevant = st.segmented_control(
-                                f"Relevant here · {item_index}", options=options,
-                                default=None,
-                                key=f"detail_knowledge_{scene_id}_{idea_id}_{item_index}_relevant",
-                                width="stretch",
-                            )
-                        reviews.append({
-                            "idea_id": idea_id, **item,
-                            "reasonableness": reasonable, "relevance": relevant,
-                            "selected_detail_ids": selected_ids,
-                        })
-        submitted = st.form_submit_button("Save these ratings")
-    if submitted:
-        if any(len(knowledge_by_idea.get(str(link.get("idea_id", "")), [])) != 2 for link in links):
-            st.warning("Wait for two knowledge items for each idea.")
-            return
-        if not DESIGNER_MODE and any(
-            row["reasonableness"] is None or row["relevance"] is None
-            for row in reviews
-        ):
-            st.warning("Rate both knowledge items for each idea.")
-            return
-        st.session_state.answers["detail_knowledge_review"] = {
-            "knowledge_items": reviews,
-            "retrieval": result.get("retrieved_records", []),
-            "generation": {
-                "model_profile": result.get("model_profile"),
-                "retrieval_elapsed_ms": result.get("retrieval_elapsed_ms"),
-                "generation_elapsed_ms": result.get("generation_elapsed_ms"),
-            },
-        }
-        continue_after_knowledge_review(study, scene_id)
-
-
-def ensure_page_three_knowledge_jobs(
-    study: dict[str, Any], scene_id: str,
-) -> None:
-    scene_state, scene_summary, robot_task = build_retrieval_context(study, scene_id)
-    if not st.session_state.answers.get("general_knowledge_review"):
-        start_knowledge_review_job(
-            "general", general_knowledge_payload(scene_id, scene_summary, robot_task, scene_state),
-        )
-    if not st.session_state.answers.get("detail_knowledge_review"):
-        detail_payload = detail_knowledge_payload(scene_id, robot_task)
-        if detail_payload["ideas"]:
-            start_knowledge_review_job("detail", detail_payload)
-
-
-def render_b0_direct_knowledge_review(
+def render_prepared_claim_review(
     study: dict[str, Any], scene_id: str,
 ) -> None:
     try:
         knowledge, _, source = load_offline_reviews(
-            st.session_state.get("active_group", "sample"),
+            st.session_state.get("active_group", ""),
             scene_id,
             str(study["scenes"][scene_id].get("image_sha256", "")),
             str(study["scenes"][scene_id].get("offline_review_path", "")),
@@ -6377,7 +2963,7 @@ def render_b0_direct_knowledge_review(
     scene = study["scenes"][scene_id]
     cards = knowledge["answer"]["knowledge_items"]
     st.subheader("4. Review the following claims")
-    st.image(numbered_people_image(str(SAMPLE_DATA / scene["image"]),
+    st.image(numbered_people_image(str(ASSET_ROOT / scene["image"]),
                                    tuple(reviewed_person_ids(scene))), width="stretch")
     reviews: list[dict[str, Any]] = []
     with st.container():
@@ -6389,14 +2975,14 @@ def render_b0_direct_knowledge_review(
                     reasonable = st.segmented_control(
                         "How reasonable is this claim?",
                         options=[1, 2, 3, 4, 5], default=None,
-                        key=f"b0_pilot_knowledge_{index}_reasonable",
+                        key=f"prepared_knowledge_{index}_reasonable",
                         width="stretch",
                     )
                 with right:
                     relevant = st.segmented_control(
                         "How relevant is it to this image?",
                         options=[1, 2, 3, 4, 5], default=None,
-                        key=f"b0_pilot_knowledge_{index}_relevant",
+                        key=f"prepared_knowledge_{index}_relevant",
                         width="stretch",
                     )
                 reviews.append({
@@ -6420,11 +3006,11 @@ def render_b0_direct_knowledge_review(
                 if group.get("decision") in ("Yes", "Partly", "Added")
                 and str(group.get("social_information", "")).strip()
             ))
-            missing_key = f"b0_pilot_missing_knowledge_{scene_id}"
+            missing_key = f"prepared_missing_knowledge_{scene_id}"
             st.session_state.setdefault(
                 missing_key,
                 str(st.session_state.answers.get(
-                    "b0_direct_knowledge_review", {}
+                    "claim_review", {}
                 ).get("missing_knowledge_text", "")),
             )
             if earlier_norms:
@@ -6434,12 +3020,12 @@ def render_b0_direct_knowledge_review(
                     format_func=lambda value: (
                         "Select an earlier idea" if not value else value
                     ),
-                    key=f"b0_pilot_earlier_norm_{scene_id}",
+                    key=f"prepared_earlier_norm_{scene_id}",
                 )
                 if st.button(
                     "Add to answer",
                     disabled=not selected_norm,
-                    key=f"b0_pilot_add_earlier_norm_{scene_id}",
+                    key=f"prepared_add_earlier_norm_{scene_id}",
                 ):
                     current = st.session_state[missing_key].strip()
                     if selected_norm not in current:
@@ -6460,270 +3046,26 @@ def render_b0_direct_knowledge_review(
     ):
         st.warning("Give both scores for every claim.")
         return
-    st.session_state.answers["b0_direct_knowledge_review"] = {
+    st.session_state.answers["claim_review"] = {
         "knowledge_items": reviews,
         "knowledge_coverage_percent": coverage,
         "missing_knowledge_text": missing_text.strip(),
         "offline_source": source,
         "model_profile": knowledge.get("model", ""),
     }
+    st.session_state.answers.setdefault("first_thought", {
+        "scene_review": copy.deepcopy(st.session_state.answers.get("compact_scene_review", {})),
+        "reasoning": copy.deepcopy(st.session_state.answers.get("independent_reasoning", {})),
+        "instruction": copy.deepcopy(st.session_state.answers.get("independent_instruction", {})),
+        "locked_at_utc": datetime.now(timezone.utc).isoformat(),
+    })
     st.session_state.questionnaire_stage = 7
     st.session_state.sync_preview_stage = True
     st.rerun()
 
 
 def render_new_knowledge_review(study: dict[str, Any], scene_id: str) -> None:
-    render_b0_direct_knowledge_review(study, scene_id)
-
-
-@st.fragment(run_every=1.0)
-def render_situated_generation_wait(
-    request_payload: dict[str, Any],
-) -> None:
-    """Refresh until one request returns all person and group cards."""
-    if collect_situated_reasoning_generation(request_payload, wait=False):
-        st.rerun()
-    st.info("Preparing all person and group cards together.")
-
-
-@st.fragment(run_every=1.0)
-def render_knowledge_generation_wait_only(
-    request_payload: dict[str, Any],
-) -> None:
-    """Refresh 4.2 when a designer opened it before 4.1 finished."""
-    if collect_reasoning_generation(request_payload, wait=False):
-        st.rerun()
-    st.info("Preparing the relevant guidance first.")
-
-
-def render_situated_reasoning_review(
-    study: dict[str, Any], scene_id: str
-) -> None:
-    scene = study["scenes"][scene_id]
-    image_path = SAMPLE_DATA / scene["image"]
-    scene_state, scene_summary, robot_task = build_retrieval_context(
-        study, scene_id
-    )
-    knowledge_request = reasoning_request_payload(
-        image_id=scene_id,
-        scene_state=scene_state,
-        scene_summary=scene_summary,
-        robot_task=robot_task,
-        generation_knowledge=generation_materials_for_scene(
-            study, scene_id
-        ).get("knowledge", []),
-    )
-    collect_reasoning_generation(knowledge_request, wait=False)
-
-    st.subheader("4.2 Review people and groups")
-    generation_error = st.session_state.answers.get("situated_generation_error")
-    if generation_error:
-        st.error(generation_error)
-        if st.button("Try again", type="primary"):
-            st.session_state.answers.pop("situated_generation_error", None)
-            st.session_state.pop("situated_future", None)
-            st.session_state.pop("situated_future_fingerprint", None)
-            st.rerun()
-        return
-
-    if not st.session_state.answers.get("reasoning_chain"):
-        render_knowledge_generation_wait_only(knowledge_request)
-        return
-    request_payload = situated_reasoning_request_payload(
-        image_id=scene_id,
-        scene_state=scene_state,
-        scene_summary=scene_summary,
-        robot_task=robot_task,
-    )
-    collect_situated_reasoning_generation(request_payload, wait=False)
-    chain = st.session_state.answers.get("situated_reasoning_chain", {})
-    if not chain:
-        render_situated_generation_wait(request_payload)
-        return
-
-    review_options = (1, 2, 3, 4, 5)
-    def paragraph(parts: list[Any]) -> str:
-        sentences: list[str] = []
-        for part in parts:
-            text = str(part or "").strip()
-            if not text:
-                continue
-            text = text.rstrip(" ,;:")
-            if text[-1] not in ".!?":
-                text += "."
-            sentences.append(text)
-        return " ".join(sentences)
-
-    reasoning_steps = chain.get("reasoning_steps", [])
-    reviewed_groups = {
-        str(group.get("group_id", "Group")): [
-            str(value) for value in group.get("member_ids", [])
-        ]
-        for group in st.session_state.answers.get(
-            "social_group_review", {}
-        ).get("groups", [])
-    }
-    reviewed_people = [str(value) for value in scene_state]
-    expected_scope_ids = [*reviewed_people, *reviewed_groups]
-    steps_by_scope: dict[str, dict[str, Any]] = {}
-    duplicate_scope_ids: list[str] = []
-    for step in reasoning_steps:
-        scope_ids = [str(value) for value in step.get("scope_ids", [])]
-        if not scope_ids:
-            continue
-        scope_id = scope_ids[0]
-        if scope_id in steps_by_scope:
-            duplicate_scope_ids.append(scope_id)
-        steps_by_scope[scope_id] = step
-
-    missing_scope_ids = [
-        scope_id for scope_id in expected_scope_ids if scope_id not in steps_by_scope
-    ]
-    if missing_scope_ids or duplicate_scope_ids:
-        problem_parts: list[str] = []
-        if missing_scope_ids:
-            problem_parts.append("missing " + ", ".join(missing_scope_ids))
-        if duplicate_scope_ids:
-            problem_parts.append("repeated " + ", ".join(duplicate_scope_ids))
-        st.error(
-            "The system reasoning is incomplete: "
-            + "; ".join(problem_parts)
-            + ". Generate it again before a participant reviews it."
-        )
-        if st.button("Generate the complete reasoning again", type="primary"):
-            st.session_state.answers.pop("situated_reasoning_chain", None)
-            st.session_state.answers.pop(
-                "situated_generation_fingerprint", None
-            )
-            st.session_state.pop("situated_future", None)
-            st.session_state.pop("situated_future_fingerprint", None)
-            start_situated_reasoning_generation(request_payload)
-            st.rerun()
-        return
-
-    with st.form("reasoning_chain_review_form"):
-        step_reviews: list[dict[str, Any]] = []
-        scope_tabs = st.tabs(expected_scope_ids)
-        for step_index, scope_id in enumerate(expected_scope_ids, 1):
-            step = steps_by_scope[scope_id]
-            step_id = str(step.get("step_id", f"RS{step_index}"))
-            scope_ids = [str(value) for value in step.get("scope_ids", [])]
-            with scope_tabs[step_index - 1]:
-                with st.container(border=True):
-                    st.markdown(f"### {scope_id}")
-                    if scope_id in reviewed_groups:
-                        st.image(
-                            focused_people_image(
-                                str(image_path),
-                                tuple(reviewed_groups[scope_id]),
-                                soft_focus=True,
-                            ),
-                            width="stretch",
-                        )
-                    else:
-                        st.image(
-                            focused_person_image(
-                                str(image_path), scope_id, soft_focus=True
-                            ),
-                            width="stretch",
-                        )
-                    st.markdown(f"**Current robot task:** {robot_task}")
-                    if scope_id in reviewed_groups:
-                        st.caption(
-                            "People in this group: "
-                            + ", ".join(reviewed_groups[scope_id])
-                        )
-                    st.markdown("**1. Key details in this situation**")
-                    st.write(paragraph([step.get("condition", "")]))
-                    condition_accuracy = st.segmented_control(
-                        "Accurate",
-                        options=review_options,
-                        default=None,
-                        key=f"review_chain_{step_id}_condition_accuracy",
-                        width="stretch",
-                    )
-
-                    st.markdown("**2. What people may expect**")
-                    st.write(paragraph([step.get("social_expectation", "")]))
-                    social_expectation_reasonableness = st.segmented_control(
-                        "Reasonable",
-                        options=review_options,
-                        default=None,
-                        key=(
-                            f"review_chain_{step_id}_"
-                            "social_expectation_reasonableness"
-                        ),
-                        width="stretch",
-                    )
-
-                    st.markdown("**3. What the robot should do**")
-                    st.write(paragraph([step.get("navigation_principle", "")]))
-                    navigation_principle_reasonableness = st.segmented_control(
-                        "Reasonable",
-                        options=review_options,
-                        default=None,
-                        key=(
-                            f"review_chain_{step_id}_"
-                            "navigation_principle_reasonableness"
-                        ),
-                        width="stretch",
-                    )
-                    correction = st.text_area(
-                        "If this is wrong or incomplete, briefly correct it.",
-                        height=120,
-                        key=f"review_chain_{step_id}_correction",
-                    )
-                step_reviews.append(
-                    {
-                        "step_id": step_id,
-                        "scope_type": str(step.get("scope_type", "scene")),
-                        "scope_ids": scope_ids,
-                        "navigation_rules": reasoning_text_items(
-                            step.get("navigation_rules")
-                        ),
-                        "evidence_ids": [
-                            str(value)
-                            for value in step.get("evidence_ids", [])
-                        ],
-                        "condition_accuracy": condition_accuracy,
-                        "social_expectation_reasonableness": (
-                            social_expectation_reasonableness
-                        ),
-                        "navigation_principle_reasonableness": (
-                            navigation_principle_reasonableness
-                        ),
-                        "correction": correction.strip(),
-                    }
-                )
-        submitted = st.form_submit_button("Save the reasoning review and continue")
-    if submitted:
-        missing_ratings: list[str] = []
-        for value in step_reviews:
-            if any(
-                value[field_name] is None
-                for field_name in (
-                    "condition_accuracy",
-                    "social_expectation_reasonableness",
-                    "navigation_principle_reasonableness",
-                )
-            ):
-                missing_ratings.append(value["step_id"])
-        if not DESIGNER_MODE and missing_ratings:
-            st.warning(
-                "Give all ratings for each card before continuing: "
-                + ", ".join(missing_ratings)
-            )
-            return
-        st.session_state.answers["reasoning_chain_review"] = {
-            "chain_id": chain.get("chain_id", "RCHAIN1"),
-            "reasoning_chain": chain,
-            "knowledge_review": st.session_state.answers.get(
-                "reasoning_knowledge_review", {}
-            ),
-            "step_reviews": step_reviews,
-        }
-        st.session_state.questionnaire_stage = 6
-        st.rerun()
+    render_prepared_claim_review(study, scene_id)
 
 
 INSTRUCTION_TYPE_LABELS = {
@@ -6740,199 +3082,12 @@ PARTICIPANT_INSTRUCTION_CATEGORIES = {
 }
 
 
-def participant_instruction_text(value: Any) -> str:
-    """Remove source notes that participants must not see."""
-    text = str(value or "").strip()
-    text = re.sub(r"\[[^\]]*\]", "", text)
-    text = re.split(
-        r"(?i)\bdata\s*:?\s*sources?\s*:", text, maxsplit=1
-    )[0]
-    return re.sub(r"\s+", " ", text).strip()
-
-
-def participant_reason_text(value: Any) -> str:
-    """Return only the first plain sentence of a candidate reason."""
-    text = participant_instruction_text(value)
-    first_sentence = re.match(r"^.*?\.", text)
-    if first_sentence:
-        return first_sentence.group(0).strip()
-    return text
-
-
-def combined_instruction_candidates(
-    study: dict[str, Any], scene_id: str, live_candidates: list[dict[str, Any]]
-) -> list[dict[str, Any]]:
-    """Combine live RAG candidates with instructions from stimulus generation."""
-    live: list[dict[str, Any]] = []
-    for item in live_candidates:
-        candidate = dict(item)
-        source_id = str(candidate.get("instruction_id", ""))
-        candidate["instruction_id"] = f"live-{source_id}"
-        candidate["source_instruction_id"] = source_id
-        candidate["origin"] = "live_graph_rag"
-        candidate["legacy_category"] = str(
-            candidate.get("system_category", "")
-        )
-        candidate["legacy_reason"] = str(candidate.get("system_reason", ""))
-        live.append(candidate)
-
-    original = [
-        dict(item)
-        for item in generation_materials_for_scene(study, scene_id).get(
-            "instructions", []
-        )
-    ]
-    combined: list[dict[str, Any]] = []
-    for index in range(max(len(live), len(original))):
-        if index < len(live):
-            combined.append(live[index])
-        if index < len(original):
-            combined.append(original[index])
-    for display_order, candidate in enumerate(combined, start=1):
-        candidate["display_order"] = display_order
-    return combined
-
-
-def render_independent_instruction(
-    study: dict[str, Any], scene_id: str
-) -> None:
-    scene = study["scenes"][scene_id]
-    person_ids = reviewed_person_ids(scene)
-    scene_state, scene_summary, robot_task = build_retrieval_context(
-        study, scene_id
-    )
-    st.subheader("5. What should the robot do next?")
-    st.image(numbered_people_image(str(SAMPLE_DATA / scene["image"]),
-                                   tuple(person_ids)), width="stretch")
-    st.markdown(f"**Current robot task:** {robot_task}")
-
-    saved_instruction = st.session_state.answers.get("independent_instruction", {})
-    if not isinstance(saved_instruction, dict):
-        saved_instruction = {"motion": str(saved_instruction)}
-    independent_saved = bool(saved_instruction.get("motion"))
-    locked = independent_saved and not DESIGNER_MODE
-
-    motion = st.text_area(
-        "To complete this task, what should the robot do next?",
-        value=str(saved_instruction.get("motion", "")),
-        height=100,
-        placeholder=(
-            "For example, the robot could continue, slow down, wait, stop, "
-            "or change its route. Give your own answer."
-        ),
-        disabled=locked,
-        key=f"instruction_{scene_id}_motion",
-    )
-
-    communication_needed = st.radio(
-        "Should the robot say or signal anything to anyone?",
-        options=("Yes", "No", "Not sure"),
-        index=(
-            ("Yes", "No", "Not sure").index(
-                saved_instruction.get("communication_needed")
-            )
-            if saved_instruction.get("communication_needed")
-            in ("Yes", "No", "Not sure")
-            else None
-        ),
-        horizontal=True,
-        disabled=locked,
-        key=f"instruction_{scene_id}_communication_needed",
-    )
-    communication = st.text_input(
-        "If yes, what should the robot say or signal?",
-        value=str(saved_instruction.get("communication", "")),
-        disabled=locked or communication_needed != "Yes",
-        key=f"instruction_{scene_id}_communication",
-    )
-    communication_purpose = st.text_input(
-        "Why should the robot communicate?",
-        value=str(saved_instruction.get("communication_purpose", "")),
-        disabled=locked or communication_needed != "Yes",
-        key=f"instruction_{scene_id}_communication_purpose",
-    )
-
-    coordination_needed = st.radio(
-        "Does the robot need to change when or where it moves because of another person?",
-        options=("Yes", "No", "Not sure"),
-        index=(
-            ("Yes", "No", "Not sure").index(
-                saved_instruction.get("coordination_needed")
-            )
-            if saved_instruction.get("coordination_needed")
-            in ("Yes", "No", "Not sure")
-            else None
-        ),
-        horizontal=True,
-        disabled=locked,
-        key=f"instruction_{scene_id}_coordination_needed",
-    )
-    coordination_people: list[str] = []
-    saved_coordination_people = saved_instruction.get("coordination_people", [])
-    if coordination_needed == "Yes":
-        st.write("Select each person involved.")
-        columns = st.columns(min(4, max(1, len(person_ids))))
-        for index, person_id in enumerate(person_ids):
-            with columns[index % len(columns)]:
-                if st.checkbox(
-                    person_id,
-                    value=person_id in saved_coordination_people,
-                    disabled=locked,
-                    key=f"instruction_{scene_id}_{person_id}_coordination",
-                ):
-                    coordination_people.append(person_id)
-    coordination = st.text_input(
-        "If yes, what should the robot change about when or where it moves?",
-        value=str(saved_instruction.get("coordination", "")),
-        disabled=locked or coordination_needed != "Yes",
-        key=f"instruction_{scene_id}_coordination",
-    )
-
-    submit_independent = st.button(
-        "Save and continue",
-        type="primary",
-        disabled=locked,
-    )
-
-    if submit_independent:
-        if not motion.strip():
-            st.warning("Enter one short movement instruction before continuing.")
-            return
-        if communication_needed is None or coordination_needed is None:
-            st.warning("Answer both yes, no, or not sure questions.")
-            return
-        if communication_needed == "Yes" and not communication.strip():
-            st.warning("Enter what the robot should communicate.")
-            return
-        if coordination_needed == "Yes" and not coordination.strip():
-            st.warning("Enter how the robot should coordinate.")
-            return
-        st.session_state.answers["independent_instruction"] = {
-            "motion": motion.strip(),
-            "communication_needed": communication_needed,
-            "communication": communication.strip(),
-            "communication_purpose": communication_purpose.strip(),
-            "coordination_needed": coordination_needed,
-            "coordination_people": coordination_people,
-            "coordination": coordination.strip(),
-        }
-        st.session_state.questionnaire_stage = 7
-        st.rerun()
-
-
-@st.fragment(run_every=1.0)
-def wait_for_page_three_knowledge() -> None:
-    if page_three_knowledge_sections() is not None:
-        st.rerun()
-    st.info("Preparing knowledge for the possible actions.")
-
-
-def render_b0_direct_instruction_review(
+def render_prepared_instruction_review(
     study: dict[str, Any], scene_id: str,
 ) -> None:
     try:
         knowledge, instruction_result, source = load_offline_reviews(
-            st.session_state.get("active_group", "sample"),
+            st.session_state.get("active_group", ""),
             scene_id,
             str(study["scenes"][scene_id].get("image_sha256", "")),
             str(study["scenes"][scene_id].get("offline_review_path", "")),
@@ -6942,7 +3097,7 @@ def render_b0_direct_instruction_review(
         return
     if (
         not DESIGNER_MODE
-        and not st.session_state.answers.get("b0_direct_knowledge_review")
+        and not st.session_state.answers.get("claim_review")
     ):
         st.info("Review the claims before reviewing possible actions.")
         return
@@ -6950,7 +3105,7 @@ def render_b0_direct_instruction_review(
     cards = knowledge["answer"]["knowledge_items"]
     actions = instruction_result["answer"]["instructions"]
     st.subheader("5. Instruction review")
-    st.image(numbered_people_image(str(SAMPLE_DATA / scene["image"]),
+    st.image(numbered_people_image(str(ASSET_ROOT / scene["image"]),
                                    tuple(reviewed_person_ids(scene))), width="stretch")
     _, _, robot_task = build_retrieval_context(study, scene_id)
     st.markdown(f"**Current robot task:** {robot_task}")
@@ -6965,24 +3120,27 @@ def render_b0_direct_instruction_review(
     for index, action in enumerate(actions, 1):
         with st.container(border=True):
             st.markdown(f"**{action['type'].capitalize()}: {action['instruction']}**")
-            claimed_cards = [
-                f"K{card_index}"
-                for card_index, card in enumerate(cards, 1)
-                if set(card["knowledge_ids"]) & set(action["knowledge_ids"])
-            ]
+            claimed_cards = (
+                [str(claim_id) for claim_id in action["claim_ids"]]
+                if action.get("claim_ids") else [
+                    f"K{card_index}"
+                    for card_index, card in enumerate(cards, 1)
+                    if set(card["knowledge_ids"]) & set(action["knowledge_ids"])
+                ]
+            )
             left, right = st.columns(2)
             with left:
                 score = st.segmented_control(
                     "How reasonable is this action?",
                     options=[1, 2, 3, 4, 5], default=None,
-                    key=f"b0_pilot_action_{index}_reasonable",
+                    key=f"prepared_action_{index}_reasonable",
                     width="stretch",
                 )
             with right:
                 selected_labels = st.multiselect(
                     "Which claims support this action?",
                     options=[*labels.values(), "None of the above"],
-                    key=f"b0_pilot_action_{index}_support",
+                    key=f"prepared_action_{index}_support",
                 )
             selected_card_ids = [
                 card_id for card_id, label in labels.items()
@@ -6993,7 +3151,7 @@ def render_b0_direct_instruction_review(
             if score in (1, 2) or no_support:
                 reason = st.text_area(
                     "Briefly explain your rating or why no claim supports it.",
-                    key=f"b0_pilot_action_{index}_reason", height=80,
+                    key=f"prepared_action_{index}_reason", height=80,
                 ).strip()
             reviews.append({
                 "instruction_id": f"I{index}",
@@ -7025,7 +3183,7 @@ def render_b0_direct_instruction_review(
                 st.warning(f"Briefly explain your answer for action {index}.")
                 return
     st.session_state.answers["candidate_instruction_reviews"] = reviews
-    st.session_state.answers["b0_direct_instruction_pilot"] = {
+    st.session_state.answers["instruction_review_source"] = {
         "offline_source": source,
         "model": instruction_result.get("model", ""),
     }
@@ -7037,13 +3195,16 @@ def render_b0_direct_instruction_review(
 
 
 def render_instruction_review(study: dict[str, Any], scene_id: str) -> None:
-    render_b0_direct_instruction_review(study, scene_id)
+    render_prepared_instruction_review(study, scene_id)
 
 
 def finish_questionnaire(study: dict[str, Any], scene_id: str) -> None:
     """Save the complete response only after the image comparisons."""
     if not DESIGNER_MODE and not st.session_state.get("preview_only", False):
         scene = study["scenes"][scene_id]
+        claims, actions, _ = load_offline_reviews(
+            st.session_state.active_group, scene_id, scene["image_sha256"], scene["offline_review_path"]
+        )
         payload = {
             "schema_version": "0.8",
             "study_id": study["study_id"],
@@ -7056,6 +3217,12 @@ def finish_questionnaire(study: dict[str, Any], scene_id: str) -> None:
             "condition_type": scene["condition_type"],
             "robot_task": scene.get("robot_task", study.get("robot_task", "")),
             "answers": st.session_state.answers,
+            "prepared_materials": {
+                "claims": claims["answer"], "instructions": actions["answer"],
+                "knowledge_originals": claims["knowledge_sources"],
+                "cited_scene_fields": claims["cited_scene_fields"],
+                "claims_source": claims["source"], "instructions_source": actions["source"],
+            },
         }
         st.session_state.setdefault("pending_response_id", uuid4().hex)
         try:
@@ -7082,6 +3249,12 @@ def render_counterfactual_scene_review(
     """Compare the selected image with every available image in its group."""
     st.subheader("6. Compare related images")
     main_scene = study["scenes"][scene_id]
+    comparison_scenes = dict(study["scenes"])
+    for task in study.get("task_counterfactuals", []):
+        if task["robot_task"] != main_scene.get("robot_task"):
+            comparison_scenes[task["id"]] = {
+                **main_scene, **task, "condition_type": "robot_task",
+            }
 
     def robot_task(scene: dict[str, Any]) -> str:
         return str(scene.get("robot_task") or study.get("robot_task", "")).strip()
@@ -7104,14 +3277,14 @@ def render_counterfactual_scene_review(
         )
 
     other_ids = [
-        other_id for other_id, other in study["scenes"].items()
+        other_id for other_id, other in comparison_scenes.items()
         if other_id != scene_id
         and other.get("review_availability", "ready") == "ready"
-        and (SAMPLE_DATA / str(other.get("raw_image", ""))).is_file()
+        and (ASSET_ROOT / str(other.get("raw_image", ""))).is_file()
     ]
     other_ids.sort(key=lambda other_id: (
-        0 if task_only_comparison(study["scenes"][other_id])
-        else 1 if study["scenes"][other_id].get("condition_type") == "robot_task"
+        0 if task_only_comparison(comparison_scenes[other_id])
+        else 1 if comparison_scenes[other_id].get("condition_type") == "robot_task"
         else 2
     ))
     if not other_ids:
@@ -7133,11 +3306,11 @@ def render_counterfactual_scene_review(
     )
     st.session_state.counterfactual_index = index
     other_id = other_ids[index]
-    other_scene = study["scenes"][other_id]
+    other_scene = comparison_scenes[other_id]
     saved = saved_reviews.get(other_id, {})
     proposed_text = str(other_scene.get("whole_scene_description", "")).strip()
     if not proposed_text:
-        for matching_id, matching_scene in study["scenes"].items():
+        for matching_id, matching_scene in comparison_scenes.items():
             if matching_id != other_id and (
                 matching_scene.get("raw_image") == other_scene.get("raw_image")
             ):
@@ -7157,7 +3330,7 @@ def render_counterfactual_scene_review(
             _, image_column, _ = st.columns([1, 3, 1])
             with image_column:
                 st.markdown("**Main image**")
-                st.image(str(SAMPLE_DATA / main_scene["raw_image"]), width="stretch")
+                st.image(str(ASSET_ROOT / main_scene["raw_image"]), width="stretch")
             st.markdown(f"**Main robot task: {main_task}**")
             st.markdown(f"**Counterfactual robot task: {other_task}**")
             st.markdown(
@@ -7170,10 +3343,10 @@ def render_counterfactual_scene_review(
             left, right = st.columns(2, gap="medium")
             with left:
                 st.markdown("**Main image**")
-                st.image(str(SAMPLE_DATA / main_scene["raw_image"]), width="stretch")
+                st.image(str(ASSET_ROOT / main_scene["raw_image"]), width="stretch")
             with right:
                 st.markdown("**Counterfactual image**")
-                st.image(str(SAMPLE_DATA / other_scene["raw_image"]), width="stretch")
+                st.image(str(ASSET_ROOT / other_scene["raw_image"]), width="stretch")
             st.markdown(
                 '<p style="color:#c62838;font-size:1.25rem;font-weight:700;'
                 'margin:1rem 0 .5rem">Now focus on the counterfactual image.</p>',
@@ -7273,8 +3446,8 @@ def render_prolific_exit(url: str, message: str, *, auto_redirect: bool) -> None
 
 def render_complete() -> None:
     if DESIGNER_MODE or st.session_state.get("preview_only", False):
-        st.success("Sample preview complete. No response was saved.")
-        if st.button("Start another sample"):
+        st.success("Designer preview complete. No response was saved.")
+        if st.button("Review this image again"):
             reset_for_scene(
                 st.session_state.scene_id,
                 clear_saved=True,
@@ -7297,111 +3470,76 @@ def render_complete() -> None:
         )
 
 
-def render_page_zero(formal_mode: bool) -> None:
-    """Collect active consent and eligibility before displaying study material."""
-    terminal_result = st.session_state.get("page_zero_result")
-    if terminal_result == "no_consent":
-        render_prolific_exit(
-            PROLIFIC_NO_CONSENT_URL, "You did not consent. No answers were saved.",
-            auto_redirect=st.session_state.get("prolific_entry", False),
-        )
-        return
-    if terminal_result == "screened_out":
-        render_prolific_exit(
-            PROLIFIC_SCREENOUT_URL, "This study is not a match for you. No answers were saved.",
-            auto_redirect=st.session_state.get("prolific_entry", False),
-        )
-        return
-    st.title("0. Study information and consent")
-    consent_ready = CONSENT_FINALIZED and APPROVED_CONSENT_FILE.is_file()
-    prolific_entry = formal_mode and bool(re.fullmatch(
-        r"[A-Za-z0-9]{24}", str(st.query_params.get("PROLIFIC_PID", "")).strip()
-    ))
-    preview_only = formal_mode and not prolific_entry
-    st.subheader("Background")
-    st.write(
-        "You will review AI-generated images of indoor places shared by people and a robot, "
-        "such as hospitals and university campuses. You will describe what you see, "
-        "explain which social norms the robot should follow, and say how it should move "
-        "to continue its task. You will also review possible robot actions and related images."
-    )
-    st.write(
-        "Robots can help in busy places. In a hospital, a robot might deliver supplies "
-        "or medicine, or help someone find a room. To do that well, it needs to notice "
-        "people and respect the space around them."
-    )
+def render_page_zero(formal_mode: bool, designer_preview: bool = False) -> None:
+    """Show the supplied Word text and ask the two entry questions in order."""
+    st.title("0. Start here")
     st.video(INTRO_VIDEO_URL, width=880)
-    if not consent_ready:
-        st.info("Preview information sheet. Formal recruitment is not enabled until the final sheet is approved.")
-    information_file = APPROVED_CONSENT_FILE if consent_ready else PARTICIPANT_INFORMATION_FILE
-    st.markdown(information_file.read_text(encoding="utf-8"))
-    st.subheader("Consent")
-    st.write("Select Yes only if you understand the information above and choose to take part.")
-
-    consent = st.radio(
-        "Do you agree to take part in this study?",
-        ("Yes", "No"),
-        index=None,
-        key="consent_choice",
-        horizontal=True,
+    materials = json.loads((HERE / "participant_materials.json").read_text(encoding="utf-8"))
+    information_text = PARTICIPANT_INFORMATION_FILE.read_text(encoding="utf-8")
+    st.markdown(information_text)
+    st.download_button(
+        "Download a copy of this information sheet", data=information_text,
+        file_name="knowledge_grounded_robot_social_navigation_information_sheet.md",
+        mime="text/markdown",
     )
+    for block in materials["consent_blocks"]:
+        if block["type"] == "paragraph":
+            text = block["text"]
+            st.markdown(("## " if text.startswith("CONSENT FORM FOR PARTICIPANTS") else "") + text)
+        else:
+            for cells in block["rows"]:
+                if cells[0].startswith("I "):
+                    text = cells[0].replace("information sheet dated 2026/12/05", "information sheet above")
+                    st.markdown(f"- {text}")
+                else:
+                    for text in dict.fromkeys(cell for cell in cells if cell.strip()):
+                        st.write(text)
+    st.write("Select Yes only if you understand the information above and choose to take part.")
+    locked = bool(st.session_state.get("consent_locked"))
+    if locked:
+        st.session_state.consent_choice = "Yes"
+    consent = st.radio(
+        "Do you agree to take part in this study?", ("Yes", "No"), index=None,
+        key="consent_choice", horizontal=True, disabled=locked,
+    )
+    if designer_preview:
+        st.radio("How do you feel about robots operating in spaces shared with people?",
+                 ATTITUDE_OPTIONS, index=None, key="designer_attitude_preview")
+        return
+    if not locked:
+        if st.button("Continue", type="primary", key="confirm_consent"):
+            if consent is None:
+                st.warning("Choose Yes or No before continuing.")
+            elif consent == "No":
+                st.session_state.terminal_exit = "no_consent"
+                st.query_params["exit"] = "no_consent"
+                st.rerun()
+            else:
+                st.session_state.consent_locked = True
+                st.session_state.consent_record = {
+                    "agreed": True, "recorded_at_utc": datetime.now(timezone.utc).isoformat(),
+                    "information_source_sha256": materials["source_sha256"],
+                    "statements": materials["consent_statements"],
+                }
+                st.rerun()
+        return
     attitude = st.radio(
         "How do you feel about robots operating in spaces shared with people?",
-        ATTITUDE_OPTIONS,
-        index=None,
-        key="attitude_choice",
+        ATTITUDE_OPTIONS, index=None, key="attitude_choice",
     )
-    selection = (consent, attitude)
-    if (st.session_state.get("page_zero_selection") != selection
-            and st.session_state.get("page_zero_result") not in {"no_consent", "screened_out"}):
-        st.session_state.pop("page_zero_result", None)
-    submitted = st.button("Continue", type="primary")
-    if submitted:
-        st.session_state.page_zero_selection = selection
-        if consent is None:
-            st.session_state.page_zero_result = "missing_consent"
-        elif consent == "No":
-            st.session_state.page_zero_result = "no_consent"
-        elif attitude is None:
-            st.session_state.page_zero_result = "missing_attitude"
-        elif attitude == ATTITUDE_OPTIONS[-1]:
-            st.session_state.page_zero_result = "screened_out"
-        else:
-            st.session_state.page_zero_result = "eligible"
-        if st.session_state.page_zero_result in {"no_consent", "screened_out"}:
-            st.query_params["exit"] = st.session_state.page_zero_result
-            st.rerun()
-    result = st.session_state.get("page_zero_result")
-    if result in {"missing_consent", "missing_attitude"}:
-        st.warning("Please answer both questions before continuing.")
+    if not st.button("Continue to questionnaire", type="primary"):
         return
-    if result == "no_consent":
-        render_prolific_exit(
-            PROLIFIC_NO_CONSENT_URL,
-            "You did not consent. No answers were saved.",
-            auto_redirect=prolific_entry,
-        )
+    if attitude is None:
+        st.warning("Choose an answer before continuing.")
         return
-    if result == "screened_out":
-        render_prolific_exit(
-            PROLIFIC_SCREENOUT_URL,
-            "This study is not a match for you. No answers were saved.",
-            auto_redirect=prolific_entry,
-        )
-        return
-    if result != "eligible":
-        return
-    if formal_mode and not preview_only and not consent_ready:
-        st.error("The study information is not ready for Prolific participants.")
-        return
-    st.session_state.consent_record = {
-        "agreed": True,
-        "recorded_at_utc": datetime.now(timezone.utc).isoformat(),
-        "information_version": "sample-v1" if not consent_ready else "approved-v1",
-    }
+    if attitude == ATTITUDE_OPTIONS[-1]:
+        st.session_state.terminal_exit = "screened_out"
+        st.query_params["exit"] = "screened_out"
+        st.rerun()
     st.session_state.robot_attitude = attitude
-    st.session_state.preview_only = preview_only
-    st.session_state.prolific_entry = prolific_entry
+    st.session_state.prolific_entry = bool(re.fullmatch(
+        r"[A-Za-z0-9]{24}", str(st.query_params.get("PROLIFIC_PID", "")).strip()))
+    st.session_state.preview_only = False
     st.session_state.page_zero_complete = True
     st.rerun()
 
@@ -7416,99 +3554,144 @@ def _dataset_setting(name: str) -> str:
         return ""
 
 
+@st.cache_data(ttl=300, show_spinner=False)
+def load_dataset_group(group: str, image_ids: tuple[str, ...], token: str, repo: str) -> dict[str, Any]:
+    dataset = PrivateImageDataset(token, repo) if token else None
+    def file_for(image_id: str, suffix: str) -> Path:
+        return (dataset.file(group, image_id, suffix) if dataset else
+                MAINTAINED_DATA_ROOT / group / f"{image_id}{suffix}")
+    return build_dataset_study(group, list(image_ids), file_for)
+
+
+def browser_terminal_guard(reason: str) -> None:
+    """Keep the exit result when this tab is refreshed or taken back."""
+    st.html(
+        "<script>(()=>{const key='know2socnav-terminal';const reason=" + json.dumps(reason) + ";"
+        "if(reason)sessionStorage.setItem(key,reason);"
+        "const saved=sessionStorage.getItem(key);const u=new URL(window.location.href);"
+        "if(saved&&u.searchParams.get('exit')!==saved){u.searchParams.set('exit',saved);"
+        "window.location.replace(u.toString());}})();</script>",
+        unsafe_allow_javascript=True,
+    )
+
+
+def prepare_designer_context(study: dict[str, Any], scene_id: str) -> None:
+    """Supply proposal context for opening any page without entering answers."""
+    initialise_compact_review_fields(study, scene_id)
+    st.session_state.answers["retrieval_plan_attention_check"] = {"passed": True, "designer_preview": True}
+    if st.session_state.answers.get("compact_scene_review_confirmed"):
+        return
+    scene = study["scenes"][scene_id]
+    proposals = study.get("vlm_proposals", {}).get(scene_id, {})
+    groups = compact_group_proposals(study, scene_id)
+    people = {}
+    for person_id in reviewed_person_ids(scene):
+        context = compact_person_group_context(scene_id, person_id, groups)
+        people[person_id] = {
+            "current_state": compact_person_fields(proposals.get(person_id, {}), "current", context["current_text"]),
+            "possible_next_state": compact_person_fields(proposals.get(person_id, {}), "next", context["next_text"]),
+            "changed_fields": {"current": [], "possible_next": []},
+        }
+    review = compact_review_record(
+        study=study, scene_id=scene_id, scene_description=scene["spatial_setting"],
+        scene_condition=scene["whole_scene_description"], person_answers=people,
+        group_answers=groups, quality_rating=None, weak_fields=[],
+    )
+    st.session_state.answers["compact_scene_review"] = review
+    st.session_state.answers["compact_scene_review_confirmed"] = True
+    sync_compact_review_to_retrieval(study, scene_id, review)
+    st.session_state.answers["retrieval_plan_attention_check"] = {"passed": True, "designer_preview": True}
+
+
 def render_dataset_image_entry() -> None:
-    """Use the same questionnaire pages for every prepared dataset image."""
+    """Use one image menu and one questionnaire body for all prepared images."""
     token = _dataset_setting("HF_TOKEN")
     repo = _dataset_setting("HF_DATASET_REPO") or DEFAULT_HF_DATASET_REPO
     use_local = not token and MAINTAINED_DATA_ROOT.is_dir()
     try:
-        if use_local:
-            keys = image_keys_from_folder(MAINTAINED_DATA_ROOT)
-        else:
-            keys = image_keys_from_repo(token, repo)
+        keys = (image_keys_from_folder(MAINTAINED_DATA_ROOT) if use_local else
+                image_keys_from_repo(token, repo))
     except Exception:
-        st.error("The private image Dataset is not available. Please try again later.")
+        logging.exception("Could not read the private image menu")
+        st.error("The image materials are not available. Please try again later.")
         return
     if not keys:
         st.error("No questionnaire images are available yet.")
         return
     requested_scene = str(st.query_params.get("scene", ""))
     requested_image = str(st.query_params.get("image", ""))
-    requested_group = (
-        f"{requested_scene.split('_', 1)[0]}/{requested_scene}"
-        if requested_scene else ""
-    )
+    requested_group = f"{requested_scene.split('_', 1)[0]}/{requested_scene}" if requested_scene else ""
     requested_key = (requested_group, requested_image)
-    if requested_key not in keys and not DESIGNER_MODE:
-        st.error("This image link is not valid. Please use the link supplied for the study.")
-        return
-    if requested_key not in keys and DESIGNER_MODE:
+    if requested_key not in keys:
+        if not DESIGNER_MODE:
+            st.error("This image link is not valid. Please use the link supplied for the study.")
+            return
         first_group, first_image = keys[0]
         st.query_params["scene"] = first_group.split("/", 1)[1]
         st.query_params["image"] = first_image
         st.rerun()
-    selected = requested_key if requested_key in keys else keys[0]
     if DESIGNER_MODE:
-        options = [f"{group}/{image_id}" for group, image_id in keys]
+        options = [f"{g}/{i}" for g, i in keys]
         selected_option = st.sidebar.selectbox(
-            "Image", options, index=keys.index(selected),
+            "Image", options, index=keys.index(requested_key),
             key=f"dataset_image_menu_{requested_scene}_{requested_image}",
         )
         selected = tuple(selected_option.rsplit("/", 1))
-        scene_name = selected[0].split("/", 1)[1]
-        if (requested_scene, requested_image) != (scene_name, selected[1]):
-            st.query_params["scene"] = scene_name
+        if selected != requested_key:
+            st.query_params["scene"] = selected[0].split("/", 1)[1]
             st.query_params["image"] = selected[1]
-    group, image_id = selected
-    dataset = None if use_local else PrivateImageDataset(token, repo)
-
-    def selected_file(file_group: str, file_image: str, suffix: str) -> Path:
-        if use_local:
-            return MAINTAINED_DATA_ROOT / file_group / f"{file_image}{suffix}"
-        assert dataset is not None
-        return dataset.file(file_group, file_image, suffix)
-
+            st.rerun()
+    group, image_id = requested_key
+    identity = f"{group}/{image_id}"
+    if st.session_state.get("active_image") != identity:
+        preserved = {key: st.session_state[key] for key in (
+            "page_zero_complete", "consent_record", "consent_locked", "consent_choice",
+            "attitude_choice", "robot_attitude", "prolific_entry", "preview_only", "terminal_exit",
+        ) if key in st.session_state}
+        for key in list(st.session_state):
+            if not key.startswith("dataset_image_menu_"):
+                del st.session_state[key]
+        st.session_state.update(preserved)
+        st.session_state.active_image = identity
+        st.session_state.active_group = group
     try:
-        image_ids = [candidate_id for candidate_group, candidate_id in keys
-                     if candidate_group == group]
-        study = build_dataset_study(
-            group, image_ids,
-            lambda candidate_id, suffix: selected_file(group, candidate_id, suffix),
-        )
+        image_ids = tuple(i for g, i in keys if g == group)
+        study = load_dataset_group(group, image_ids, "" if use_local else token, repo)
     except Exception:
-        logging.exception("Could not load the selected questionnaire image group")
+        logging.exception("Could not load questionnaire image group %s", group)
         st.error("This image group could not be loaded. Please try again later.")
         return
-    if not DESIGNER_MODE:
-        st.html("<style>[data-testid='stSidebar'], "
-                "[data-testid='collapsedControl'] {display:none!important}</style>")
-        if storage_backend() != "supabase" or not storage_is_ready():
-            st.error("The secure response store is not ready. This questionnaire is closed.")
-            return
-    if st.session_state.get("active_group") != group:
-        for state_key in list(st.session_state):
-            if state_key not in {
-                "access_granted", "page_zero_complete", "consent_record",
-                "robot_attitude", "prolific_entry", "preview_only",
-            }:
-                del st.session_state[state_key]
-        st.session_state.active_group = group
     st.session_state.dataset_study = study
     initialise_state(study)
-    st.session_state.setdefault("page_zero_complete", False)
-    if not st.session_state.page_zero_complete:
-        render_page_zero(not DESIGNER_MODE)
+    if st.session_state.scene_id != image_id:
+        reset_for_scene(image_id, study)
+    if DESIGNER_MODE:
+        if st.session_state.pop("sync_preview_stage", False):
+            st.session_state.preview_stage = st.session_state.questionnaire_stage
+        stage = st.sidebar.selectbox(
+            "Page", options=[-1, *VISIBLE_DESIGN_STAGES],
+            format_func=lambda stage: {
+                -1: "0. Information sheet and consent", 0: "1. Review", 1: "2. User Answer",
+                2: "3. Space and robot action", 4: "4. Review claims", 7: "5. Instruction review",
+                8: "6. Compare related images",
+            }[stage], key="preview_stage", on_change=select_preview_stage,
+        )
+        st.session_state.questionnaire_stage = stage
+        if stage == -1:
+            render_page_zero(False, designer_preview=True)
+            return
+        prepare_designer_context(study, image_id)
+    elif not st.session_state.page_zero_complete:
+        render_page_zero(True)
+        return
+    if not DESIGNER_MODE and (storage_backend() != "supabase" or not storage_is_ready()):
+        st.error("The secure response store is not ready. Please try again later.")
         return
     scene = study["scenes"][image_id]
     if scene["review_availability"] != "ready":
         st.image(scene["raw_image"], width="stretch")
-        st.warning(
-            "This image is not ready for the questionnaire. "
-            "Its reviewed people or offline proposal is missing or does not match the image."
-        )
+        st.error("The reviewed people or pre-generated material does not match this image.")
         return
-    if st.session_state.scene_id != image_id:
-        reset_for_scene(image_id, study)
     render_questionnaire_body(study, image_id)
 
 
@@ -7518,7 +3701,8 @@ def render_questionnaire_body(study: dict[str, Any], scene_id: str) -> None:
     visible_stages = [
         stage for stage in VISIBLE_DESIGN_STAGES if stage >= first_stage
     ]
-    if not DESIGNER_MODE and st.session_state.questionnaire_stage in visible_stages[1:]:
+    if (not DESIGNER_MODE and st.session_state.questionnaire_stage in visible_stages[1:]
+            and (st.session_state.questionnaire_stage != 4)):
         if st.button("← Back one step"):
             current_index = visible_stages.index(
                 st.session_state.questionnaire_stage
@@ -7538,14 +3722,8 @@ def render_questionnaire_body(study: dict[str, Any], scene_id: str) -> None:
         render_user_answer(study, scene_id)
     elif stage == 2:
         render_space_and_action(study, scene_id)
-    elif stage == 3:
-        render_independent_knowledge(study, scene_id)
     elif stage == 4:
         render_new_knowledge_review(study, scene_id)
-    elif stage == 5:
-        render_situated_reasoning_review(study, scene_id)
-    elif stage == 6:
-        render_independent_instruction(study, scene_id)
     elif stage == 7:
         render_instruction_review(study, scene_id)
     elif stage == 8:
@@ -7556,167 +3734,32 @@ def render_questionnaire_body(study: dict[str, Any], scene_id: str) -> None:
 
 def main() -> None:
     global DESIGNER_MODE
-    DESIGNER_MODE = (
-        os.getenv("KNOW2SOCNAV_DESIGNER_MODE", "0") == "1"
-        or str(st.query_params.get("designer", "")).strip() == "1"
-    )
+    DESIGNER_MODE = str(st.query_params.get("designer", "")).strip() == "1"
     st.set_page_config(
         page_title="Know2SocNav questionnaire", layout="wide",
         initial_sidebar_state="expanded" if DESIGNER_MODE else "collapsed",
     )
-    exit_reason = str(st.query_params.get("exit", "")).strip()
     exit_paths = {
         "no_consent": (PROLIFIC_NO_CONSENT_URL, "You did not consent. No answers were saved."),
         "screened_out": (PROLIFIC_SCREENOUT_URL, "This study is not a match for you. No answers were saved."),
         "attention_failed": (PROLIFIC_ATTENTION_URL, "The attention check was not passed. No response was saved."),
     }
-    if exit_reason in exit_paths:
-        url, message = exit_paths[exit_reason]
+    reason = str(st.session_state.get("terminal_exit") or st.query_params.get("exit", "")).strip()
+    if not DESIGNER_MODE:
+        st.html("<style>[data-testid='stSidebar'], [data-testid='collapsedControl'] {display:none!important}</style>")
+        browser_terminal_guard(reason if reason in exit_paths else "")
+    if reason in exit_paths:
+        st.session_state.terminal_exit = reason
+        url, message = exit_paths[reason]
         prolific_entry = bool(re.fullmatch(
-            r"[A-Za-z0-9]{24}", str(st.query_params.get("PROLIFIC_PID", "")).strip()
-        ))
+            r"[A-Za-z0-9]{24}", str(st.query_params.get("PROLIFIC_PID", "")).strip()))
         render_prolific_exit(url, message, auto_redirect=prolific_entry)
         return
-    if "scene" in st.query_params or "image" in st.query_params:
-        render_dataset_image_entry()
-        return
-    formal_mode = PUBLIC_B0_MODE or (
-        not MAINTAINED_DATA_ROOT.is_dir()
-        and os.getenv("KNOW2SOCNAV_ALLOW_LOCAL_SAMPLE", "0") != "1"
-    )
-    if formal_mode and (storage_backend() != "supabase" or not storage_is_ready()):
-        st.error("The secure response store is not ready. This questionnaire is closed.")
-        st.stop()
-    st.html("""<style>
-        [data-testid="stSidebar"], [data-testid="collapsedControl"] { display: none !important; }
-        div[data-testid="stElementContainer"]:has(div[data-testid="stImage"]) {
-            width: 100% !important;
-            max-width: 100% !important;
-            align-self: stretch !important;
-        }
-        div[data-testid="stElementContainer"]:has(div[data-testid="stImage"])
-        div[data-testid="stFullScreenFrame"] {
-            width: 100% !important;
-        }
-        div[data-testid="stElementContainer"]:has(div[data-testid="stImage"])
-        div[data-testid="stFullScreenFrame"] > div {
-            width: 100% !important;
-            justify-content: center !important;
-        }
-        div[data-testid="stImage"] {
-            width: min(100%, 900px) !important;
-            max-width: 900px !important;
-            margin-left: auto !important;
-            margin-right: auto !important;
-        }
-        div[data-testid="stImage"] img {
-            display: block;
-            max-width: 100%;
-            height: auto;
-            margin-inline: auto;
-        }
-    </style>""")
-    expected_password = os.getenv("KNOW2SOCNAV_ACCESS_PASSWORD", "").strip()
-    if not expected_password and ACCESS_PASSWORD_FILE.is_file():
-        expected_password = ACCESS_PASSWORD_FILE.read_text(encoding="utf-8").strip()
-    if expected_password and not st.session_state.get("access_granted", False):
-        st.title("Questionnaire access")
-        submitted_password = st.text_input("Password", type="password")
-        if st.button("Open questionnaire", type="primary"):
-            if hmac.compare_digest(submitted_password, expected_password):
-                st.session_state.access_granted = True
-                st.rerun()
-            else:
-                st.error("The password is not correct.")
-        return
-
-    catalog = () if formal_mode else group_catalog()
-    catalog_by_key = {item["group_key"]: item for item in catalog}
-    if formal_mode:
-        selected_group = "sample"
-    else:
-        selected_group = st.session_state.get("group_selector", "sample")
-        if selected_group not in {"sample", *catalog_by_key}:
-            selected_group = "sample"
-            st.session_state.group_selector = "sample"
-    if st.session_state.get("active_group") != selected_group:
-        for key in list(st.session_state):
-            if key not in {"access_granted", "group_selector"}:
-                del st.session_state[key]
-        st.session_state.active_group = selected_group
-
-    study = load_study()
-    initialise_state(study)
-    if st.session_state.pop("sync_preview_stage", False):
-        st.session_state.preview_stage = (
-            st.session_state.questionnaire_stage
-        )
-
-    scene_ids = ["B0"] if formal_mode else list(study["scenes"])
-    if formal_mode:
-        selected_scene = "B0"
-    else:
-        selected_scene = st.session_state.get("scene_selector", st.session_state.scene_id)
-        if selected_scene not in scene_ids:
-            selected_scene = study["default_image_id"]
-    if selected_scene != st.session_state.last_scene_id:
-        reset_for_scene(selected_scene, study)
-        st.rerun()
-    scene_id = st.session_state.scene_id
-    availability = study["scenes"][scene_id].get("review_availability", "ready")
-    if availability != "ready":
-        st.image(str(SAMPLE_DATA / study["scenes"][scene_id]["raw_image"]),
-                 width="stretch")
-        st.warning(
-            "This image is pending review and cannot be answered yet. "
-            f"Reason: {availability.replace('_', ' ')}."
-        )
-        return
-    first_stage = first_stage_for_scene(study, scene_id)
-    visible_stages = [
-        stage for stage in VISIBLE_DESIGN_STAGES if stage >= first_stage
-    ]
-    if DESIGNER_MODE:
-        with st.expander("Designer controls"):
-            st.selectbox(
-                "Image group", ["sample", *catalog_by_key],
-                format_func=lambda group_key: (
-                    "Existing sample" if group_key == "sample" else
-                    f"{group_key} ({catalog_by_key[group_key]['ready_count']}/"
-                    f"{catalog_by_key[group_key]['image_count']} ready)"
-                ),
-                key="group_selector",
-            )
-            st.selectbox(
-                "Questionnaire image", scene_ids,
-                index=scene_ids.index(selected_scene),
-                format_func=lambda item: study["scenes"][item]["display_name"],
-                key="scene_selector",
-            )
-            st.selectbox(
-                "Preview section", options=visible_stages,
-                format_func=lambda stage: (
-                    f"1. {COMPACT_REVIEW_TITLE}" if stage == 0 else
-                    "2. User Answer" if stage == 1 else
-                    "3. Space and robot action" if stage == 2 else
-                    "4. Review claims" if stage == 4 else
-                    "5. Instruction review" if stage == 7 else
-                    "6. Compare related images" if stage == 8 else
-                    f"{STAGE_NUMBERS[stage - 1]}. {STAGES[stage - 1]}"
-                ),
-                key="preview_stage", on_change=select_preview_stage,
-            )
-    if not st.session_state.page_zero_complete:
-        render_page_zero(formal_mode)
-        return
-    if st.session_state.get("attention_failed", False):
-        render_prolific_exit(
-            PROLIFIC_ATTENTION_URL,
-            "The attention check was not passed. No response was saved.",
-            auto_redirect=st.session_state.get("prolific_entry", False),
-        )
-        return
-    render_questionnaire_body(study, scene_id)
+    if "scene" not in st.query_params or "image" not in st.query_params:
+        if not DESIGNER_MODE:
+            st.info("Open the image-specific questionnaire link supplied for this study.")
+            return
+    render_dataset_image_entry()
 
 
 if __name__ == "__main__":

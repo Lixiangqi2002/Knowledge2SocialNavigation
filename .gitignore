@@ -2,10 +2,9 @@
 /data/knowledge_graph_image_generation
 /data/user_study/responses/
 /data/offline_review_pilots/
-# The public B0 app uses only packaged sample assets, not generation archives.
+# Image generation archives stay outside the application repository.
 /data/image_prompt/
 # One-off offline investigations stay local; they are not supported app scripts.
-/scripts/audit_offline_inputs.py
 /scripts/pilot_offline_reviews.py
 /.cache/
 /.streamlit/secrets.toml
