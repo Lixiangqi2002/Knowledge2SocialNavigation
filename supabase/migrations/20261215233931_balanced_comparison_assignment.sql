@@ -11,6 +11,8 @@ create table if not exists study_private.comparison_assignments (
 alter table study_private.comparison_assignments enable row level security;
 revoke all on study_private.comparison_assignments from public, anon, authenticated;
 grant select, insert, update on study_private.comparison_assignments to service_role;
+create policy server_only_comparison_allocations on study_private.comparison_assignments
+    for all to service_role using (true) with check (true);
 
 create or replace function study_private.assign_questionnaire_comparisons(p_record jsonb)
 returns jsonb language plpgsql security invoker set search_path = ''
