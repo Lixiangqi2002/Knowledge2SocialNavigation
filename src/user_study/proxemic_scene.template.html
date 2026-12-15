@@ -1,4 +1,4 @@
-<div id="shared-proxemic-scene">
+<div id="shared-proxemic-scene" class="__LAYOUT_CLASS__">
   <style>
     body { margin: 0; }
     #shared-proxemic-scene { font-family: Arial, sans-serif; color: #1f2933; background: transparent; width: 100%; margin: 0; padding: 0; box-sizing: border-box; position: relative; }
@@ -9,11 +9,24 @@
     #shared-proxemic-scene .stage { position: relative; width: 100%; aspect-ratio: __IMAGE_ASPECT_RATIO__; border: 1px solid #dce3e7; border-radius: 10px; background: #f8fafb; overflow: hidden; touch-action: none; }
     #shared-proxemic-scene .stage canvas { display: block; width: 100%; height: 100%; }
     #shared-proxemic-scene .loading { position: absolute; inset: 0; display: grid; place-items: center; color: #5d6a72; font-size: 14px; }
+    #shared-proxemic-scene.paired-views { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 10px 16px; align-items: stretch; }
+    #shared-proxemic-scene.paired-views .view-controls { grid-column: 2; grid-row: 1; margin: 0; }
+    #shared-proxemic-scene .reference-view { grid-column: 1; grid-row: 2; aspect-ratio: __IMAGE_ASPECT_RATIO__; min-width: 0; overflow: hidden; border-radius: 10px; position: relative; }
+    #shared-proxemic-scene .reference-view img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; }
+    #shared-proxemic-scene.paired-views .stage { grid-column: 2; grid-row: 2; aspect-ratio: auto; min-width: 0; min-height: 0; }
+    #shared-proxemic-scene.paired-views .stage canvas { position: absolute; inset: 0; }
+    @media (max-width: 650px) {
+      #shared-proxemic-scene.paired-views { grid-template-columns: minmax(0, 1fr); }
+      #shared-proxemic-scene.paired-views .reference-view { grid-column: 1; grid-row: 1; }
+      #shared-proxemic-scene.paired-views .view-controls { grid-column: 1; grid-row: 2; }
+      #shared-proxemic-scene.paired-views .stage { grid-column: 1; grid-row: 3; aspect-ratio: __IMAGE_ASPECT_RATIO__; }
+    }
   </style>
   <div class="view-controls" role="group" aria-label="View angle">
     <button class="view-button" type="button" data-view="top" aria-pressed="true">Top view</button>
     <button class="view-button" type="button" data-view="front" aria-pressed="false">Front view</button>
   </div>
+  __REFERENCE_PANEL__
   <div class="stage" role="img" aria-label="3D people on one floor, each with a directional space region">
     <div class="loading">Loading 3D view...</div>
   </div>
@@ -29,7 +42,21 @@
       const rows = spatial ? 1 : Math.max(1,Math.ceil(people.length/4));
       const centerX = spatial ? people.reduce((sum,person)=>sum+person.x,0)/people.length : 0;
       const centerZ = spatial ? people.reduce((sum,person)=>sum+person.z,0)/people.length : (rows-1)*1.7;
-      const fitFrameToStage = () => window.parent.postMessage({isStreamlitMessage:true,type:'streamlit:setFrameHeight',height:Math.ceil(root.getBoundingClientRect().height)},'*');
+      const fitFrameToStage = () => {
+        const height = Math.ceil(root.getBoundingClientRect().height);
+        window.parent.postMessage({isStreamlitMessage:true,type:'streamlit:setFrameHeight',height},'*');
+        // st.iframe does not always handle the custom-component resize message.
+        // Resize only this frame and its own Streamlit layout wrapper.
+        try {
+          const frame = window.frameElement;
+          if (frame) {
+            frame.style.height = height + 'px';
+            if (frame.parentElement?.getAttribute('data-testid') === 'stElementContainer') {
+              frame.parentElement.style.height = height + 'px';
+            }
+          }
+        } catch (error) { /* Keep the requested iframe height if parent access is blocked. */ }
+      };
       new ResizeObserver(fitFrameToStage).observe(root);
       fitFrameToStage();
       async function start() {

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import base64
 import hashlib
 import math
 from pathlib import Path
@@ -61,6 +62,7 @@ def scene_html(
     scores_by_person: dict[str, dict[str, float]],
     colors: tuple[tuple[int, int, int], ...],
     raw_image_path: Path | None = None,
+    reference_image: bytes | None = None,
 ) -> tuple[str, int]:
     """Return the 3D preview and iframe height for current native slider values."""
     people = []
@@ -102,6 +104,12 @@ def scene_html(
         TEMPLATE.read_text(encoding="utf-8")
         .replace("__PEOPLE_JSON__", payload)
         .replace("__IMAGE_ASPECT_RATIO__", image_aspect_ratio)
+        .replace("__LAYOUT_CLASS__", "paired-views" if reference_image else "")
+        .replace("__REFERENCE_PANEL__", (
+            '<div class="reference-view"><img alt="Robot camera view with numbered people." '
+            'src="data:image/png;base64,' + base64.b64encode(reference_image).decode("ascii")
+            + '"></div>'
+        ) if reference_image else "")
     )
     rows = max(1, (len(people) + 3) // 4)
     return html, 445 if pose else max(360, rows * 250) + 90

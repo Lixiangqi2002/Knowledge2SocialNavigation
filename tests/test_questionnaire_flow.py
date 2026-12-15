@@ -60,6 +60,55 @@ class QuestionnaireFlowTests(unittest.TestCase):
                 self.assertTrue(any(s.value.startswith(page[:2]) for s in app.subheader), page)
         self.assertTrue(any("counterfactual robot task" in m.value for m in app.markdown))
 
+    def test_designer_starts_on_information_sheet_for_any_image(self):
+        for scene, image in [("hospital_031", "B0"), ("campus_001", "C1_A2")]:
+            app = AppTest.from_file(str(APP), default_timeout=30)
+            app.query_params.update({"scene": scene, "image": image, "designer": "1"})
+            app.run()
+            self.assertEqual(list(app.exception), [])
+            self.assertEqual(app.session_state.preview_stage, -1)
+            self.assertEqual(app.title[0].value, "Start here")
+            self.assertFalse(any(h.value == "1. Review" for h in app.subheader))
+        self.progress.assert_not_called()
+
+    def test_social_information_limit_keeps_text_and_blocks_save_at_51_words(self):
+        app = self.app(True)
+        app.sidebar.selectbox[1].select("2. User Answer").run()
+        app.get("button_group")[0].set_value("Yes").run()
+        long_text = " ".join(["word"] * 51)
+        app.text_area[0].set_value(long_text).run()
+        self.assertTrue(any(c.value == "51 / 50 words" for c in app.caption))
+        next(b for b in app.button if b.label == "Save and next").click().run()
+        self.assertEqual(app.session_state["retrieval_plan_C1_A2"]["current_index"], 0)
+        self.assertEqual(app.text_area[0].value, long_text)
+        self.assertTrue(any("50 words" in warning.value for warning in app.warning))
+        app.text_area[0].set_value(" ".join(["word"] * 50)).run()
+        next(b for b in app.button if b.label == "Save and next").click().run()
+        self.assertEqual(app.session_state["retrieval_plan_C1_A2"]["current_index"], 1)
+        self.assertEqual(list(app.exception), [])
+
+    def test_missing_combination_draft_cannot_save_over_limit(self):
+        app = self.app(True)
+        app.sidebar.selectbox[1].select("2. User Answer").run()
+        plan = app.session_state["retrieval_plan_C1_A2"]
+        plan["phase"] = "summary"
+        for group in plan["groups"]:
+            group["decision"] = "No"
+        plan["draft"] = {
+            "group_id": "U1", "proposal_field_ids": [],
+            "field_ids": ["scene.place"], "search_phrases": [],
+            "social_information": "", "decision": "Added",
+        }
+        app.session_state["retrieval_plan_C1_A2"] = plan
+        app.run()
+        app.radio[0].set_value("Yes").run()
+        app.text_input[0].set_value("shared doorway")
+        app.text_area[0].set_value(" ".join(["word"] * 51)).run()
+        next(b for b in app.button if b.label == "Save and next").click().run()
+        self.assertIn("draft", app.session_state["retrieval_plan_C1_A2"])
+        self.assertFalse(any(g["group_id"] == "U1" for g in app.session_state["retrieval_plan_C1_A2"]["groups"]))
+        self.assertEqual(list(app.exception), [])
+
     def test_start_page_has_intro_and_smaller_nested_headings(self):
         app = self.app()
         self.assertEqual(app.title[0].value, "Start here")

@@ -81,6 +81,7 @@ ATTITUDE_OPTIONS = (
     "I do not want robots to operate in spaces shared with people",
 )
 MAX_REVIEWED_PEOPLE = 30
+SOCIAL_INFORMATION_WORD_LIMIT = 50
 REASONING_GENERATION_VERSION = "reasoning-chain-v26-general-norm-quota-4-1"
 INSTRUCTION_GENERATION_VERSION = "instruction-generation-v6-page-three-knowledge"
 ACCESS_PASSWORD_FILE = REPO_ROOT / ".streamlit" / "access_password"
@@ -138,27 +139,24 @@ REASONING_IMAGE_PICKER = st.components.v2.component(
         .reasoning-image { position: relative; width: 100%; line-height: 0; }
         .reasoning-image img { display: block; width: 100%; border-radius: 12px; }
         .reasoning-hotspot {
-            position: absolute; padding: 0; border: 0;
+            position: absolute; padding: 0; border: 2px solid transparent;
             border-radius: 5px; background: transparent;
-            cursor: pointer; touch-action: manipulation; transition: box-shadow .12s, background .12s;
+            cursor: pointer; touch-action: manipulation;
         }
         .reasoning-hotspot:hover, .reasoning-hotspot:focus-visible,
         .reasoning-hotspot.active {
-            border: 0; box-shadow: none;
-            background-image: var(--box-image);
-            background-size: var(--box-background-size);
-            background-position: var(--box-background-position);
+            border-color: var(--person-color); box-shadow: 0 0 0 1px white;
         }
         .reasoning-hotspot.has-selection {
-            border: 0; box-shadow: none;
+            border-color: var(--person-color);
         }
         .reasoning-hotspot.has-selection span { box-shadow: 0 0 0 3px white, 0 0 0 5px #217a4c; }
         .reasoning-hotspot span {
             position: absolute; top: 35%; left: 50%; transform: translate(-50%, -50%);
-            width: 25px; height: 25px; display: grid; place-items: center;
+            width: 30px; height: 30px; display: grid; place-items: center;
             border: 2px solid white; border-radius: 50%;
             color: white; background: var(--person-color);
-            font: 700 12px sans-serif; line-height: 1;
+            font: 700 17px sans-serif; line-height: 1; text-shadow: 0 1px 2px #17202a;
         }
         .reasoning-scope-bar {
             display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 9px; line-height: normal;
@@ -205,6 +203,12 @@ REASONING_IMAGE_PICKER = st.components.v2.component(
             const prior = parentElement.querySelector('.reasoning-picker');
             const sameIdea = prior && prior.dataset.ideaKey === data.idea_key
                 && prior.dataset.selectionRevision === String(data.selection_revision);
+            const fieldRevision = JSON.stringify([
+                data.boxes, data.fields_by_scope, data.other_scopes, data.plain_fields
+            ]);
+            // A field click updates Python state, but must not replace the image.
+            if (sameIdea && prior.dataset.fieldRevision === fieldRevision
+                    && prior.querySelector('img').getAttribute('src') === data.image) return;
             let scope = sameIdea ? (prior.dataset.scope || 'Scene') : (data.scope || 'Scene');
             let selected = new Set(sameIdea
                 ? JSON.parse(prior.dataset.selectedIds || '[]')
@@ -215,6 +219,7 @@ REASONING_IMAGE_PICKER = st.components.v2.component(
             wrapper.className = 'reasoning-picker';
             wrapper.dataset.ideaKey = data.idea_key;
             wrapper.dataset.selectionRevision = String(data.selection_revision);
+            wrapper.dataset.fieldRevision = fieldRevision;
             const visual = document.createElement('div');
             visual.className = 'reasoning-visual';
             const root = document.createElement('div');
@@ -244,7 +249,6 @@ REASONING_IMAGE_PICKER = st.components.v2.component(
                     button.classList.toggle('active', button.dataset.scope === scope);
                 }
                 wrapper.dataset.scope = scope;
-                root.querySelector('img').style.filter = scope === 'Scene' ? '' : 'saturate(.18) brightness(.72)';
                 const header = document.createElement('div');
                 header.className = 'reasoning-panel-header';
                 const title = document.createElement('span');
@@ -294,9 +298,6 @@ REASONING_IMAGE_PICKER = st.components.v2.component(
                 button.title = 'Select ' + box.id;
                 button.setAttribute('aria-label', 'Select ' + box.id);
                 button.style.setProperty('--person-color', box.color);
-                button.style.setProperty('--box-image', 'url("' + data.image + '")');
-                button.style.setProperty('--box-background-size', (10000/box.width) + '% ' + (10000/box.height) + '%');
-                button.style.setProperty('--box-background-position', (100*box.left/(100-box.width)) + '% ' + (100*box.top/(100-box.height)) + '%');
                 button.style.left = box.left + '%';
                 button.style.top = box.top + '%';
                 button.style.width = box.width + '%';
@@ -564,7 +565,7 @@ def initialise_state(study: dict[str, Any]) -> None:
                 del st.session_state[key]
         st.session_state.scene_state_ui_version = 34
         st.session_state.questionnaire_stage = 0
-        st.session_state.preview_stage = 0
+        st.session_state.preview_stage = -1 if DESIGNER_MODE else 0
         st.session_state.answers = {}
         st.session_state.answers_by_scene = {}
         st.session_state.scene_id = study["default_image_id"]
@@ -577,7 +578,7 @@ def initialise_state(study: dict[str, Any]) -> None:
     st.session_state.setdefault("reasoning_evidence_count", 20)
     st.session_state.setdefault("scene_id", study["default_image_id"])
     st.session_state.setdefault("last_scene_id", st.session_state.scene_id)
-    st.session_state.setdefault("preview_stage", st.session_state.questionnaire_stage)
+    st.session_state.setdefault("preview_stage", -1 if DESIGNER_MODE else st.session_state.questionnaire_stage)
     st.session_state.setdefault("counterfactual_index", 0)
 
 
@@ -632,7 +633,7 @@ def reset_for_scene(
     st.session_state.answers = target_answers
     st.session_state.scene_id = scene_id
     st.session_state.last_scene_id = scene_id
-    st.session_state.preview_stage = first_stage
+    st.session_state.preview_stage = -1 if DESIGNER_MODE else first_stage
     st.session_state.counterfactual_index = 0
     for key in list(st.session_state):
         if (key.startswith("field_") or key.startswith("compact_")
@@ -1328,6 +1329,28 @@ def reasoning_source_label(field_id: str) -> str:
     return f"{'Now' if when == 'now' else 'Next'} · {labels.get(field_name, field_name)}"
 
 
+def word_count(text: str) -> int:
+    """Count space-separated words, including IDs and hyphenated words as one."""
+    return len(text.split())
+
+
+def social_information_too_long(text: str) -> bool:
+    return word_count(text) > SOCIAL_INFORMATION_WORD_LIMIT
+
+
+def social_information_input(label: str, *, key: str) -> str:
+    """Keep the full answer while preventing saves above the word limit."""
+    text = st.text_area(
+        label, key=key, height=80,
+        help="Maximum 50 words. The count updates when you leave this box.",
+    )
+    count = word_count(text)
+    st.caption(f"{count} / {SOCIAL_INFORMATION_WORD_LIMIT} words")
+    if social_information_too_long(text):
+        st.warning("Use no more than 50 words before saving. Your text has not been cut.")
+    return text
+
+
 @st.fragment
 def render_retrieval_plan_review(
     study: dict[str, Any], scene_id: str, review: dict[str, Any],
@@ -1478,9 +1501,9 @@ def render_retrieval_plan_review(
             st.session_state.setdefault(
                 social_key, item.get("social_information", "")
             )
-            item["social_information"] = st.text_area(
+            item["social_information"] = social_information_input(
                 "Social norm or social information",
-                key=social_key, height=80,
+                key=social_key,
             )
 
         st.markdown("#### Is an important combination missing?")
@@ -1549,9 +1572,9 @@ def render_retrieval_plan_review(
                 for index, word in enumerate(keywords, 1)
             ]
             social_key = f"retrieval_plan_{scene_id}_{draft_id}_social_info"
-            draft["social_information"] = st.text_area(
+            draft["social_information"] = social_information_input(
                 "Briefly state the social information this suggests.",
-                key=social_key, height=80,
+                key=social_key,
             )
             if st.button(
                 "Save and next", type="primary",
@@ -1562,6 +1585,8 @@ def render_retrieval_plan_review(
                     or not draft["social_information"].strip()
                 ):
                     st.warning("Select details. Add keywords and a social norm.")
+                elif social_information_too_long(draft["social_information"]):
+                    st.warning("Shorten the social-information answer to 50 words before saving.")
                 else:
                     if not persist_progress(f"page_2_added_group_{draft_id}"):
                         return False
@@ -1590,6 +1615,9 @@ def render_retrieval_plan_review(
         current_hash = hashlib.sha256(json.dumps(
             answer, sort_keys=True, ensure_ascii=False,
         ).encode("utf-8")).hexdigest()
+        if any(social_information_too_long(item["social_information"]) for item in answer["groups"]):
+            st.warning("Shorten each social-information answer to 50 words before continuing.")
+            return False
         if missing_answer != "No":
             st.session_state.answers.pop("retrieval_plan_attention_check", None)
             return False
@@ -1746,10 +1774,9 @@ def render_retrieval_plan_review(
         ]
 
     if decision in ("Yes", "Partly", "Added"):
-        group["social_information"] = st.text_area(
+        group["social_information"] = social_information_input(
             "Briefly state the social information this suggests.",
             key=f"retrieval_plan_{scene_id}_{group_id}_social_info",
-            height=80,
         )
     else:
         group["social_information"] = ""
@@ -1772,7 +1799,9 @@ def render_retrieval_plan_review(
                 and not str(group.get("social_information", "")).strip())
             or (decision == "Partly" and (not selected_ids or not keywords))
         )
-        if not DESIGNER_MODE and invalid:
+        if social_information_too_long(str(group.get("social_information", ""))):
+            st.warning("Shorten the social-information answer to 50 words before saving.")
+        elif not DESIGNER_MODE and invalid:
             st.warning("Choose an answer and complete the requested fields.")
         elif not persist_progress(f"page_2_group_{group_id}"):
             return False
@@ -2120,13 +2149,10 @@ def render_proxemic_annotation(
         for person_id in person_ids
     }
     scene_markup, scene_height = proxemic_scene_html(
-        person_ids, displayed_scores, tuple(person_color(pid) for pid in person_ids), raw_image_path
+        person_ids, displayed_scores, tuple(person_color(pid) for pid in person_ids), raw_image_path,
+        reference_image=numbered_people_image(str(marked_image_path), tuple(person_ids)),
     )
-    image_column, scene_column = st.columns(2, gap="medium")
-    with image_column:
-        st.image(numbered_people_image(str(marked_image_path), tuple(person_ids)), width="stretch")
-    with scene_column:
-        components.html(scene_markup, height=scene_height, scrolling=False)
+    components.html(scene_markup, height=scene_height, scrolling=False)
     return render_proxemic_score_controls(
         scene_id, person_ids, reasoning_fingerprint
     )

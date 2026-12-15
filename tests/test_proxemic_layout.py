@@ -2,6 +2,7 @@
 from html.parser import HTMLParser
 from pathlib import Path
 import unittest
+from user_study.proxemic_3d import scene_html
 
 
 class ProxemicLayoutTests(unittest.TestCase):
@@ -15,7 +16,7 @@ class ProxemicLayoutTests(unittest.TestCase):
             def handle_starttag(self, tag, attrs):
                 attrs = dict(attrs)
                 if tag == "div":
-                    kind = attrs.get("class", attrs.get("id", "div"))
+                    kind = attrs.get("id", attrs.get("class", "div"))
                     if kind in ("view-controls", "stage"):
                         self.parents[kind] = self.stack[:]
                     self.stack.append(kind)
@@ -29,3 +30,20 @@ class ProxemicLayoutTests(unittest.TestCase):
         toolbar_css = template.split(".view-controls {", 1)[1].split("}", 1)[0]
         self.assertNotIn("position: absolute", toolbar_css)
         self.assertIn("root.getBoundingClientRect().height", template)
+
+    def test_paired_views_share_one_grid_row_and_keep_rgb_uncropped(self):
+        markup, _ = scene_html(["P#1"], {}, ((255, 35, 70),), reference_image=b"png-test")
+        self.assertIn('id="shared-proxemic-scene" class="paired-views"', markup)
+        self.assertIn('class="reference-view"', markup)
+        self.assertIn('src="data:image/png;base64,cG5nLXRlc3Q="', markup)
+        self.assertIn('minmax(0, 1.12fr) minmax(0, 1fr)', markup)
+        self.assertIn('object-fit: contain', markup)
+        self.assertIn('.reference-view { grid-column: 1; grid-row: 2;', markup)
+        self.assertIn('.stage { grid-column: 2; grid-row: 2;', markup)
+        self.assertNotIn('__REFERENCE_PANEL__', markup)
+        self.assertNotIn('__LAYOUT_CLASS__', markup)
+
+    def test_standalone_preview_still_works_without_a_reference(self):
+        markup, _ = scene_html([], {}, ())
+        self.assertNotIn('<div class="reference-view">', markup)
+        self.assertIn('id="shared-proxemic-scene" class=""', markup)
