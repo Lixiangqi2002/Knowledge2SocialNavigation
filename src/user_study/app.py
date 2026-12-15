@@ -2148,11 +2148,11 @@ def render_proxemic_annotation(
         }
         for person_id in person_ids
     }
-    scene_markup, scene_height = proxemic_scene_html(
+    scene_markup, _ = proxemic_scene_html(
         person_ids, displayed_scores, tuple(person_color(pid) for pid in person_ids), raw_image_path,
         reference_image=numbered_people_image(str(marked_image_path), tuple(person_ids)),
     )
-    components.html(scene_markup, height=scene_height, scrolling=False)
+    st.iframe(scene_markup, height="content")
     return render_proxemic_score_controls(
         scene_id, person_ids, reasoning_fingerprint
     )

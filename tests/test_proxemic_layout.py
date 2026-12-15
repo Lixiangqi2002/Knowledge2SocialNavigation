@@ -42,6 +42,8 @@ class ProxemicLayoutTests(unittest.TestCase):
         self.assertIn('.stage { grid-column: 2; grid-row: 2;', markup)
         self.assertNotIn('__REFERENCE_PANEL__', markup)
         self.assertNotIn('__LAYOUT_CLASS__', markup)
+        source = (Path(__file__).resolve().parents[1] / "src/user_study/app.py").read_text()
+        self.assertIn('st.iframe(scene_markup, height="content")', source)
 
     def test_standalone_preview_still_works_without_a_reference(self):
         markup, _ = scene_html([], {}, ())

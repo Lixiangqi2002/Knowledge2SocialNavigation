@@ -42,21 +42,7 @@
       const rows = spatial ? 1 : Math.max(1,Math.ceil(people.length/4));
       const centerX = spatial ? people.reduce((sum,person)=>sum+person.x,0)/people.length : 0;
       const centerZ = spatial ? people.reduce((sum,person)=>sum+person.z,0)/people.length : (rows-1)*1.7;
-      const fitFrameToStage = () => {
-        const height = Math.ceil(root.getBoundingClientRect().height);
-        window.parent.postMessage({isStreamlitMessage:true,type:'streamlit:setFrameHeight',height},'*');
-        // st.iframe does not always handle the custom-component resize message.
-        // Resize only this frame and its own Streamlit layout wrapper.
-        try {
-          const frame = window.frameElement;
-          if (frame) {
-            frame.style.height = height + 'px';
-            if (frame.parentElement?.getAttribute('data-testid') === 'stElementContainer') {
-              frame.parentElement.style.height = height + 'px';
-            }
-          }
-        } catch (error) { /* Keep the requested iframe height if parent access is blocked. */ }
-      };
+      const fitFrameToStage = () => window.parent.postMessage({isStreamlitMessage:true,type:'streamlit:setFrameHeight',height:Math.ceil(root.getBoundingClientRect().height)},'*');
       new ResizeObserver(fitFrameToStage).observe(root);
       fitFrameToStage();
       async function start() {
