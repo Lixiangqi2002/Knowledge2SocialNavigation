@@ -30,6 +30,7 @@ def _read_json(path: Path) -> dict[str, Any]:
 
 def load_offline_reviews(
     group_key: str, scene_id: str, image_sha256: str,
+    proposal_path: str = "",
 ) -> tuple[dict[str, Any], dict[str, Any], str]:
     """Return claims, actions, and source label without using a service."""
     if (group_key == "sample" and scene_id == "B0") or (
@@ -41,32 +42,42 @@ def load_offline_reviews(
         instructions = _read_json(SAMPLE_DATA / "b0_direct_instruction_pilot.json")
         source = "B0 direct-call pilot"
     else:
-        record_path = DATA_ROOT / group_key / f"{scene_id}.image_information.json"
+        record_path = (
+            Path(proposal_path) if proposal_path else
+            DATA_ROOT / group_key / f"{scene_id}.image_proposal.json"
+        )
         if not record_path.is_file():
-            raise MissingOfflineReview("The image record is missing.")
+            raise MissingOfflineReview("The offline image proposal is missing.")
         record = _read_json(record_path)
-        prepared = record.get("questionnaire_offline") or {}
-        if not prepared:
+        if record.get("image_sha256") != image_sha256:
+            raise MissingOfflineReview("The offline proposal does not match this image.")
+        knowledge = record.get("knowledge_proposal") or {}
+        instructions = record.get("instruction_proposal") or {}
+        if not isinstance(knowledge, dict) or not isinstance(instructions, dict):
+            raise MissingOfflineReview("The offline claims or actions have the wrong format.")
+        if not knowledge or not instructions:
             raise MissingOfflineReview(
                 "Claims and actions for this image have not been prepared offline."
             )
-        if prepared.get("image_sha256") != image_sha256:
-            raise MissingOfflineReview(
-                "The prepared claims and actions do not match this image."
-            )
-        knowledge = prepared.get("knowledge") or {}
-        instructions = prepared.get("instructions") or {}
-        source = str(prepared.get("model", "offline preparation"))
+        source = str(record.get("model", "offline preparation"))
+        retrieval = record.get("retrieval_proposal") or {}
+        if not isinstance(retrieval, dict):
+            retrieval = {}
+        knowledge_retrieval = record.get("knowledge_retrieval") or {}
+        if not isinstance(knowledge_retrieval, dict):
+            knowledge_retrieval = {}
         candidate_ids = {
             str(item.get("knowledge_id", ""))
-            for item in (record.get("knowledge_retrieval") or {}).get(
-                "knowledge_records", []
+            for item in (
+                retrieval.get("knowledge_records")
+                or knowledge_retrieval.get("knowledge_records")
+                or []
             )
+            if isinstance(item, dict)
         }
-        knowledge["candidates"] = [
-            {"knowledge_id": item}
-            for item in sorted(candidate_ids) if item
-        ]
+        knowledge.setdefault("candidates", [
+            {"knowledge_id": item} for item in sorted(candidate_ids) if item
+        ])
 
     cards = (knowledge.get("answer") or {}).get("knowledge_items") or []
     actions = (instructions.get("answer") or {}).get("instructions") or []

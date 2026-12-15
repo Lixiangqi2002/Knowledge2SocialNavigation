@@ -57,8 +57,7 @@ from user_study.private_dataset import (
     image_keys_from_folder,
     image_keys_from_repo,
 )
-from user_study.dataset_questionnaire import render_dataset_questionnaire
-from huggingface_hub.errors import EntryNotFoundError
+from user_study.dataset_study import build_dataset_study
 
 
 HERE = Path(__file__).resolve().parent
@@ -82,10 +81,6 @@ PUBLIC_B0_MODE = os.getenv("KNOW2SOCNAV_PUBLIC_B0", "0") == "1"
 CONSENT_FINALIZED = os.getenv("KNOW2SOCNAV_CONSENT_FINALIZED", "0") == "1"
 APPROVED_CONSENT_FILE = HERE / "participant_information_approved.md"
 INTRO_VIDEO_URL = "https://www.youtube.com/watch?v=ugOHxveRiyM"
-STUDY_INFORMATION_URL = (
-    "https://github.com/Lixiangqi2002/Knowledge2SocialNavigation/"
-    "blob/main/src/user_study/participant_information.md"
-)
 PROLIFIC_NO_CONSENT_URL = "https://app.prolific.com/submissions/complete?cc=CNGN0SF4"
 PROLIFIC_SCREENOUT_URL = "https://app.prolific.com/submissions/complete?cc=CAGECZFR"
 PROLIFIC_ATTENTION_URL = "https://app.prolific.com/submissions/complete?cc=CANEXTUD"
@@ -440,6 +435,10 @@ GROUP_REVIEW_OPTIONS = (
 def load_study() -> dict[str, Any]:
     active_group = st.session_state.get("active_group", "sample")
     if active_group != "sample":
+        dataset_study = st.session_state.get("dataset_study")
+        if (isinstance(dataset_study, dict)
+                and dataset_study.get("study_id") == active_group.replace("/", "_")):
+            return dataset_study
         return load_group_study(active_group)
     study = json.loads(
         (SAMPLE_DATA / "study.json").read_text(encoding="utf-8")
@@ -611,9 +610,56 @@ def first_stage_for_scene(study: dict[str, Any], scene_id: str) -> int:
 
 def person_color(person_id: str) -> tuple[int, int, int]:
     try:
-        return maintained_person_color(person_id)
+        return maintained_person_color(person_id.replace("P#", "P", 1))
     except ValueError:
         return PERSON_COLORS[0]
+
+
+def _raw_image_for_marked(marked_image_path: str) -> Image.Image:
+    path = Path(marked_image_path)
+    raw_name = path.name.replace("_person_global_id.png", "_rgb.png")
+    raw_path = path.with_name(raw_name)
+    return Image.open(raw_path if raw_path.is_file() else path).convert("RGB")
+
+
+def _person_box(marked_image_path: str, person_id: str, image: Image.Image) -> tuple[int, int, int, int]:
+    matches = reasoning_person_boxes(marked_image_path, (person_id,))
+    if not matches:
+        raise ValueError(f"The image does not contain a marker for {person_id}")
+    box = matches[0]
+    left = round(box["left"] * image.width / 100)
+    top = round(box["top"] * image.height / 100)
+    right = round((box["left"] + box["width"]) * image.width / 100)
+    bottom = round((box["top"] + box["height"]) * image.height / 100)
+    return max(0, left - 8), max(0, top - 8), min(image.width, right + 8), min(image.height, bottom + 8)
+
+
+def _draw_person_dot(image: Image.Image, person_id: str, box: tuple[int, int, int, int]) -> None:
+    draw = ImageDraw.Draw(image)
+    left, top, right, bottom = box
+    center_x = (left + right) // 2
+    center_y = round(top + (bottom - top) * 0.35)
+    radius = max(12, round(image.width * 0.013))
+    draw.ellipse((center_x - radius - 3, center_y - radius - 3,
+                  center_x + radius + 3, center_y + radius + 3), fill="white")
+    draw.ellipse((center_x - radius, center_y - radius,
+                  center_x + radius, center_y + radius), fill=person_color(person_id))
+    label = re.sub(r"^P#?", "", person_id) or person_id
+    bounds = draw.textbbox((0, 0), label)
+    draw.text((center_x - (bounds[2] - bounds[0]) / 2,
+               center_y - (bounds[3] - bounds[1]) / 2 - bounds[1]),
+              label, fill="white", stroke_width=1, stroke_fill="black")
+
+
+@st.cache_data
+def numbered_people_image(marked_image_path: str, person_ids: tuple[str, ...]) -> bytes:
+    """Show numbered dots on the original RGB without boxes or external labels."""
+    image = _raw_image_for_marked(marked_image_path)
+    for person_id in person_ids:
+        _draw_person_dot(image, person_id, _person_box(marked_image_path, person_id, image))
+    output = BytesIO()
+    image.save(output, format="PNG")
+    return output.getvalue()
 
 
 @st.cache_data
@@ -622,53 +668,28 @@ def focused_people_image(
     person_ids: tuple[str, ...],
     soft_focus: bool = False,
 ) -> bytes:
-    """Keep the selected people vivid and mute the rest of the marked scene."""
-    image = Image.open(image_path).convert("RGB")
-    pixels = np.asarray(image)
+    """Highlight people by their saved boxes, but show only numbered dots."""
+    image = _raw_image_for_marked(image_path)
     saturation = 0.65 if soft_focus else 0.18
     brightness = 0.90 if soft_focus else 0.72
-    border_width = 0 if soft_focus else 10
     muted = ImageEnhance.Color(image).enhance(saturation)
     muted = ImageEnhance.Brightness(muted).enhance(brightness)
-    draw = ImageDraw.Draw(muted) if not soft_focus else None
     soft_mask = Image.new("L", image.size, 0)
     soft_mask_draw = ImageDraw.Draw(soft_mask)
 
     for person_id in person_ids:
-        color = person_color(person_id)
-        color_mask = np.all(
-            pixels == np.asarray(color, dtype=np.uint8), axis=2
-        )
-        components, component_count = ndimage.label(color_mask)
-        if component_count == 0:
-            raise ValueError(
-                f"The image does not contain a marker for {person_id}"
-            )
-
-        sizes = ndimage.sum(
-            color_mask, components, range(1, component_count + 1)
-        )
-        component_id = int(np.argmax(sizes)) + 1
-        rows, columns = np.where(components == component_id)
-        left, right = int(columns.min()), int(columns.max())
-        top, bottom = int(rows.min()), int(rows.max())
-        padding = 8
-        focus_box = (
-            max(0, left - padding),
-            max(0, top - padding),
-            min(image.width, right + padding + 1),
-            min(image.height, bottom + padding + 1),
-        )
+        focus_box = _person_box(image_path, person_id, image)
         if soft_focus:
             soft_mask_draw.rectangle(focus_box, fill=255)
         else:
             muted.paste(image.crop(focus_box), focus_box)
-        if border_width and draw is not None:
-            draw.rectangle(focus_box, outline=color, width=border_width)
 
     if soft_focus:
         soft_mask = soft_mask.filter(ImageFilter.GaussianBlur(radius=18))
         muted = Image.composite(image, muted, soft_mask)
+
+    for person_id in person_ids:
+        _draw_person_dot(muted, person_id, _person_box(image_path, person_id, image))
 
     output = BytesIO()
     muted.save(output, format="PNG")
@@ -690,8 +711,7 @@ def focused_person_and_group_image(
     group_member_ids: tuple[str, ...],
 ) -> bytes:
     """Emphasise one person and keep their group members partly visible."""
-    image = Image.open(image_path).convert("RGB")
-    pixels = np.asarray(image)
+    image = _raw_image_for_marked(image_path)
     muted = ImageEnhance.Color(image).enhance(0.08)
     muted = ImageEnhance.Brightness(muted).enhance(0.58)
 
@@ -699,54 +719,29 @@ def focused_person_and_group_image(
         value for value in group_member_ids if value != person_id
     )
     for related_id in related_ids:
-        color = person_color(related_id)
-        color_mask = np.all(
-            pixels == np.asarray(color, dtype=np.uint8), axis=2
-        )
-        components, component_count = ndimage.label(color_mask)
-        if component_count == 0:
+        try:
+            focus_box = _person_box(image_path, related_id, image)
+        except ValueError:
             continue
-        sizes = ndimage.sum(
-            color_mask, components, range(1, component_count + 1)
-        )
-        component_id = int(np.argmax(sizes)) + 1
-        rows, columns = np.where(components == component_id)
-        padding = 8
-        focus_box = (
-            max(0, int(columns.min()) - padding),
-            max(0, int(rows.min()) - padding),
-            min(image.width, int(columns.max()) + padding + 1),
-            min(image.height, int(rows.max()) + padding + 1),
-        )
         related_crop = image.crop(focus_box)
         related_crop = ImageEnhance.Color(related_crop).enhance(0.88)
         related_crop = ImageEnhance.Brightness(related_crop).enhance(0.98)
         muted.paste(related_crop, focus_box)
 
-    color = person_color(person_id)
-    color_mask = np.all(
-        pixels == np.asarray(color, dtype=np.uint8), axis=2
-    )
-    components, component_count = ndimage.label(color_mask)
-    if component_count:
-        sizes = ndimage.sum(
-            color_mask, components, range(1, component_count + 1)
-        )
-        component_id = int(np.argmax(sizes)) + 1
-        rows, columns = np.where(components == component_id)
-        padding = 8
-        focus_box = (
-            max(0, int(columns.min()) - padding),
-            max(0, int(rows.min()) - padding),
-            min(image.width, int(columns.max()) + padding + 1),
-            min(image.height, int(rows.max()) + padding + 1),
-        )
+    try:
+        focus_box = _person_box(image_path, person_id, image)
         focus_crop = image.crop(focus_box)
         focus_crop = ImageEnhance.Color(focus_crop).enhance(1.18)
         focus_crop = ImageEnhance.Brightness(focus_crop).enhance(1.04)
         muted.paste(focus_crop, focus_box)
-        draw = ImageDraw.Draw(muted)
-        draw.rectangle(focus_box, outline=color, width=14)
+    except ValueError:
+        pass
+
+    for member_id in (*related_ids, person_id):
+        try:
+            _draw_person_dot(muted, member_id, _person_box(image_path, member_id, image))
+        except ValueError:
+            continue
 
     output = BytesIO()
     muted.save(output, format="PNG")
@@ -891,21 +886,8 @@ def load_preview_candidates(scene_id: str) -> None:
 
 
 def load_preview_reasoning_chain(scene_id: str) -> None:
-    """Start live chain generation when the designer opens the reasoning page."""
-    study = load_study()
-    scene_state, scene_summary, robot_task = build_retrieval_context(
-        study, scene_id
-    )
-    request_payload = reasoning_request_payload(
-        image_id=scene_id,
-        scene_state=scene_state,
-        scene_summary=scene_summary,
-        robot_task=robot_task,
-        generation_knowledge=generation_materials_for_scene(
-            study, scene_id
-        ).get("knowledge", []),
-    )
-    start_reasoning_generation(request_payload)
+    """A preview reads prepared suggestions and never calls an online model."""
+    return
 
 
 def select_preview_stage() -> None:
@@ -1718,6 +1700,38 @@ def reasoning_person_boxes(
     marked_image_path: str, person_ids: tuple[str, ...]
 ) -> list[dict[str, Any]]:
     """Locate the existing person markers without adding new annotations."""
+    image_path = Path(marked_image_path)
+    boxes_path = image_path.with_name(f"{image_path.stem}.yoloe_bbox.json")
+    review_path = image_path.with_name(f"{image_path.stem}_person_review.json")
+    if boxes_path.is_file() and review_path.is_file():
+        image_hash = hashlib.sha256(image_path.read_bytes()).hexdigest()
+        detections = json.loads(boxes_path.read_text(encoding="utf-8"))
+        review = json.loads(review_path.read_text(encoding="utf-8"))
+        if (detections.get("image_sha256") != image_hash
+                or review.get("image_sha256") != image_hash):
+            raise ValueError("The person boxes do not match this image.")
+        source_to_reviewed = review.get("reviewed_id_to_source_id") or {}
+        boxes_by_source = {
+            str(item.get("id")): item.get("box_xyxy")
+            for item in detections.get("detections") or []
+        }
+        with Image.open(image_path) as raw_image:
+            width, height = raw_image.size
+        result = []
+        for person_id in person_ids:
+            box = boxes_by_source.get(str(source_to_reviewed.get(person_id, "")))
+            if not isinstance(box, list) or len(box) != 4:
+                continue
+            left, top, right, bottom = map(float, box)
+            result.append({
+                "id": person_id,
+                "color": "#%02x%02x%02x" % person_color(person_id),
+                "left": 100 * left / width,
+                "top": 100 * top / height,
+                "width": 100 * (right - left) / width,
+                "height": 100 * (bottom - top) / height,
+            })
+        return result
     image = Image.open(marked_image_path).convert("RGB")
     pixels = np.asarray(image)
     boxes = []
@@ -1891,7 +1905,7 @@ def render_retrieval_plan_review(
         fields_by_id[field_id] = field
 
     if plan.get("phase") == "summary":
-        st.image(str(marked_image_path), width="stretch")
+        st.image(numbered_people_image(str(marked_image_path), tuple(person_ids)), width="stretch")
         kept_groups = [
             item for item in groups
             if item.get("decision") in ("Yes", "Partly", "Added")
@@ -2056,10 +2070,11 @@ def render_retrieval_plan_review(
                 st.warning("Answer the attention check before continuing.")
                 return False
             if attention_answer != "No":
-                if not DESIGNER_MODE and st.session_state.get("prolific_entry", False):
+                if not DESIGNER_MODE:
                     st.session_state.attention_failed = True
+                    st.query_params["exit"] = "attention_failed"
                     st.rerun()
-                st.warning("Select No to continue.")
+                st.warning("The attention check was not passed.")
                 return False
             st.session_state.answers["retrieval_plan_review"] = answer
             st.session_state.answers["retrieval_plan_attention_check"] = {
@@ -2429,7 +2444,7 @@ def render_compact_scene_review(
         "bottom center of the image, facing forward."
     )
 
-    st.image(str(raw_image_path), width=1200)
+    st.image(numbered_people_image(str(marked_image_path), tuple(person_ids)), width=1200)
     _, _, robot_task = build_retrieval_context(study, scene_id)
     st.html(
         "<p>Current robot task: "
@@ -2691,15 +2706,7 @@ def render_proxemic_score_controls(
                         for direction in ("front", "side", "rear")
                     }
                     scores_by_person[person_id] = scores
-    confirmed = True if DESIGNER_MODE else st.checkbox(
-        "I have reviewed the space ratings for each person.",
-        key=f"proxemic_review_confirmed_{scene_id}_{reasoning_fingerprint[:12]}",
-        disabled=ratings_saved,
-    )
-    if st.button(
-        "Save space ratings", type="primary",
-        disabled=ratings_saved or not confirmed,
-    ):
+    if st.button("Save space ratings", type="primary", disabled=ratings_saved):
         st.session_state.answers[
             "proxemic_direction_scores_fingerprint"
         ] = current_fingerprint
@@ -2741,7 +2748,7 @@ def render_proxemic_annotation(
     )
     image_column, scene_column = st.columns(2, gap="medium")
     with image_column:
-        st.image(str(marked_image_path), width="stretch")
+        st.image(numbered_people_image(str(marked_image_path), tuple(person_ids)), width="stretch")
     with scene_column:
         components.html(scene_markup, height=scene_height, scrolling=False)
     return render_proxemic_score_controls(
@@ -6358,6 +6365,7 @@ def render_b0_direct_knowledge_review(
             st.session_state.get("active_group", "sample"),
             scene_id,
             str(study["scenes"][scene_id].get("image_sha256", "")),
+            str(study["scenes"][scene_id].get("offline_review_path", "")),
         )
     except (OSError, ValueError, KeyError) as exc:
         st.error(f"Offline claims are unavailable: {exc}")
@@ -6365,7 +6373,8 @@ def render_b0_direct_knowledge_review(
     scene = study["scenes"][scene_id]
     cards = knowledge["answer"]["knowledge_items"]
     st.subheader("4. Review the following claims")
-    st.image(str(SAMPLE_DATA / scene["image"]), width="stretch")
+    st.image(numbered_people_image(str(SAMPLE_DATA / scene["image"]),
+                                   tuple(reviewed_person_ids(scene))), width="stretch")
     reviews: list[dict[str, Any]] = []
     with st.container():
         for index, card in enumerate(cards, 1):
@@ -6789,7 +6798,8 @@ def render_independent_instruction(
         study, scene_id
     )
     st.subheader("5. What should the robot do next?")
-    st.image(str(SAMPLE_DATA / scene["image"]), width="stretch")
+    st.image(numbered_people_image(str(SAMPLE_DATA / scene["image"]),
+                                   tuple(person_ids)), width="stretch")
     st.markdown(f"**Current robot task:** {robot_task}")
 
     saved_instruction = st.session_state.answers.get("independent_instruction", {})
@@ -6921,6 +6931,7 @@ def render_b0_direct_instruction_review(
             st.session_state.get("active_group", "sample"),
             scene_id,
             str(study["scenes"][scene_id].get("image_sha256", "")),
+            str(study["scenes"][scene_id].get("offline_review_path", "")),
         )
     except (OSError, ValueError, KeyError) as exc:
         st.error(f"Offline actions are unavailable: {exc}")
@@ -6935,7 +6946,8 @@ def render_b0_direct_instruction_review(
     cards = knowledge["answer"]["knowledge_items"]
     actions = instruction_result["answer"]["instructions"]
     st.subheader("5. Instruction review")
-    st.image(str(SAMPLE_DATA / scene["image"]), width="stretch")
+    st.image(numbered_people_image(str(SAMPLE_DATA / scene["image"]),
+                                   tuple(reviewed_person_ids(scene))), width="stretch")
     _, _, robot_task = build_retrieval_context(study, scene_id)
     st.markdown(f"**Current robot task:** {robot_task}")
     with st.container(border=True):
@@ -7090,6 +7102,7 @@ def render_counterfactual_scene_review(
     other_ids = [
         other_id for other_id, other in study["scenes"].items()
         if other_id != scene_id
+        and other.get("review_availability", "ready") == "ready"
         and (SAMPLE_DATA / str(other.get("raw_image", ""))).is_file()
     ]
     other_ids.sort(key=lambda other_id: (
@@ -7282,6 +7295,19 @@ def render_complete() -> None:
 
 def render_page_zero(formal_mode: bool) -> None:
     """Collect active consent and eligibility before displaying study material."""
+    terminal_result = st.session_state.get("page_zero_result")
+    if terminal_result == "no_consent":
+        render_prolific_exit(
+            PROLIFIC_NO_CONSENT_URL, "You did not consent. No answers were saved.",
+            auto_redirect=st.session_state.get("prolific_entry", False),
+        )
+        return
+    if terminal_result == "screened_out":
+        render_prolific_exit(
+            PROLIFIC_SCREENOUT_URL, "This study is not a match for you. No answers were saved.",
+            auto_redirect=st.session_state.get("prolific_entry", False),
+        )
+        return
     st.title("0. Study information and consent")
     consent_ready = CONSENT_FINALIZED and APPROVED_CONSENT_FILE.is_file()
     prolific_entry = formal_mode and bool(re.fullmatch(
@@ -7302,22 +7328,18 @@ def render_page_zero(formal_mode: bool) -> None:
     )
     st.video(INTRO_VIDEO_URL, width=880)
     st.subheader("Study information and consent")
-    st.markdown(f"Please read the [study information]({STUDY_INFORMATION_URL}) before you decide.")
+    st.write("Read the information on this page before you decide.")
     if consent_ready:
         st.markdown(APPROVED_CONSENT_FILE.read_text(encoding="utf-8"))
     else:
         st.write(
-            "Taking part is your choice. You can stop before submitting by closing this page. "
-            "If you submit, we save your answers and a submission time in a private research "
-            "database. We do not save your name or Prolific ID with your answers. "
-            "Please do not type names or other identifying details in your answers."
-        )
-        st.write(
-            "We do not keep a link between your answers and your Prolific ID. "
-            "We may not be able to remove a response after it has been de-identified "
-            "or combined with other responses for analysis. "
-            "Results may be reported in a thesis or academic publications without naming participants. "
-            "The study payment is shown on the Prolific study page."
+            "Taking part is your choice. Close this page to stop before you submit. "
+            "If you submit, we save your answers and submission time in a private research database. "
+            "We do not save your name or Prolific ID with your answers. "
+            "Do not include identifying details in your answers. "
+            "Because we cannot link a saved response back to you, we may not be able to remove it later. "
+            "Results may appear in a thesis or publication without naming you. "
+            "The payment is shown on Prolific."
         )
         st.markdown(
             "Questions about the study? Contact Li Xiangqi at "
@@ -7325,13 +7347,7 @@ def render_page_zero(formal_mode: bool) -> None:
             "Dr Oya Celiktutan at "
             "[oya.celiktutan@kcl.ac.uk](mailto:oya.celiktutan@kcl.ac.uk)."
         )
-    st.write("By selecting Yes, you confirm that:")
-    st.markdown(
-        "- You read and understood the study information above.\n"
-        "- You choose to take part.\n"
-        "- You know that you can stop before submitting.\n"
-        "- You know that we save your answers in anonymised form, without your name or Prolific ID."
-    )
+    st.write("Select Yes only if you understand the information above and choose to take part.")
 
     consent = st.radio(
         "Do you agree to take part in this study?",
@@ -7347,7 +7363,8 @@ def render_page_zero(formal_mode: bool) -> None:
         key="attitude_choice",
     )
     selection = (consent, attitude)
-    if st.session_state.get("page_zero_selection") != selection:
+    if (st.session_state.get("page_zero_selection") != selection
+            and st.session_state.get("page_zero_result") not in {"no_consent", "screened_out"}):
         st.session_state.pop("page_zero_result", None)
     submitted = st.button("Continue", type="primary")
     if submitted:
@@ -7362,6 +7379,9 @@ def render_page_zero(formal_mode: bool) -> None:
             st.session_state.page_zero_result = "screened_out"
         else:
             st.session_state.page_zero_result = "eligible"
+        if st.session_state.page_zero_result in {"no_consent", "screened_out"}:
+            st.query_params["exit"] = st.session_state.page_zero_result
+            st.rerun()
     result = st.session_state.get("page_zero_result")
     if result in {"missing_consent", "missing_attitude"}:
         st.warning("Please answer both questions before continuing.")
@@ -7408,7 +7428,7 @@ def _dataset_setting(name: str) -> str:
 
 
 def render_dataset_image_entry() -> None:
-    """Give each maintained image a stable URL, even before its proposal exists."""
+    """Use the same questionnaire pages for every prepared dataset image."""
     token = _dataset_setting("HF_TOKEN")
     repo = _dataset_setting("HF_DATASET_REPO") or DEFAULT_HF_DATASET_REPO
     use_local = not token and MAINTAINED_DATA_ROOT.is_dir()
@@ -7460,45 +7480,88 @@ def render_dataset_image_entry() -> None:
         return dataset.file(file_group, file_image, suffix)
 
     try:
-        image_path = selected_file(group, image_id, ".png")
-        boxes_path = selected_file(group, image_id, ".yoloe_bbox.json")
-        review_path = selected_file(group, image_id, "_person_review.json")
-        boxes = json.loads(boxes_path.read_text(encoding="utf-8"))
-        review = json.loads(review_path.read_text(encoding="utf-8"))
+        image_ids = [candidate_id for candidate_group, candidate_id in keys
+                     if candidate_group == group]
+        study = build_dataset_study(
+            group, image_ids,
+            lambda candidate_id, suffix: selected_file(group, candidate_id, suffix),
+        )
     except Exception:
-        st.error("This image or its person review could not be loaded. Please try again later.")
+        st.error("This image group could not be loaded. Please try again later.")
         return
-    image_sha256 = hashlib.sha256(image_path.read_bytes()).hexdigest()
-    if any(record.get("image_sha256") != image_sha256 for record in (boxes, review)):
-        st.error("The person records do not match this image.")
-        return
-    try:
-        proposal_path = selected_file(group, image_id, ".image_proposal.json")
-        proposal = json.loads(proposal_path.read_text(encoding="utf-8"))
-    except (FileNotFoundError, EntryNotFoundError):
-        proposal = {}
-    except Exception:
-        st.error("The image proposal could not be read. Please try again later.")
-        return
-    if proposal and proposal.get("image_sha256") != image_sha256:
-        st.warning("This image's proposal does not match the image and was not used.")
-        proposal = {}
     if not DESIGNER_MODE:
         st.html("<style>[data-testid='stSidebar'], "
                 "[data-testid='collapsedControl'] {display:none!important}</style>")
+        if storage_backend() != "supabase" or not storage_is_ready():
+            st.error("The secure response store is not ready. This questionnaire is closed.")
+            return
+    if st.session_state.get("active_group") != group:
+        for state_key in list(st.session_state):
+            if state_key not in {
+                "access_granted", "page_zero_complete", "consent_record",
+                "robot_attitude", "prolific_entry", "preview_only",
+            }:
+                del st.session_state[state_key]
+        st.session_state.active_group = group
+    st.session_state.dataset_study = study
+    initialise_state(study)
     st.session_state.setdefault("page_zero_complete", False)
     if not st.session_state.page_zero_complete:
-        render_page_zero(False)
+        render_page_zero(not DESIGNER_MODE)
         return
-    render_dataset_questionnaire(
-        group=group, image_id=image_id, image_path=image_path,
-        boxes=boxes, review=review, proposal=proposal,
-        image_keys=keys,
-        load_image=lambda other_group, other_id: selected_file(
-            other_group, other_id, ".png"
-        ),
-        designer=DESIGNER_MODE,
-    )
+    scene = study["scenes"][image_id]
+    if scene["review_availability"] != "ready":
+        st.image(scene["raw_image"], width="stretch")
+        st.warning(
+            "This image is not ready for the questionnaire. "
+            "Its reviewed people or offline proposal is missing or does not match the image."
+        )
+        return
+    if st.session_state.scene_id != image_id:
+        reset_for_scene(image_id, study)
+    render_questionnaire_body(study, image_id)
+
+
+def render_questionnaire_body(study: dict[str, Any], scene_id: str) -> None:
+    """Render the single six-page body used by B0 and prepared dataset images."""
+    first_stage = first_stage_for_scene(study, scene_id)
+    visible_stages = [
+        stage for stage in VISIBLE_DESIGN_STAGES if stage >= first_stage
+    ]
+    if not DESIGNER_MODE and st.session_state.questionnaire_stage in visible_stages[1:]:
+        if st.button("← Back one step"):
+            current_index = visible_stages.index(
+                st.session_state.questionnaire_stage
+            )
+            st.session_state.questionnaire_stage = visible_stages[
+                current_index - 1
+            ]
+            st.rerun()
+    stage = st.session_state.questionnaire_stage
+    if DESIGNER_MODE:
+        render_preview_navigation(first_stage)
+    if stage in visible_stages:
+        st.progress((visible_stages.index(stage) + 1) / len(visible_stages))
+    if stage == 0:
+        render_compact_scene_review(study, scene_id)
+    elif stage == 1:
+        render_user_answer(study, scene_id)
+    elif stage == 2:
+        render_space_and_action(study, scene_id)
+    elif stage == 3:
+        render_independent_knowledge(study, scene_id)
+    elif stage == 4:
+        render_new_knowledge_review(study, scene_id)
+    elif stage == 5:
+        render_situated_reasoning_review(study, scene_id)
+    elif stage == 6:
+        render_independent_instruction(study, scene_id)
+    elif stage == 7:
+        render_instruction_review(study, scene_id)
+    elif stage == 8:
+        render_counterfactual_scene_review(study, scene_id)
+    else:
+        render_complete()
 
 
 def main() -> None:
@@ -7511,7 +7574,20 @@ def main() -> None:
         page_title="Know2SocNav questionnaire", layout="wide",
         initial_sidebar_state="expanded" if DESIGNER_MODE else "collapsed",
     )
-    if DESIGNER_MODE or "scene" in st.query_params or "image" in st.query_params:
+    exit_reason = str(st.query_params.get("exit", "")).strip()
+    exit_paths = {
+        "no_consent": (PROLIFIC_NO_CONSENT_URL, "You did not consent. No answers were saved."),
+        "screened_out": (PROLIFIC_SCREENOUT_URL, "This study is not a match for you. No answers were saved."),
+        "attention_failed": (PROLIFIC_ATTENTION_URL, "The attention check was not passed. No response was saved."),
+    }
+    if exit_reason in exit_paths:
+        url, message = exit_paths[exit_reason]
+        prolific_entry = bool(re.fullmatch(
+            r"[A-Za-z0-9]{24}", str(st.query_params.get("PROLIFIC_PID", "")).strip()
+        ))
+        render_prolific_exit(url, message, auto_redirect=prolific_entry)
+        return
+    if "scene" in st.query_params or "image" in st.query_params:
         render_dataset_image_entry()
         return
     formal_mode = PUBLIC_B0_MODE or (
@@ -7650,45 +7726,7 @@ def main() -> None:
             auto_redirect=st.session_state.get("prolific_entry", False),
         )
         return
-    if not DESIGNER_MODE and st.session_state.questionnaire_stage in visible_stages[1:]:
-        if st.button("← Back one step"):
-            current_index = visible_stages.index(
-                st.session_state.questionnaire_stage
-            )
-            st.session_state.questionnaire_stage = visible_stages[
-                current_index - 1
-            ]
-            st.rerun()
-
-    stage = st.session_state.questionnaire_stage
-
-    if DESIGNER_MODE:
-        render_preview_navigation(first_stage)
-
-    if stage in visible_stages:
-        st.progress(
-            (visible_stages.index(stage) + 1) / len(visible_stages)
-        )
-    if stage == 0:
-        render_compact_scene_review(study, scene_id)
-    elif stage == 1:
-        render_user_answer(study, scene_id)
-    elif stage == 2:
-        render_space_and_action(study, scene_id)
-    elif stage == 3:
-        render_independent_knowledge(study, scene_id)
-    elif stage == 4:
-        render_new_knowledge_review(study, scene_id)
-    elif stage == 5:
-        render_situated_reasoning_review(study, scene_id)
-    elif stage == 6:
-        render_independent_instruction(study, scene_id)
-    elif stage == 7:
-        render_instruction_review(study, scene_id)
-    elif stage == 8:
-        render_counterfactual_scene_review(study, scene_id)
-    else:
-        render_complete()
+    render_questionnaire_body(study, scene_id)
 
 
 if __name__ == "__main__":

@@ -39,7 +39,7 @@ class PrivateImageDataset:
         if not IMAGE_NAME.fullmatch(image_path):
             raise ValueError("Invalid image selection.")
         if suffix not in {
-            ".png", ".image_proposal.json", ".yoloe_bbox.json",
+            ".png", ".image_proposal.json", ".image_generation.json", ".yoloe_bbox.json",
             "_person_review.json",
         }:
             raise ValueError("Unsupported questionnaire file.")

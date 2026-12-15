@@ -6,7 +6,7 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from user_study.private_dataset import PrivateImageDataset, image_keys_from_folder
-from user_study.dataset_questionnaire import reviewed_people, proposal_records
+from user_study.dataset_study import reviewed_people, proposal_records
 
 
 class PrivateDatasetTests(unittest.TestCase):
