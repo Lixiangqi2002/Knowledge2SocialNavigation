@@ -40,7 +40,7 @@ class QuestionnaireFlowTests(unittest.TestCase):
         app = self.app(pid=pid)
         self.progress.assert_not_called()
         text = "\n".join(m.value for m in app.markdown)
-        self.assertIn("pseudonymous, not fully anonymous", text)
+        self.assertIn("Your Prolific ID is a code assigned by Prolific.", text)
         self.assertNotIn("response record does not save a Prolific ID", text)
         app.radio[0].set_value("Yes").run()
         app.button(key="confirm_consent").click().run()
@@ -63,7 +63,7 @@ class QuestionnaireFlowTests(unittest.TestCase):
         app.button(key="confirm_consent").click().run()
         record = self.progress.call_args.args[0]
         self.assertEqual(len(record["consent"]["statements"]), 11)
-        self.assertEqual(record["consent"]["information_summary_version"], "short-overview-2026-12-16")
+        self.assertEqual(record["consent"]["information_summary_version"], "short-overview-2026-12-16-v2")
         self.assertNotEqual(record["consent"]["information_full_sha256"], record["consent"]["information_display_sha256"])
         self.assertEqual(len(record["consent"]["information_pdf_sha256"]), 64)
         self.assertFalse(any(r.label == "Do you agree to take part in this study?" for r in app.radio))

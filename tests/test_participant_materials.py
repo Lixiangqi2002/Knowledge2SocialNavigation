@@ -13,10 +13,15 @@ class ParticipantMaterialsTests(unittest.TestCase):
     def test_short_overview_keeps_key_facts_and_full_pdf_is_current(self):
         self.assertLess(len(INFORMATION_SUMMARY.split()), 330)
         self.assertLess(len(INFORMATION_SUMMARY.split()), len(full_information_text().split()) / 3)
-        for fact in ("voluntary", "Prolific ID", "pseudonymous, not fully anonymous",
-                     "Submitted page answers are saved", "Removing answers", "payment",
+        for fact in ("voluntary", "Prolific ID", "a code assigned by Prolific",
+                     "Submitted page answers are saved", "Removing answers",
+                     "only to match and manage study submissions", "not ask for your name or contact details",
+                     "will not appear in research reports",
                      "xiangqi.1.li@kcl.ac.uk", "rec@kcl.ac.uk"):
             self.assertIn(fact, INFORMATION_SUMMARY)
+        for removed in ("Time and payment", "Risks and use", "people needing assistance",
+                        "pseudonymous", "fully anonymous", "20–45"):
+            self.assertNotIn(removed, INFORMATION_SUMMARY)
         self.assertTrue(information_pdf().startswith(b"%PDF-"))
         self.assertIn("Data Retention", full_information_text())
         self.assertIn("What if I have further questions, or if something goes wrong?", full_information_text())
