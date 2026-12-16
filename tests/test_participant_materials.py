@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import unittest
 from scripts.import_participant_document import extract, markdown
-from user_study.participant_privacy import participant_text
+from user_study.participant_privacy import WITHDRAWAL_CUTOFF, DATA_RIGHTS_NOTICE, participant_text
 from user_study.participant_intro import INFORMATION_SUMMARY, full_information_text, information_pdf
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -14,8 +14,8 @@ class ParticipantMaterialsTests(unittest.TestCase):
         self.assertLess(len(INFORMATION_SUMMARY.split()), 330)
         self.assertLess(len(INFORMATION_SUMMARY.split()), len(full_information_text().split()) / 3)
         for fact in ("voluntary", "Prolific ID", "a code assigned by Prolific",
-                     "Submitted page answers are saved", "Removing answers",
-                     "only to match and manage study submissions", "not ask for your name or contact details",
+                     "Submitted page answers are saved", "Withdrawal deadline",
+                     "only to match and manage study submissions", "other information that directly identifies you",
                      "will not appear in research reports",
                      "xiangqi.1.li@kcl.ac.uk", "rec@kcl.ac.uk"):
             self.assertIn(fact, INFORMATION_SUMMARY)
@@ -31,7 +31,9 @@ class ParticipantMaterialsTests(unittest.TestCase):
         original = (ROOT / 'src/user_study/participant_information.md').read_text()
         notice = participant_text(original)
         statements = "\n".join(participant_text(s) for s in materials["consent_statements"])
-        self.assertIn("pseudonymous, not fully anonymous", notice)
+        self.assertIn("other information that directly identifies you", notice)
+        self.assertNotIn("pseudonymous", notice)
+        self.assertNotIn("fully anonymous", notice)
         self.assertIn("only to match and manage", notice)
         self.assertNotIn("response record does not save a Prolific ID", notice)
         self.assertNotIn("It does not save a Prolific ID", notice)
@@ -40,6 +42,19 @@ class ParticipantMaterialsTests(unittest.TestCase):
         self.assertNotIn("is not linked to my Prolific ID", statements)
         self.assertIn("My Prolific ID will not be published.", statements)
         self.assertEqual(len(materials["consent_statements"]), 11)
+
+    def test_submission_cutoff_is_a_study_rule_not_a_claim_of_untraceable_answers(self):
+        materials = json.loads((ROOT / 'src/user_study/participant_materials.json').read_text())
+        full = full_information_text()
+        statements = "\n".join(participant_text(s) for s in materials["consent_statements"])
+        self.assertIn(WITHDRAWAL_CUTOFF, INFORMATION_SUMMARY)
+        self.assertIn(WITHDRAWAL_CUTOFF, full)
+        self.assertIn(DATA_RIGHTS_NOTICE, full)
+        self.assertIn("After I click Save and finish, I cannot withdraw", statements)
+        for old_claim in ("contact the research team and provide your Prolific ID",
+                          "may not be able to find", "may be unable to remove", "people needing assistance"):
+            self.assertNotIn(old_claim, full)
+        self.assertNotIn("may not be able to find", statements)
 
     def test_rendered_information_contains_every_source_block(self):
         materials = json.loads((ROOT / 'src/user_study/participant_materials.json').read_text())

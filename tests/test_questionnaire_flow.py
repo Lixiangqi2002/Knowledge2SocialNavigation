@@ -63,7 +63,9 @@ class QuestionnaireFlowTests(unittest.TestCase):
         app.button(key="confirm_consent").click().run()
         record = self.progress.call_args.args[0]
         self.assertEqual(len(record["consent"]["statements"]), 11)
-        self.assertEqual(record["consent"]["information_summary_version"], "short-overview-2026-12-16-v2")
+        self.assertEqual(record["consent"]["information_summary_version"], "short-overview-2026-12-16-v3")
+        self.assertEqual(record["consent"]["privacy_notice_version"], "prolific-pid-final-submission-cutoff-2026-12-16")
+        self.assertTrue(any("After I click Save and finish, I cannot withdraw" in s for s in record["consent"]["statements"]))
         self.assertNotEqual(record["consent"]["information_full_sha256"], record["consent"]["information_display_sha256"])
         self.assertEqual(len(record["consent"]["information_pdf_sha256"]), 64)
         self.assertFalse(any(r.label == "Do you agree to take part in this study?" for r in app.radio))
