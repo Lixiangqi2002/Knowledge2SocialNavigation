@@ -3,6 +3,7 @@ from pathlib import Path
 import unittest
 from unittest.mock import patch
 import json
+import hashlib
 
 from streamlit.testing.v1 import AppTest
 from user_study.storage import ResponseStorageError, StoredResponse
@@ -90,25 +91,24 @@ class QuestionnaireFlowTests(unittest.TestCase):
         self.assertTrue(any("overall score for every person" in w.value for w in app.warning))
         self.assertFalse(any(m.label == "Which parts need the most improvement?" for m in app.multiselect))
 
-    def test_page_two_sources_and_saved_answers_are_clear_and_read_only(self):
+    def test_page_two_shows_all_sets_and_missing_without_paging_or_duplicate_summary(self):
         app = self.app(True)
         app.sidebar.selectbox[1].select("2. User Answer").run()
         text = "\n".join(m.value for m in app.markdown)
         self.assertIn("Scene ·", text)
+        count = len(app.session_state["retrieval_plan_C1_A2"]["groups"])
+        self.assertEqual(len(app.get("button_group")), count)
+        self.assertTrue(any(r.label == "Is there anything else you want to add?" for r in app.radio))
+        self.assertFalse(any(b.label == "Save and next" for b in app.button))
         app.get("button_group")[0].set_value("Yes").run()
         app.text_area[0].set_value("Let people finish passing through the doorway.").run()
-        next(b for b in app.button if b.label == "Save and next").click().run()
-        for _ in range(10):
-            groups = [g for g in app.get("button_group") if g.label.startswith("Do these details")]
-            if not groups:
-                break
-            groups[0].set_value("No").run()
-            next(b for b in app.button if b.label == "Save and next").click().run()
+        app.get("button_group")[1].set_value("No").run()
         text = "\n".join(m.value for m in app.markdown)
-        self.assertIn("Your saved answers from this page", text)
-        self.assertIn("You wrote: Let people finish", text)
+        self.assertNotIn("Your saved answers from this page", text)
+        self.assertEqual(app.text_area[0].value, "Let people finish passing through the doorway.")
         self.assertNotIn("combination", text.lower())
-        self.assertEqual(len(app.text_area), 0)
+        self.assertEqual(len(app.get("button_group")), count)
+        self.assertEqual(len(app.text_area), 1)
         self.assertEqual(len(app.text_input), 0)
 
     def test_page_three_has_no_explanations_and_has_a_25_word_limit(self):
@@ -135,7 +135,8 @@ class QuestionnaireFlowTests(unittest.TestCase):
         self.assertEqual(len(app.text_area), 0)
         self.assertEqual(len([m for m in app.markdown if m.value.startswith("**Claim ")]), 6)
         self.assertEqual(len(app.get("button_group")), 18)
-        self.assertEqual(len([m for m in app.multiselect if m.label == "Which claims support this action?"]), 6)
+        self.assertEqual(len(app.multiselect), 0)
+        self.assertEqual(len(app.checkbox), 42)
 
     def test_page_three_previous_answers_keep_one_bullet_per_field(self):
         app = self.app(True)
@@ -145,8 +146,79 @@ class QuestionnaireFlowTests(unittest.TestCase):
         }]}
         app.sidebar.selectbox[1].select("3. Space and robot action").run()
         text = [m.value for m in app.markdown]
-        self.assertTrue(any("Your answer 1: Let people" in x for x in text))
+        self.assertTrue(any("Answer 1: Let people" in x for x in text))
         self.assertGreaterEqual(len([x for x in text if x.startswith("- ")]), 2)
+
+    def test_instruction_checkboxes_allow_multiple_people_and_exclusive_no_support(self):
+        app = self.app(True)
+        app.session_state.answers["retrieval_plan_review"] = {"groups": [{
+            "group_id": group_id, "decision": "Yes", "field_ids": ["scene.place"],
+            "social_information": "Keep the doorway clear.",
+        } for group_id in ("R1", "R2")]}
+        app.sidebar.selectbox[1].select("3. Space and robot action").run()
+        self.assertEqual(len(app.multiselect), 0)
+        support_key = "instruction_C1_A2_motion_supporting_combinations"
+        self.check_choice(app, support_key, "R1")
+        app.run()
+        self.check_choice(app, support_key, "R2")
+        app.run()
+        self.assertEqual(app.session_state[support_key], ["R1", "R2"])
+        self.check_choice(app, support_key, "__none_of_them_above__")
+        app.run()
+        self.assertEqual(app.session_state[support_key], ["__none_of_them_above__"])
+        self.check_choice(app, support_key, "R1")
+        app.run()
+        self.assertEqual(app.session_state[support_key], ["R1"])
+        app.radio[0].set_value("Yes").run()
+        people_key = "instruction_C1_A2_communication_people"
+        self.check_choice(app, people_key, "P#1")
+        app.run()
+        self.check_choice(app, people_key, "P#2")
+        app.run()
+        self.assertEqual(app.session_state[people_key], ["P#1", "P#2"])
+        self.assertEqual(app.session_state[support_key], ["R1"])
+        self.assertEqual(len(app.multiselect), 0)
+        self.assertEqual(list(app.exception), [])
+
+    def test_instruction_review_claims_use_exclusive_checkboxes(self):
+        app = self.app(True)
+        app.sidebar.selectbox[1].select("4. Claims and instructions").run()
+        key = "prepared_action_1_support"
+        self.check_choice(app, key, "Claim 1")
+        app.run()
+        self.check_choice(app, key, "Claim 2")
+        app.run()
+        self.assertEqual(app.session_state[key], ["Claim 1", "Claim 2"])
+        self.check_choice(app, key, "None of the above")
+        app.run()
+        self.assertEqual(app.session_state[key], ["None of the above"])
+        self.assertEqual(app.session_state["prepared_action_2_support"], [])
+        self.assertEqual(list(app.exception), [])
+
+    def test_all_detail_sets_must_be_answered_and_missing_addition_saves_with_the_page(self):
+        app = self.enter_body()
+        self.finish_people(app)
+        next(r for r in app.radio if r.label == "Attention check: Please select No.").set_value("No")
+        app.radio[0].set_value("No")
+        next(b for b in app.button if b.label == "Save and continue").click().run()
+        self.assertEqual(app.session_state.questionnaire_stage, 1)
+        self.assertTrue(any("Review detail set" in w.value for w in app.warning))
+        for group in app.get("button_group"):
+            group.set_value("No")
+        app.radio[0].set_value("Yes").run()
+        plan = app.session_state["retrieval_plan_C1_A2"]
+        next(g for g in plan["groups"] if g["group_id"] == "U1")["field_ids"] = ["scene.place"]
+        app.session_state["retrieval_plan_C1_A2"] = plan
+        app.run()
+        app.text_input[0].set_value("shared doorway")
+        app.text_area[0].set_value("Let people finish passing through the doorway.")
+        next(b for b in app.button if b.label == "Save and continue").click().run()
+        self.assertEqual(app.session_state.questionnaire_stage, 2)
+        saved = app.session_state.answers["retrieval_plan_review"]
+        self.assertEqual(saved["answer_format"], "retrieval_plan_review_v5_all_cards")
+        added = next(g for g in saved["groups"] if g["group_id"] == "U1")
+        self.assertEqual(added["field_ids"], ["scene.place"])
+        self.assertEqual(added["search_phrases"][0]["source_field_ids"], ["scene.place"])
 
     def test_page_six_shows_all_cards_and_three_short_answers_per_card(self):
         app = self.app(True)
@@ -184,13 +256,13 @@ class QuestionnaireFlowTests(unittest.TestCase):
         long_text = " ".join(["word"] * 26)
         app.text_area[0].set_value(long_text).run()
         self.assertTrue(any(c.value == "26 / 25 words" for c in app.caption))
-        next(b for b in app.button if b.label == "Save and next").click().run()
-        self.assertEqual(app.session_state["retrieval_plan_C1_A2"]["current_index"], 0)
+        next(b for b in app.button if b.label == "Save and continue").click().run()
+        self.assertEqual(app.session_state.questionnaire_stage, 1)
         self.assertEqual(app.text_area[0].value, long_text)
         self.assertTrue(any("25 words" in warning.value for warning in app.warning))
         app.text_area[0].set_value(" ".join(["word"] * 25)).run()
-        next(b for b in app.button if b.label == "Save and next").click().run()
-        self.assertEqual(app.session_state["retrieval_plan_C1_A2"]["current_index"], 1)
+        next(b for b in app.button if b.label == "Save and continue").click().run()
+        self.assertEqual(app.session_state.questionnaire_stage, 2)
         self.assertEqual(list(app.exception), [])
 
     def test_missing_combination_draft_cannot_save_over_limit(self):
@@ -210,9 +282,10 @@ class QuestionnaireFlowTests(unittest.TestCase):
         app.radio[0].set_value("Yes").run()
         app.text_input[0].set_value("shared doorway")
         app.text_area[0].set_value(" ".join(["word"] * 26)).run()
-        next(b for b in app.button if b.label == "Save and next").click().run()
-        self.assertIn("draft", app.session_state["retrieval_plan_C1_A2"])
-        self.assertFalse(any(g["group_id"] == "U1" for g in app.session_state["retrieval_plan_C1_A2"]["groups"]))
+        next(b for b in app.button if b.label == "Save and continue").click().run()
+        self.assertEqual(app.session_state.questionnaire_stage, 1)
+        self.assertNotIn("retrieval_plan_review", app.session_state.answers)
+        self.assertTrue(any("25 words" in w.value for w in app.warning))
         self.assertEqual(list(app.exception), [])
 
     def test_start_page_has_intro_and_smaller_nested_headings(self):
@@ -309,14 +382,14 @@ class QuestionnaireFlowTests(unittest.TestCase):
 
     def through_combinations(self, app):
         self.finish_people(app)
-        for _ in range(10):
-            groups = [g for g in app.get("button_group") if
-                      g.label == "Do these details and keywords suggest a social norm or social information?"]
-            if not groups:
-                break
-            groups[0].set_value("No").run()
-            next(b for b in app.button if b.label == "Save and next").click().run()
+        for group in app.get("button_group"):
+            group.set_value("No")
+        app.run()
         app.radio[0].set_value("No").run()
+
+    def check_choice(self, app, group_key, option, value=True):
+        key = f"{group_key}_check_{hashlib.sha256(option.encode()).hexdigest()[:12]}"
+        app.checkbox(key=key).set_value(value)
 
     def finish_people(self, app):
         scene_id = app.session_state.scene_id
@@ -344,7 +417,7 @@ class QuestionnaireFlowTests(unittest.TestCase):
             next(b for b in app.button if b.label == "Save your instruction").click().run()
             self.assertEqual(app.session_state.questionnaire_stage, 2)
             app.text_area[0].set_value("Wait for the doorway to clear.")
-            app.multiselect[0].set_value(["__none_of_them_above__"])
+            self.check_choice(app, "instruction_C1_A2_motion_supporting_combinations", "__none_of_them_above__")
             app.radio[0].set_value("No")
             app.radio[1].set_value("No")
             next(b for b in app.button if b.label == "Save your instruction").click().run()
@@ -356,8 +429,8 @@ class QuestionnaireFlowTests(unittest.TestCase):
             next(r for r in app.radio if r.label == "Attention check: Please select Yes.").set_value("Yes")
             next(b for b in app.button if b.label == "Save and continue").click().run()
             self.assertEqual(app.session_state.questionnaire_stage, 4)
-            for select in app.multiselect:
-                select.set_value(["Claim 1"])
+            for index in range(1, 7):
+                self.check_choice(app, f"prepared_action_{index}_support", "Claim 1")
             next(b for b in app.button if b.label == "Save and continue").click().run()
             self.assertEqual(app.session_state.questionnaire_stage, 8)
             next(b for b in app.button if b.label.startswith("Save and ")).click().run()

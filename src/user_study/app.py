@@ -1370,6 +1370,41 @@ def detail_source_label(field_id: str) -> str:
     return f"{scope} · {reasoning_source_label(field_id)}"
 
 
+def checkbox_option_key(key: str, option: str) -> str:
+    return f"{key}_check_{hashlib.sha256(option.encode()).hexdigest()[:12]}"
+
+
+def update_checkbox_selection(key: str, clicked: str, options: list[str], exclusive: str | None) -> None:
+    if st.session_state.get(checkbox_option_key(key, clicked)):
+        if clicked == exclusive:
+            for option in options:
+                if option != exclusive:
+                    st.session_state[checkbox_option_key(key, option)] = False
+        elif exclusive is not None:
+            st.session_state[checkbox_option_key(key, exclusive)] = False
+    st.session_state[key] = [option for option in options if st.session_state.get(checkbox_option_key(key, option))]
+
+
+def checkbox_selection(
+    label: str, *, options: list[str], key: str, default: list[str] | None = None,
+    format_func: Any = str, exclusive: str | None = None,
+) -> list[str]:
+    """Show choices in horizontal rows instead of hiding them in a dropdown."""
+    initial = [option for option in st.session_state.get(key, default or []) if option in options]
+    st.markdown(label)
+    for start in range(0, len(options), 7):
+        row = options[start:start + 7]
+        for column, option in zip(st.columns(len(row)), row):
+            option_key = checkbox_option_key(key, option)
+            st.session_state.setdefault(option_key, option in initial)
+            with column:
+                st.checkbox(format_func(option), key=option_key, on_change=update_checkbox_selection,
+                            args=(key, option, options, exclusive))
+    selected = [option for option in options if st.session_state.get(checkbox_option_key(key, option))]
+    st.session_state[key] = selected
+    return selected
+
+
 def social_information_too_long(text: str) -> bool:
     return word_count(text) > SOCIAL_INFORMATION_WORD_LIMIT
 
@@ -1483,8 +1518,6 @@ def render_retrieval_plan_review(
     groups = plan["groups"]
 
     st.markdown("### Check the details and keywords")
-    if st.session_state.pop(f"scroll_details_{scene_id}", False):
-        st.html("<script>requestAnimationFrame(()=>document.getElementById('check-the-details-and-keywords')?.scrollIntoView({block:'start',behavior:'instant'}));</script>", unsafe_allow_javascript=True)
     st.html("""<style>
         html, body, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
             scrollbar-gutter: stable;
@@ -1507,334 +1540,186 @@ def render_retrieval_plan_review(
         fields_by_scope.setdefault(scope, []).append(field)
         fields_by_id[field_id] = field
 
-    if plan.get("phase") == "summary":
-        study_image(numbered_people_image(str(marked_image_path), tuple(person_ids)))
-        st.markdown("### Your saved answers from this page")
-        st.write("These are the details you reviewed and the social information you wrote. Your saved answers are shown below, without further editing.")
-        kept_groups = [
-            item for item in groups
-            if item.get("decision") in ("Yes", "Partly", "Added")
-        ]
-        for number, item in enumerate(kept_groups, 1):
-            st.markdown(f"#### Your saved answer {number}")
-            for field_id in item.get("field_ids", []):
-                field = fields_by_id.get(field_id)
-                if not field:
-                    continue
-                st.markdown(f"- **{detail_source_label(field_id)}:** {field['text']}")
-            keyword_list = ", ".join(
-                phrase["text"] for phrase in item.get("search_phrases", [])
-                if phrase.get("text", "").strip()
-            )
-            st.write(f"Keywords: {keyword_list}")
-            st.write(f"You wrote: {item.get('social_information', '')}")
+    st.caption("All detail sets are shown below. Review each one, then save this page once.")
 
-        st.markdown("#### Is there anything else you want to add?")
-        missing_key = (
-            f"retrieval_plan_{scene_id}_missing_group_answer_"
-            f"{plan.get('missing_cycle', 0)}"
-        )
-        missing_answer = st.radio(
-            "Do other details suggest social information that is not covered by your saved answers?",
-            options=("No", "Yes"), index=None, horizontal=True, key=missing_key,
-        )
-        plan["missing_group_answer"] = missing_answer
-        if missing_answer == "Yes":
-            draft = plan.setdefault("draft", {
-                "group_id": f"U{plan['next_added_id']}",
-                "proposal_field_ids": [], "field_ids": [],
-                "search_phrases": [], "social_information": "",
-                "decision": "Added",
-            })
-            draft_id = draft["group_id"]
-            selected_ids = [
-                field_id for field_id in draft["field_ids"]
-                if field_id in fields_by_id
-            ]
-            initial_scope = (
-                "Scene" if not selected_ids or selected_ids[0].startswith("scene.")
-                else selected_ids[0].split(".", 1)[0]
-            )
-            picker_result = REASONING_IMAGE_PICKER(
-                data={
-                    "image": reasoning_image_data(str(raw_image_path)),
-                    "boxes": reasoning_person_boxes(
-                        str(marked_image_path), tuple(person_ids)
-                    ),
-                    "other_scopes": ["Scene", *person_ids],
-                    "fields_by_scope": fields_by_scope,
-                    "fields_by_id": fields_by_id,
-                    "selected_ids": selected_ids,
-                    "selection_revision": 3,
-                    "scope": initial_scope,
-                    "plain_fields": True,
-                    "idea_key": f"retrieval:{scene_id}:{draft_id}",
-                },
-                key=f"retrieval_plan_picker_{scene_id}_{draft_id}",
-            )
-            selection = picker_result.get("selection")
-            if isinstance(selection, dict):
-                draft["field_ids"] = list(dict.fromkeys(
-                    field_id for field_id in selection.get("ids", [])
-                    if field_id in fields_by_id
+    # Keep both the original proposals and the participant's edits.
+    for item in groups:
+        item.setdefault("proposed_search_phrases", copy.deepcopy(item["search_phrases"]))
+        item.setdefault("proposed_review_field_ids", list(dict.fromkeys(
+            review_id(fid) for fid in item.get("proposal_field_ids", [])
+            if review_id(fid) in sources
+        )))
+
+    def render_group(item: dict[str, Any], number: int, *, added: bool = False) -> None:
+        group_id = item["group_id"]
+        with st.container(border=True, key=f"detail_card_{scene_id}_{group_id}"):
+            st.markdown(f"#### {'Added details' if added else 'Details and keywords'} {number}")
+            original_ids = item["proposed_review_field_ids"]
+            original_phrases = item["proposed_search_phrases"]
+            original_text = ", ".join(p["text"].strip() for p in original_phrases if p.get("text", "").strip())
+            selected_ids = [fid for fid in item["field_ids"] if fid in sources]
+            if not added:
+                source_people = tuple(dict.fromkeys(
+                    fid.split(".", 1)[0] for fid in original_ids
+                    if fid.split(".", 1)[0] in person_ids
                 ))
-            keyword_key = f"retrieval_plan_{scene_id}_{draft_id}_keywords"
-            keyword_text = limited_text_input(
-                "Keywords", key=keyword_key,
-                placeholder="Separate keywords with commas.",
-            )
-            keywords = list(dict.fromkeys(
-                word.strip() for word in keyword_text.split(",") if word.strip()
+                study_image(focused_people_image(str(marked_image_path), source_people) if source_people else str(raw_image_path))
+                for field_id in original_ids:
+                    field = fields_by_id[field_id]
+                    st.markdown(f"- **{detail_source_label(field_id)}:** {field['text']}")
+                st.markdown(f"**Keywords:** {original_text or 'No keywords provided.'}")
+                decision_key = f"retrieval_plan_{scene_id}_{group_id}_decision"
+                stored_decision = item.get("decision")
+                st.session_state.setdefault(decision_key, stored_decision if stored_decision in ("Yes", "No", "Partly") else None)
+                decision = st.segmented_control(
+                    "Do these details and keywords suggest a social norm or social information?",
+                    options=("Yes", "No", "Partly"), key=decision_key, default=None, width="stretch",
+                )
+                item["decision"] = decision or "Unanswered"
+            else:
+                decision = "Added"
+                item["decision"] = decision
+
+            keyword_key = f"retrieval_plan_{scene_id}_{group_id}_keywords"
+            st.session_state.setdefault(keyword_key, ", ".join(
+                p["text"].strip() for p in item["search_phrases"] if p.get("text", "").strip()
             ))
-            draft["search_phrases"] = [
-                {
-                    "phrase_id": f"{draft_id}-K{index}",
-                    "text": word,
-                    "source_field_ids": draft["field_ids"][:],
-                }
-                for index, word in enumerate(keywords, 1)
-            ]
-            social_key = f"retrieval_plan_{scene_id}_{draft_id}_social_info"
-            draft["social_information"] = social_information_input(
-                "Briefly state the social information this suggests.",
-                key=social_key,
-            )
-            if st.button(
-                "Save and next", type="primary",
-                key=f"retrieval_plan_{scene_id}_{draft_id}_save_next",
-            ):
-                if (
-                    not draft["field_ids"] or not keywords
-                    or not draft["social_information"].strip()
-                ):
-                    st.warning("Select details. Add keywords and a social norm.")
-                elif social_information_too_long(draft["social_information"]) or word_count(keyword_text) > TEXT_WORD_LIMIT:
-                    st.warning("Shorten each written answer to 25 words before saving.")
-                else:
-                    if not persist_progress(f"page_2_added_group_{draft_id}"):
-                        return False
-                    groups.append(draft.copy())
-                    plan["next_added_id"] += 1
-                    plan.pop("draft", None)
-                    plan["missing_cycle"] = int(plan.get("missing_cycle", 0)) + 1
-                    st.rerun()
+            if added or decision == "Partly":
+                initial_scope = "Scene" if not selected_ids or selected_ids[0].startswith("scene.") else selected_ids[0].split(".", 1)[0]
+                result = REASONING_IMAGE_PICKER(
+                    data={
+                        "image": reasoning_image_data(str(raw_image_path)),
+                        "boxes": reasoning_person_boxes(str(marked_image_path), tuple(person_ids)),
+                        "other_scopes": ["Scene", *person_ids],
+                        "fields_by_scope": fields_by_scope, "fields_by_id": fields_by_id,
+                        "selected_ids": selected_ids, "selection_revision": 3,
+                        "scope": initial_scope, "plain_fields": True,
+                        "idea_key": f"retrieval:{scene_id}:{group_id}",
+                    }, key=f"retrieval_plan_picker_{scene_id}_{group_id}",
+                )
+                selection = result.get("selection")
+                if isinstance(selection, dict):
+                    selected_ids = list(dict.fromkeys(fid for fid in selection.get("ids", []) if fid in sources))
+                item["field_ids"] = selected_ids
+                keyword_text = limited_text_input("Keywords", key=keyword_key, placeholder="Separate keywords with commas.")
+                keywords = list(dict.fromkeys(word.strip() for word in keyword_text.split(",") if word.strip()))
+                old_by_text = {p.get("text", "").strip().casefold(): p for p in original_phrases}
+                item["search_phrases"] = []
+                for index, word in enumerate(keywords, 1):
+                    prior = old_by_text.get(word.casefold(), {})
+                    item["search_phrases"].append({
+                        "phrase_id": prior.get("phrase_id", f"{group_id}-K{index}"), "text": word,
+                        "source_field_ids": [fid for fid in prior.get("source_field_ids", []) if fid in selected_ids] or selected_ids[:],
+                    })
+                item["keyword_word_count"] = word_count(keyword_text)
+            else:
+                item["field_ids"] = original_ids[:]
+                item["search_phrases"] = copy.deepcopy(original_phrases)
+                item["keyword_word_count"] = 0
+            if decision in ("Yes", "Partly", "Added"):
+                social_key = f"retrieval_plan_{scene_id}_{group_id}_social_info"
+                st.session_state.setdefault(social_key, item.get("social_information", ""))
+                item["social_information"] = social_information_input("Briefly state the social information this suggests.", key=social_key)
+            else:
+                item["social_information"] = ""
 
-        answer = {
-            "answer_format": "retrieval_plan_review_v4",
-            "proposal_fingerprint": fingerprint,
-            "missing_group_answer": missing_answer,
-            "groups": [
-                {
-                    "group_id": item["group_id"],
-                    "decision": item.get("decision", "Unanswered"),
-                    "proposal_field_ids": item["proposal_field_ids"],
-                    "field_ids": item["field_ids"],
-                    "search_phrases": item["search_phrases"],
-                    "social_information": item.get("social_information", ""),
-                }
-                for item in groups
-            ],
-        }
-        current_hash = hashlib.sha256(json.dumps(
-            answer, sort_keys=True, ensure_ascii=False,
-        ).encode("utf-8")).hexdigest()
-        if any(social_information_too_long(item["social_information"]) for item in answer["groups"]):
-            st.warning("Shorten each social-information answer to 25 words before continuing.")
-            return False
-        if missing_answer != "No":
-            st.session_state.answers.pop("retrieval_plan_attention_check", None)
-            return False
-        invalid = any(
-            item["decision"] == "Unanswered"
-            or (item["decision"] in ("Yes", "Partly", "Added")
-                and not item["social_information"].strip())
-            or (item["decision"] in ("Partly", "Added")
-                and (not item["field_ids"] or not item["search_phrases"]))
-            for item in answer["groups"]
-        )
-        if invalid and not DESIGNER_MODE:
-            st.warning("Complete each social-information answer and edited group.")
-            return False
-        attention_key = f"retrieval_plan_{scene_id}_attention"
-        if st.session_state.get(attention_key) not in (None, "Yes", "No", "Not sure"):
-            st.session_state.pop(attention_key)
-        attention_answer = st.radio(
-            "Attention check: Please select No.",
-            options=("Yes", "No", "Not sure"),
-            index=None,
-            horizontal=True,
-            key=attention_key,
-        )
-        if st.button(
-            "Save and continue", type="primary",
-            key=f"retrieval_plan_{scene_id}_attention_save",
-        ):
-            if not accept_attention_check("page_2", attention_answer, "No"):
-                return False
-            st.session_state.answers["retrieval_plan_review"] = answer
-            st.session_state.answers["retrieval_plan_attention_check"] = {
-                "instruction": "Please select No.",
-                "selected": attention_answer,
-                "passed": attention_answer == "No",
-            }
-            if not persist_progress("page_2_attention"):
-                return False
-            st.session_state[f"retrieval_plan_saved_{scene_id}"] = current_hash
-            st.session_state.questionnaire_stage = 2
-            st.session_state.sync_preview_stage = True
-            st.rerun()
-        return False
+    proposed_groups = [item for item in groups if not item["group_id"].startswith("U")]
+    for number, item in enumerate(proposed_groups, 1):
+        render_group(item, number)
 
-    current_index = min(int(plan.get("current_index", 0)), len(proposed) - 1)
-    group = groups[current_index]
-    group_id = group["group_id"]
-    selected_ids = [field_id for field_id in group["field_ids"] if field_id in sources]
-    is_added = group_id.startswith("U")
-    decision_key = f"retrieval_plan_{scene_id}_{group_id}_decision"
-    if is_added:
-        decision = "Added"
-    else:
-        decision = None
-    group["decision"] = decision or "Unanswered"
-
-    original_phrases = group["search_phrases"]
-    original_text = ", ".join(
-        phrase["text"].strip() for phrase in original_phrases
-        if phrase.get("text", "").strip()
+    st.markdown("### Is there anything else you want to add?")
+    missing_key = f"retrieval_plan_{scene_id}_missing_group_answer"
+    st.session_state.setdefault(missing_key, plan.get("missing_group_answer"))
+    missing_answer = st.radio(
+        "Is there anything else you want to add?", options=("No", "Yes"),
+        index=None, horizontal=True, key=missing_key, label_visibility="collapsed",
     )
-    keyword_key = f"retrieval_plan_{scene_id}_{group_id}_keywords"
-    st.session_state.setdefault(keyword_key, original_text)
-
-    if not is_added:
-        source_person_ids = list(dict.fromkeys(
-            field_id.split(".", 1)[0]
-            for field_id in selected_ids
-            if len(field_id.split(".", 1)) == 2
-            and field_id.split(".", 1)[0] in person_ids
-        ))
-        if source_person_ids:
-            study_image(focused_people_image(str(marked_image_path), tuple(source_person_ids)))
-        else:
-            study_image(str(raw_image_path))
-
-        st.markdown("**Details**")
-        for field_id in selected_ids:
-            field = fields_by_id[field_id]
-            st.markdown(f"- **{detail_source_label(field_id)}:** {field['text']}")
-        st.markdown("**Keywords**")
-        st.write(original_text or "No keywords provided.")
-
-        decision = st.segmented_control(
-            "Do these details and keywords suggest a social norm or social information?",
-            options=("Yes", "No", "Partly"),
-            key=decision_key,
-            default=None,
-            width="stretch",
-        )
-        group["decision"] = decision or "Unanswered"
-
-    if is_added or decision == "Partly":
-        if is_added:
-            st.markdown("#### Add another idea")
-        initial_scope = (
-            "Scene" if not selected_ids or selected_ids[0].startswith("scene.")
-            else selected_ids[0].split(".", 1)[0]
-        )
-        result = REASONING_IMAGE_PICKER(
-            data={
-                "image": reasoning_image_data(str(raw_image_path)),
-                "boxes": reasoning_person_boxes(
-                    str(marked_image_path), tuple(person_ids)
-                ),
-                "other_scopes": ["Scene", *person_ids],
-                "fields_by_scope": fields_by_scope,
-                "fields_by_id": fields_by_id,
-                "selected_ids": selected_ids,
-                "selection_revision": 3,
-                "scope": initial_scope,
-                "plain_fields": True,
-                "idea_key": f"retrieval:{scene_id}:{group_id}",
-            },
-            key=f"retrieval_plan_picker_{scene_id}_{group_id}",
-        )
-        selection = result.get("selection")
-        if isinstance(selection, dict):
-            group["field_ids"] = list(dict.fromkeys(
-                field_id for field_id in selection.get("ids", [])
-                if field_id in sources
-            ))
-            selected_ids = group["field_ids"]
-        keyword_text = limited_text_input(
-            "Keywords", key=keyword_key,
-            placeholder="Separate keywords with commas.",
-        )
-        keywords = list(dict.fromkeys(
-            word.strip() for word in keyword_text.split(",") if word.strip()
-        ))
-        old_by_text = {
-            phrase.get("text", "").strip().casefold(): phrase
-            for phrase in original_phrases if phrase.get("text", "").strip()
-        }
-        group["search_phrases"] = []
-        for phrase_index, word in enumerate(keywords, 1):
-            prior = old_by_text.get(word.casefold(), {})
-            source_ids = [
-                field_id for field_id in prior.get("source_field_ids", [])
-                if field_id in selected_ids
-            ] or selected_ids[:]
-            group["search_phrases"].append({
-                "phrase_id": prior.get("phrase_id", f"{group_id}-K{phrase_index}"),
-                "text": word,
-                "source_field_ids": source_ids,
+    plan["missing_group_answer"] = missing_answer
+    if missing_answer == "Yes":
+        # Migrate an unfinished addition from the former paged UI.
+        if plan.get("draft"):
+            draft = plan.pop("draft")
+            if not any(g["group_id"] == draft["group_id"] for g in groups):
+                groups.append(draft)
+                plan["next_added_id"] = max(plan["next_added_id"], int(draft["group_id"][1:]) + 1)
+        if not any(g["group_id"].startswith("U") for g in groups):
+            groups.append({
+                "group_id": f"U{plan['next_added_id']}", "proposal_field_ids": [],
+                "proposed_review_field_ids": [], "proposed_search_phrases": [],
+                "field_ids": [], "search_phrases": [], "social_information": "", "decision": "Added",
             })
-    else:
-        keywords = [
-            phrase["text"].strip() for phrase in original_phrases
-            if phrase.get("text", "").strip()
-        ]
-
-    if decision in ("Yes", "Partly", "Added"):
-        group["social_information"] = social_information_input(
-            "Briefly state the social information this suggests.",
-            key=f"retrieval_plan_{scene_id}_{group_id}_social_info",
-        )
-    else:
-        group["social_information"] = ""
-
-    controls = st.columns(2)
-    if current_index > 0:
-        if controls[0].button("Previous group", key=f"retrieval_plan_{scene_id}_previous"):
-            plan["current_index"] -= 1
+            plan["next_added_id"] += 1
+        additions = [item for item in groups if item["group_id"].startswith("U")]
+        for number, item in enumerate(additions, 1):
+            item.setdefault("proposed_review_field_ids", [])
+            item.setdefault("proposed_search_phrases", [])
+            render_group(item, number, added=True)
+        if st.button("Add another answer", key=f"retrieval_plan_{scene_id}_add_another"):
+            groups.append({
+                "group_id": f"U{plan['next_added_id']}", "proposal_field_ids": [],
+                "proposed_review_field_ids": [], "proposed_search_phrases": [],
+                "field_ids": [], "search_phrases": [], "social_information": "", "decision": "Added",
+            })
+            plan["next_added_id"] += 1
             st.rerun()
-    else:
-        controls[0].write("")
-
-    if controls[1].button(
-        "Save and next", type="primary",
-        key=f"retrieval_plan_{scene_id}_{group_id}_next",
-    ):
-        invalid = (
-            not decision or decision == "Unanswered"
-            or (decision in ("Yes", "Partly")
-                and not str(group.get("social_information", "")).strip())
-            or (decision == "Partly" and (not selected_ids or not keywords))
-        )
-        if social_information_too_long(str(group.get("social_information", ""))) or (
-            (is_added or decision == "Partly") and word_count(keyword_text) > TEXT_WORD_LIMIT
-        ):
-            st.warning("Shorten each written answer to 25 words before saving.")
-        elif not DESIGNER_MODE and invalid:
-            st.warning("Choose an answer and complete the requested fields.")
-        elif not persist_progress(f"page_2_group_{group_id}"):
+    active_groups = [g for g in groups if missing_answer == "Yes" or not g["group_id"].startswith("U")]
+    answer = {
+        "answer_format": "retrieval_plan_review_v5_all_cards",
+        "proposal_fingerprint": fingerprint, "missing_group_answer": missing_answer,
+        "groups": [{
+            "group_id": item["group_id"], "decision": item.get("decision", "Unanswered"),
+            "proposal_field_ids": item["proposal_field_ids"], "field_ids": item["field_ids"],
+            "search_phrases": item["search_phrases"], "social_information": item.get("social_information", ""),
+        } for item in active_groups],
+    }
+    attention_answer = st.radio(
+        "Attention check: Please select No.", options=("Yes", "No", "Not sure"),
+        index=None, horizontal=True, key=f"retrieval_plan_{scene_id}_attention",
+    )
+    if not st.button("Save and continue", type="primary", key=f"retrieval_plan_{scene_id}_attention_save"):
+        return False
+    if not accept_attention_check("page_2", attention_answer, "No"):
+        return False
+    if any(social_information_too_long(g.get("social_information", "")) or g.get("keyword_word_count", 0) > TEXT_WORD_LIMIT for g in active_groups):
+        st.warning("Shorten each written answer to 25 words before saving.")
+        return False
+    if not DESIGNER_MODE:
+        if missing_answer is None:
+            st.warning("Answer whether anything else is missing before continuing.")
             return False
-        elif current_index < len(proposed) - 1:
-            plan["current_index"] += 1
-            st.session_state[f"scroll_details_{scene_id}"] = True
-            st.rerun()
-        else:
-            plan["phase"] = "summary"
-            st.rerun()
+        for number, item in enumerate(active_groups, 1):
+            if item.get("decision") not in ("Yes", "No", "Partly", "Added"):
+                st.warning(f"Review detail set {number} before continuing.")
+                return False
+            if item["decision"] in ("Yes", "Partly", "Added") and not item.get("social_information", "").strip():
+                st.warning(f"Write the social information for detail set {number}.")
+                return False
+            if item["decision"] in ("Partly", "Added") and (not item["field_ids"] or not item["search_phrases"]):
+                st.warning(f"Select details and keywords for detail set {number}.")
+                return False
+    st.session_state.answers["retrieval_plan_review"] = answer
+    st.session_state.answers["retrieval_plan_attention_check"] = {
+        "instruction": "Please select No.", "selected": attention_answer,
+        "passed": attention_answer == "No" or DESIGNER_MODE,
+    }
+    if not persist_progress("page_2_all_details"):
+        return False
+    st.session_state[f"retrieval_plan_saved_{scene_id}"] = hashlib.sha256(json.dumps(answer, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+    st.session_state.questionnaire_stage = 2
+    st.session_state.sync_preview_stage = True
+    st.rerun()
     return False
+
+
+@st.fragment
+def render_person_overall_rating(scene_id: str, person_id: str) -> int | None:
+    """Update only the score, without rebuilding tabs or reloading person images."""
+    st.markdown(f"#### Overall review for {person_id}")
+    return st.segmented_control(
+        f"How accurate are the suggestions for {person_id} overall?",
+        options=(1, 2, 3, 4, 5), default=None,
+        key=f"compact_{scene_id}_{person_id}_quality_rating", width="stretch",
+    )
 
 
 def person_edits_too_long(
@@ -1922,8 +1807,10 @@ def render_compact_scene_review(
             """
         )
         st.markdown("### People review")
+        people_scroll_slot = st.empty()
         if st.session_state.pop(f"scroll_people_{scene_id}", False):
-            st.html("<script>requestAnimationFrame(()=>document.getElementById('people-review')?.scrollIntoView({block:'start',behavior:'instant'}));</script>", unsafe_allow_javascript=True)
+            with people_scroll_slot:
+                st.html("<script>requestAnimationFrame(()=>document.getElementById('people-review')?.scrollIntoView({block:'start',behavior:'instant'}));</script>", unsafe_allow_javascript=True)
         tab_key = f"compact_people_review_tabs_{scene_id}"
         pending_tab = st.session_state.pop(f"next_person_tab_{scene_id}", None)
         tab_revision_key = f"{tab_key}_revision"
@@ -1974,13 +1861,7 @@ def render_compact_scene_review(
                         "possible_next": changed_next_fields,
                     },
                 }
-                st.markdown(f"#### Overall review for {person_id}")
-                person_rating = st.segmented_control(
-                    f"How accurate are the suggestions for {person_id} overall?",
-                    options=(1, 2, 3, 4, 5), default=None,
-                    key=f"compact_{scene_id}_{person_id}_quality_rating",
-                    width="stretch",
-                )
+                person_rating = render_person_overall_rating(scene_id, person_id)
                 compact_person_answers[person_id]["overall_quality_rating"] = person_rating
                 person_index = person_ids.index(person_id)
                 if person_index < len(person_ids) - 1:
@@ -2340,7 +2221,7 @@ def render_space_and_action(study: dict[str, Any], scene_id: str) -> None:
     st.markdown("### What should the robot do next?")
     combination_options = [link["idea_id"] for link in reasoning_links]
     combination_labels = {
-        link["idea_id"]: f"Your answer {number}"
+        link["idea_id"]: f"Answer {number}"
         for number, link in enumerate(reasoning_links, 1)
     }
     with st.container(border=True):
@@ -2363,16 +2244,6 @@ def render_space_and_action(study: dict[str, Any], scene_id: str) -> None:
 
     no_support_option = "__none_of_them_above__"
 
-    def normalize_support_selection(widget_key: str) -> None:
-        selected = st.session_state.get(widget_key, [])
-        if no_support_option not in selected or len(selected) == 1:
-            return
-        st.session_state[widget_key] = (
-            [no_support_option]
-            if selected[-1] == no_support_option
-            else [value for value in selected if value != no_support_option]
-        )
-
     def supporting_combinations(answer_key: str) -> tuple[list[str], bool]:
         widget_key = f"instruction_{scene_id}_{answer_key}"
         default = [
@@ -2381,7 +2252,7 @@ def render_space_and_action(study: dict[str, Any], scene_id: str) -> None:
         ]
         if saved_instruction.get(f"{answer_key}_none_of_them_above"):
             default = [no_support_option]
-        selected = st.multiselect(
+        selected = checkbox_selection(
             "Which of your saved answers support this action?",
             options=[*combination_options, no_support_option],
             default=default,
@@ -2390,8 +2261,7 @@ def render_space_and_action(study: dict[str, Any], scene_id: str) -> None:
                 else combination_labels[group_id]
             ),
             key=widget_key,
-            on_change=normalize_support_selection,
-            args=(widget_key,),
+            exclusive=no_support_option,
         )
         return (
             [group_id for group_id in selected if group_id != no_support_option],
@@ -2443,7 +2313,7 @@ def render_space_and_action(study: dict[str, Any], scene_id: str) -> None:
                 item.strip()
                 for item in str(saved_instruction.get("communication_recipient", "")).split(",")
             ]
-        communication_people = st.multiselect(
+        communication_people = checkbox_selection(
             "Who should the robot address?",
             options=person_ids,
             default=[
@@ -2489,7 +2359,7 @@ def render_space_and_action(study: dict[str, Any], scene_id: str) -> None:
     coordination_supporting_combinations: list[str] = []
     coordination_no_support = False
     if coordination_needed == "Yes":
-        coordination_people = st.multiselect(
+        coordination_people = checkbox_selection(
             "Who should the robot coordinate with?",
             options=person_ids,
             default=[
@@ -3176,20 +3046,16 @@ def render_prepared_action_fields(
                     if set(card["knowledge_ids"]) & set(action["knowledge_ids"])
                 ]
             )
-            left, right = st.columns(2)
-            with left:
-                score = st.segmented_control(
-                    "How reasonable is this action?",
-                    options=[1, 2, 3, 4, 5], default=None,
-                    key=f"prepared_action_{index}_reasonable",
-                    width="stretch",
-                )
-            with right:
-                selected_labels = st.multiselect(
-                    "Which claims support this action?",
-                    options=[*labels.values(), "None of the above"],
-                    key=f"prepared_action_{index}_support",
-                )
+            score = st.segmented_control(
+                "How reasonable is this action?",
+                options=[1, 2, 3, 4, 5], default=None,
+                key=f"prepared_action_{index}_reasonable", width="stretch",
+            )
+            selected_labels = checkbox_selection(
+                "Which claims support this action?",
+                options=[*labels.values(), "None of the above"],
+                key=f"prepared_action_{index}_support", exclusive="None of the above",
+            )
             selected_card_ids = [
                 card_id for card_id, label in labels.items()
                 if label in selected_labels
@@ -3868,13 +3734,15 @@ def render_questionnaire_body(study: dict[str, Any], scene_id: str) -> None:
             st.rerun()
     stage = st.session_state.questionnaire_stage
     visible_page = (scene_id, stage)
+    page_scroll_slot = st.empty()
     if st.session_state.get("visible_questionnaire_page") != visible_page:
         st.session_state.visible_questionnaire_page = visible_page
-        st.html(
-            "<script>/* page " + json.dumps(visible_page).replace("<", "\\u003c")
-            + " */requestAnimationFrame(()=>{document.querySelector('[data-testid=stMain]')?.scrollTo({top:0,behavior:'instant'});window.scrollTo(0,0);});</script>",
-            unsafe_allow_javascript=True,
-        )
+        with page_scroll_slot:
+            st.html(
+                "<script>/* page " + json.dumps(visible_page).replace("<", "\\u003c")
+                + " */requestAnimationFrame(()=>{document.querySelector('[data-testid=stMain]')?.scrollTo({top:0,behavior:'instant'});window.scrollTo(0,0);});</script>",
+                unsafe_allow_javascript=True,
+            )
     if DESIGNER_MODE:
         render_preview_navigation(first_stage)
     if stage in visible_stages:
