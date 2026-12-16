@@ -2,10 +2,28 @@
 from pathlib import Path
 import unittest
 
-from user_study.app import social_information_too_long, word_count
+from user_study.app import reasoning_picker_fields, social_information_too_long, word_count
 
 
 class ReasoningPickerTests(unittest.TestCase):
+    def test_fields_keep_full_reviewed_source_labels_and_text(self):
+        sources = {
+            "P#4.now.social_cues": "P#4 · Now · Gaze, gestures, and posture: Walking beside P#3 and looking down toward her cane.",
+            "P#4.next.activity": "P#4 · Next · Activity: Continue walking beside P#3.",
+            "scene.place": "Scene · Place: Hospital corridor.",
+        }
+        scopes, fields = reasoning_picker_fields(sources)
+        self.assertEqual(set(scopes), {"P#4", "Scene"})
+        for field_id, text in sources.items():
+            self.assertEqual(fields[field_id]["full_text"], text)
+            self.assertEqual(fields[field_id]["source_label"] + ": " + fields[field_id]["text"], text)
+
+    def test_selected_bullets_can_remove_and_sync_fields(self):
+        source = (Path(__file__).resolve().parents[1] / "src/user_study/app.py").read_text()
+        self.assertIn("text.textContent = field.full_text", source)
+        self.assertIn("remove.setAttribute('aria-label', 'Remove ' + field.full_text)", source)
+        self.assertIn("renderPanel(); renderSelected(); sync();", source)
+
     def test_word_limit_counts_ids_and_hyphenated_words_once(self):
         self.assertEqual(word_count("  P#1\n waits\tfor a wheelchair-user.  "), 5)
         self.assertFalse(social_information_too_long("word " * 25))

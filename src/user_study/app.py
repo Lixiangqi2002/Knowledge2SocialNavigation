@@ -192,6 +192,16 @@ REASONING_IMAGE_PICKER = st.components.v2.component(
         .reasoning-field strong { display: block; font: 700 13px sans-serif; }
         .reasoning-field small { display: block; font: 12px sans-serif;
             opacity: .8; margin-top: 2px; overflow-wrap: anywhere; }
+        .reasoning-selected { grid-column: 1 / -1; line-height: 1.45; }
+        .reasoning-selected h4 { margin: 0 0 6px; font: 700 15px sans-serif; }
+        .reasoning-selected ul { margin: 0; padding-left: 22px; }
+        .reasoning-selected li { padding: 5px 0; overflow-wrap: anywhere; }
+        .reasoning-selected .selected-detail { display: flex; align-items: start; gap: 10px; }
+        .reasoning-remove { flex: 0 0 auto; margin-left: auto; padding: 0 7px;
+            border: 1px solid #b8bbc2; border-radius: 5px; background: transparent;
+            color: var(--st-text-color); cursor: pointer; font: 700 18px sans-serif; }
+        .reasoning-remove:hover { border-color: #a8273f; color: #a8273f; }
+        .reasoning-selected-empty { margin: 0; font: 13px sans-serif; opacity: .8; }
         @media (max-width: 650px) {
             .reasoning-picker { grid-template-columns: minmax(0, 1fr); }
             .reasoning-panel { max-height: 280px; padding: 8px; }
@@ -235,6 +245,16 @@ REASONING_IMAGE_PICKER = st.components.v2.component(
             scopeBar.className = 'reasoning-scope-bar';
             const panel = document.createElement('div');
             panel.className = 'reasoning-panel';
+            const selectedSection = document.createElement('section');
+            selectedSection.className = 'reasoning-selected';
+            selectedSection.setAttribute('aria-label', 'Selected details');
+            const selectedTitle = document.createElement('h4');
+            selectedTitle.textContent = 'Selected details';
+            const selectedList = document.createElement('ul');
+            const emptySelection = document.createElement('p');
+            emptySelection.className = 'reasoning-selected-empty';
+            emptySelection.textContent = 'Select a field above to add it here. Use × to remove a selected field.';
+            selectedSection.append(selectedTitle, selectedList, emptySelection);
             const sync = () => setStateValue('selection', {
                 ids: [...selected], scope, revision: data.selection_revision
             });
@@ -242,6 +262,29 @@ REASONING_IMAGE_PICKER = st.components.v2.component(
                 wrapper.dataset.selectedIds = JSON.stringify([...selected]);
                 for (const [personId, button] of buttons) {
                     button.classList.toggle('has-selection', [...selected].some(id => id.startsWith(personId + '.')));
+                }
+                selectedList.replaceChildren();
+                emptySelection.hidden = selected.size > 0;
+                for (const fieldId of selected) {
+                    const field = data.fields_by_id[fieldId];
+                    const item = document.createElement('li');
+                    item.dataset.fieldId = fieldId;
+                    const contents = document.createElement('div');
+                    contents.className = 'selected-detail';
+                    const text = document.createElement('span');
+                    text.textContent = field.full_text;
+                    const remove = document.createElement('button');
+                    remove.type = 'button';
+                    remove.className = 'reasoning-remove';
+                    remove.textContent = '×';
+                    remove.setAttribute('aria-label', 'Remove ' + field.full_text);
+                    remove.onclick = () => {
+                        selected.delete(fieldId);
+                        renderPanel(); renderSelected(); sync();
+                    };
+                    contents.append(text, remove);
+                    item.appendChild(contents);
+                    selectedList.appendChild(item);
                 }
             };
             const renderPanel = () => {
@@ -269,6 +312,8 @@ REASONING_IMAGE_PICKER = st.components.v2.component(
                     const row = document.createElement('button');
                     row.className = 'reasoning-field';
                     row.type = 'button';
+                    row.dataset.fieldId = field.id;
+                    row.setAttribute('aria-label', field.full_text);
                     row.setAttribute('aria-pressed', selected.has(field.id) ? 'true' : 'false');
                     row.classList.toggle('selected', selected.has(field.id));
                     const mark = document.createElement('span');
@@ -277,12 +322,9 @@ REASONING_IMAGE_PICKER = st.components.v2.component(
                     const body = document.createElement('span');
                     const description = document.createElement('small');
                     description.textContent = field.text;
-                    if (data.plain_fields) body.append(description);
-                    else {
-                        const label = document.createElement('strong');
-                        label.textContent = field.label;
-                        body.append(label, description);
-                    }
+                    const label = document.createElement('strong');
+                    label.textContent = field.source_label + ':';
+                    body.append(label, description);
                     row.append(mark, body);
                     row.onclick = () => {
                         if (selected.has(field.id)) selected.delete(field.id);
@@ -320,7 +362,7 @@ REASONING_IMAGE_PICKER = st.components.v2.component(
                 scopeBar.appendChild(button);
             }
             visual.append(scopeBar, root);
-            wrapper.append(visual, panel);
+            wrapper.append(visual, panel, selectedSection);
             parentElement.appendChild(wrapper);
             renderPanel();
             renderSelected();
@@ -1392,17 +1434,49 @@ def checkbox_selection(
     """Show choices in horizontal rows instead of hiding them in a dropdown."""
     initial = [option for option in st.session_state.get(key, default or []) if option in options]
     st.markdown(label)
-    for start in range(0, len(options), 7):
-        row = options[start:start + 7]
-        for column, option in zip(st.columns(len(row)), row):
-            option_key = checkbox_option_key(key, option)
-            st.session_state.setdefault(option_key, option in initial)
-            with column:
-                st.checkbox(format_func(option), key=option_key, on_change=update_checkbox_selection,
-                            args=(key, option, options, exclusive))
+    st.html("""<style>
+        [class*="st-key-checkbox_row_"] [data-testid="stHorizontalBlock"] {
+            flex-wrap: wrap !important; gap: 4px 20px !important;
+        }
+        [class*="st-key-checkbox_row_"] [data-testid="stColumn"] {
+            flex: 0 0 auto !important; width: auto !important; min-width: 0 !important;
+        }
+        [class*="st-key-checkbox_row_"] [data-testid="stCheckbox"] {
+            width: max-content !important;
+        }
+    </style>""")
+    with st.container(key=f"checkbox_row_{key}"):
+        for start in range(0, len(options), 7):
+            row = options[start:start + 7]
+            for column, option in zip(st.columns(len(row)), row):
+                option_key = checkbox_option_key(key, option)
+                st.session_state.setdefault(option_key, option in initial)
+                with column:
+                    st.checkbox(format_func(option), key=option_key, on_change=update_checkbox_selection,
+                                args=(key, option, options, exclusive))
     selected = [option for option in options if st.session_state.get(checkbox_option_key(key, option))]
     st.session_state[key] = selected
     return selected
+
+
+def reasoning_picker_fields(sources: dict[str, str]) -> tuple[dict[str, list[dict[str, str]]], dict[str, dict[str, str]]]:
+    """Keep every field's complete page-one label and reviewed sentence."""
+    fields_by_scope: dict[str, list[dict[str, str]]] = {}
+    fields_by_id: dict[str, dict[str, str]] = {}
+    for field_id, source_text in sources.items():
+        scope = "Scene" if field_id.startswith("scene.") else field_id.split(".")[0]
+        when = field_id.split(".")[1] if field_id.count(".") > 1 else ""
+        label = reasoning_source_label(field_id)
+        label = label.removeprefix("Now · ").removeprefix("Next · ")
+        field = {
+            "id": field_id, "scope": scope,
+            "group": "Now" if when == "now" else "Next" if when == "next" else "Scene",
+            "label": label, "text": source_text.split(": ", 1)[-1],
+            "source_label": source_text.split(": ", 1)[0], "full_text": source_text,
+        }
+        fields_by_scope.setdefault(scope, []).append(field)
+        fields_by_id[field_id] = field
+    return fields_by_scope, fields_by_id
 
 
 def social_information_too_long(text: str) -> bool:
@@ -1525,20 +1599,7 @@ def render_retrieval_plan_review(
         }
     </style>""")
 
-    fields_by_scope: dict[str, list[dict[str, str]]] = {}
-    fields_by_id: dict[str, dict[str, str]] = {}
-    for field_id, source_text in sources.items():
-        scope = "Scene" if field_id.startswith("scene.") else field_id.split(".")[0]
-        when = field_id.split(".")[1] if field_id.count(".") > 1 else ""
-        label = reasoning_source_label(field_id)
-        label = label.removeprefix("Now · ").removeprefix("Next · ")
-        field = {
-            "id": field_id, "scope": scope,
-            "group": "Now" if when == "now" else "Next" if when == "next" else "Scene",
-            "label": label, "text": source_text.split(": ", 1)[-1],
-        }
-        fields_by_scope.setdefault(scope, []).append(field)
-        fields_by_id[field_id] = field
+    fields_by_scope, fields_by_id = reasoning_picker_fields(sources)
 
     st.caption("All detail sets are shown below. Review each one, then save this page once.")
 
@@ -1564,9 +1625,10 @@ def render_retrieval_plan_review(
                     if fid.split(".", 1)[0] in person_ids
                 ))
                 study_image(focused_people_image(str(marked_image_path), source_people) if source_people else str(raw_image_path))
-                for field_id in original_ids:
-                    field = fields_by_id[field_id]
-                    st.markdown(f"- **{detail_source_label(field_id)}:** {field['text']}")
+                if st.session_state.get(f"retrieval_plan_{scene_id}_{group_id}_decision", item.get("decision")) != "Partly":
+                    for field_id in original_ids:
+                        field = fields_by_id[field_id]
+                        st.markdown(f"- **{field['source_label']}:** {field['text']}")
                 st.markdown(f"**Keywords:** {original_text or 'No keywords provided.'}")
                 decision_key = f"retrieval_plan_{scene_id}_{group_id}_decision"
                 stored_decision = item.get("decision")
@@ -1592,13 +1654,13 @@ def render_retrieval_plan_review(
                         "boxes": reasoning_person_boxes(str(marked_image_path), tuple(person_ids)),
                         "other_scopes": ["Scene", *person_ids],
                         "fields_by_scope": fields_by_scope, "fields_by_id": fields_by_id,
-                        "selected_ids": selected_ids, "selection_revision": 3,
+                        "selected_ids": selected_ids, "selection_revision": 4,
                         "scope": initial_scope, "plain_fields": True,
                         "idea_key": f"retrieval:{scene_id}:{group_id}",
                     }, key=f"retrieval_plan_picker_{scene_id}_{group_id}",
                 )
                 selection = result.get("selection")
-                if isinstance(selection, dict):
+                if isinstance(selection, dict) and selection.get("revision") == 4:
                     selected_ids = list(dict.fromkeys(fid for fid in selection.get("ids", []) if fid in sources))
                 item["field_ids"] = selected_ids
                 keyword_text = limited_text_input("Keywords", key=keyword_key, placeholder="Separate keywords with commas.")
@@ -3027,6 +3089,12 @@ PARTICIPANT_INSTRUCTION_CATEGORIES = {
 }
 
 
+def normalize_claim_support_selection(key: str) -> None:
+    selected = st.session_state.get(key, [])
+    if "None of the above" in selected and len(selected) > 1:
+        st.session_state[key] = ["None of the above"] if selected[-1] == "None of the above" else [value for value in selected if value != "None of the above"]
+
+
 def render_prepared_action_fields(
     cards: list[dict[str, Any]], actions: list[dict[str, Any]],
 ) -> list[dict[str, Any]]:
@@ -3046,16 +3114,21 @@ def render_prepared_action_fields(
                     if set(card["knowledge_ids"]) & set(action["knowledge_ids"])
                 ]
             )
-            score = st.segmented_control(
-                "How reasonable is this action?",
-                options=[1, 2, 3, 4, 5], default=None,
-                key=f"prepared_action_{index}_reasonable", width="stretch",
-            )
-            selected_labels = checkbox_selection(
-                "Which claims support this action?",
-                options=[*labels.values(), "None of the above"],
-                key=f"prepared_action_{index}_support", exclusive="None of the above",
-            )
+            left, right = st.columns(2)
+            with left:
+                score = st.segmented_control(
+                    "How reasonable is this action?",
+                    options=[1, 2, 3, 4, 5], default=None,
+                    key=f"prepared_action_{index}_reasonable", width="stretch",
+                )
+            with right:
+                selected_labels = st.multiselect(
+                    "Which claims support this action?",
+                    options=[*labels.values(), "None of the above"],
+                    key=f"prepared_action_{index}_support",
+                    on_change=normalize_claim_support_selection,
+                    args=(f"prepared_action_{index}_support",),
+                )
             selected_card_ids = [
                 card_id for card_id, label in labels.items()
                 if label in selected_labels
@@ -3384,7 +3457,7 @@ def render_counterfactual_scene_review(
                 "social_change": social_change.strip(),
                 "robot_action": action.strip(),
             }
-            if index == 2:
+            if index == 1:
                 attention_answer = st.radio(
                     "Attention check: Please select Not sure.",
                     options=("Yes", "No", "Not sure"), index=None, horizontal=True,
@@ -3392,8 +3465,8 @@ def render_counterfactual_scene_review(
                 )
     if not st.button("Save and finish", type="primary", key=f"comparison_finish_{scene_id}"):
         return
-    if len(other_ids) >= 3 and not accept_attention_check(
-        "page_6_comparison_3", attention_answer, "Not sure"
+    if len(other_ids) >= 2 and not accept_attention_check(
+        "page_5_comparison_2", attention_answer, "Not sure"
     ):
         return
     for number, record in enumerate(pending_reviews.values(), 1):

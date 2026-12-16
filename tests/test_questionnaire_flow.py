@@ -135,8 +135,8 @@ class QuestionnaireFlowTests(unittest.TestCase):
         self.assertEqual(len(app.text_area), 0)
         self.assertEqual(len([m for m in app.markdown if m.value.startswith("**Claim ")]), 6)
         self.assertEqual(len(app.get("button_group")), 18)
-        self.assertEqual(len(app.multiselect), 0)
-        self.assertEqual(len(app.checkbox), 42)
+        self.assertEqual(len(app.multiselect), 6)
+        self.assertEqual(len(app.checkbox), 0)
 
     def test_page_three_previous_answers_keep_one_bullet_per_field(self):
         app = self.app(True)
@@ -180,18 +180,16 @@ class QuestionnaireFlowTests(unittest.TestCase):
         self.assertEqual(len(app.multiselect), 0)
         self.assertEqual(list(app.exception), [])
 
-    def test_instruction_review_claims_use_exclusive_checkboxes(self):
+    def test_instruction_review_claims_use_exclusive_dropdowns(self):
         app = self.app(True)
         app.sidebar.selectbox[1].select("4. Claims and instructions").run()
         key = "prepared_action_1_support"
-        self.check_choice(app, key, "Claim 1")
-        app.run()
-        self.check_choice(app, key, "Claim 2")
-        app.run()
+        app.multiselect(key=key).set_value(["Claim 1", "Claim 2"]).run()
         self.assertEqual(app.session_state[key], ["Claim 1", "Claim 2"])
-        self.check_choice(app, key, "None of the above")
-        app.run()
+        app.multiselect(key=key).set_value(["Claim 1", "Claim 2", "None of the above"]).run()
         self.assertEqual(app.session_state[key], ["None of the above"])
+        app.multiselect(key=key).set_value(["None of the above", "Claim 1"]).run()
+        self.assertEqual(app.session_state[key], ["Claim 1"])
         self.assertEqual(app.session_state["prepared_action_2_support"], [])
         self.assertEqual(list(app.exception), [])
 
@@ -430,7 +428,7 @@ class QuestionnaireFlowTests(unittest.TestCase):
             next(b for b in app.button if b.label == "Save and continue").click().run()
             self.assertEqual(app.session_state.questionnaire_stage, 4)
             for index in range(1, 7):
-                self.check_choice(app, f"prepared_action_{index}_support", "Claim 1")
+                app.multiselect(key=f"prepared_action_{index}_support").set_value(["Claim 1"])
             next(b for b in app.button if b.label == "Save and continue").click().run()
             self.assertEqual(app.session_state.questionnaire_stage, 8)
             next(b for b in app.button if b.label.startswith("Save and ")).click().run()
@@ -454,7 +452,7 @@ class QuestionnaireFlowTests(unittest.TestCase):
             self.assertEqual(len(payload["prepared_materials"]["claims"]["knowledge_items"]), 6)
             self.assertEqual(len(payload["prepared_materials"]["instructions"]["instructions"]), 6)
             self.assertTrue(payload["answers"]["counterfactual_scene_reviews"])
-            self.assertEqual(set(payload["answers"]["attention_checks"]), {"page_2", "page_4", "page_6_comparison_3"})
+            self.assertEqual(set(payload["answers"]["attention_checks"]), {"page_2", "page_4", "page_5_comparison_2"})
             self.assertTrue(all(c["passed"] for c in payload["answers"]["attention_checks"].values()))
             self.assertGreater(self.progress.call_count, 7)
             response_ids = {c.kwargs["response_id"] for c in self.progress.call_args_list}
@@ -496,6 +494,17 @@ class QuestionnaireFlowTests(unittest.TestCase):
                     app.run()
                     self.assertEqual(len(app.radio), 0)
             save.assert_not_called()
+
+    def test_final_attention_check_is_inside_second_card_not_last_card(self):
+        app = self.app(True)
+        app.sidebar.selectbox[1].select("5. Compare related images").run()
+        cards = [block for block in app.get("flex_container")
+                 if str(getattr(block, "key", "")).startswith("comparison_card_")]
+        self.assertEqual(len(cards), 3)
+        self.assertEqual(len(cards[0].radio), 0)
+        self.assertEqual(len(cards[1].radio), 1)
+        self.assertEqual(cards[1].radio[0].label, "Attention check: Please select Not sure.")
+        self.assertEqual(len(cards[2].radio), 0)
 
     def test_designer_finish_has_a_separate_preview_exit(self):
         with patch("user_study.storage.save_response") as save:
