@@ -54,20 +54,21 @@ class QuestionnaireFlowTests(unittest.TestCase):
         app.button(key="submit_robot_attitude").click().run()
         self.assertEqual(self.progress.call_args.args[0]["prolific_pid"], pid)
 
-    def test_page_zero_has_optional_full_download_and_unchanged_consent(self):
+    def test_page_zero_has_only_a_collapsed_full_sheet_and_11_consents(self):
         app = self.app()
-        self.assertEqual(len(app.get("download_button")), 1)
-        self.assertTrue(any(e.label == "Read the full information sheet" for e in app.expander))
+        self.assertEqual(len(app.get("download_button")), 0)
+        full_sheet = next(e for e in app.expander if e.label == "Read the full information sheet")
+        self.assertFalse(full_sheet.proto.expanded)
         self.assertIn("Submitted page answers are saved", "\n".join(m.value for m in app.markdown))
         app.radio[0].set_value("Yes").run()
         app.button(key="confirm_consent").click().run()
         record = self.progress.call_args.args[0]
         self.assertEqual(len(record["consent"]["statements"]), 11)
-        self.assertEqual(record["consent"]["information_summary_version"], "short-overview-2026-12-16-v3")
-        self.assertEqual(record["consent"]["privacy_notice_version"], "prolific-pid-final-submission-cutoff-2026-12-16")
-        self.assertTrue(any("After I click Save and finish, I cannot withdraw" in s for s in record["consent"]["statements"]))
+        self.assertEqual(record["consent"]["information_summary_version"], "short-overview-2026-12-16-v4")
+        self.assertEqual(record["consent"]["privacy_notice_version"], "prolific-pid-24-hour-withdrawal-2026-12-16")
+        self.assertTrue(any("within 24 hours of final submission" in s for s in record["consent"]["statements"]))
         self.assertNotEqual(record["consent"]["information_full_sha256"], record["consent"]["information_display_sha256"])
-        self.assertEqual(len(record["consent"]["information_pdf_sha256"]), 64)
+        self.assertNotIn("information_pdf_sha256", record["consent"])
         self.assertFalse(any(r.label == "Do you agree to take part in this study?" for r in app.radio))
 
     def test_designer_can_open_all_pages_without_answering(self):
@@ -306,7 +307,10 @@ class QuestionnaireFlowTests(unittest.TestCase):
         app = self.app()
         self.assertEqual(app.title[0].value, "Start here")
         text = "\n".join(m.value for m in app.markdown)
-        self.assertIn("Robots can help in busy places.", text)
+        self.assertIn("We want robots and people to share public spaces comfortably.", text)
+        self.assertIn("movement instructions", text)
+        self.assertIn("The video below shows an example of robots in a hospital.", text)
+        self.assertNotIn("You will review AI-generated images of places shared by people and a robot", text)
         self.assertIn("## INFORMATION SHEET FOR PARTICIPANTS", text)
         self.assertIn("#### Title of project", text)
         self.assertIn("#### What is the purpose of the project?", text)
@@ -350,7 +354,7 @@ class QuestionnaireFlowTests(unittest.TestCase):
     def test_consent_and_attitude_have_separate_submissions(self):
         app = self.app()
         self.assertEqual(len(app.radio), 1)
-        self.assertEqual(len(app.get("download_button")), 1)
+        self.assertEqual(len(app.get("download_button")), 0)
         self.assertFalse(any("YOU WILL BE GIVEN" in m.value for m in app.markdown))
         app.radio[0].set_value("Yes").run()
         self.assertEqual(len(app.radio), 1)
