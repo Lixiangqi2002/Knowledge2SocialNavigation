@@ -39,6 +39,7 @@ from user_study.storage import (
     validated_prolific_pid,
 )
 from user_study.participant_privacy import NOTICE_VERSION, participant_text
+from user_study.participant_intro import INFORMATION_SUMMARY, SUMMARY_VERSION, full_information_text, information_pdf
 from user_study.proxemic_3d import scene_html as proxemic_scene_html
 from user_study.offline_reviews import load_offline_reviews
 from user_study.private_dataset import (
@@ -3532,7 +3533,7 @@ def render_complete() -> None:
 
 
 def render_page_zero(formal_mode: bool, designer_preview: bool = False) -> None:
-    """Show the supplied Word text and ask the two entry questions in order."""
+    """Show key facts first, with the complete sheet available online and as a PDF."""
     st.title("Start here")
     st.write(
         "You will review AI-generated images of places shared by people and a robot, "
@@ -3547,10 +3548,21 @@ def render_page_zero(formal_mode: bool, designer_preview: bool = False) -> None:
     )
     st.video(INTRO_VIDEO_URL, width=880)
     materials = json.loads((HERE / "participant_materials.json").read_text(encoding="utf-8"))
-    information_text = participant_text(PARTICIPANT_INFORMATION_FILE.read_text(encoding="utf-8"))
-    information_text = information_text.replace("YOU WILL BE GIVEN A COPY OF THIS INFORMATION SHEET", "").strip()
-    information_text = re.sub(r"^## (?!INFORMATION SHEET FOR PARTICIPANTS$)", "#### ", information_text, flags=re.MULTILINE)
-    st.markdown(information_text)
+    information_text = full_information_text()
+    st.markdown(INFORMATION_SUMMARY)
+    try:
+        pdf = information_pdf()
+    except (ValueError, OSError):
+        st.error("The full information sheet is unavailable. Please try again later.")
+        return
+    st.download_button(
+        "Download full information sheet (PDF, optional)", data=pdf,
+        file_name="Knowledge2SocNav_Participant_Information_Sheet.pdf",
+        mime="application/pdf", on_click="ignore", key="download_information_sheet",
+    )
+    with st.expander("Read the full information sheet", expanded=False):
+        full_display = re.sub(r"^## ", "#### ", information_text, flags=re.MULTILINE)
+        st.markdown(full_display)
     for block in materials["consent_blocks"]:
         if block["type"] == "paragraph":
             text = participant_text(block["text"])
@@ -3583,7 +3595,10 @@ def render_page_zero(formal_mode: bool, designer_preview: bool = False) -> None:
             st.session_state.setdefault("consent_record", {
                 "agreed": True, "recorded_at_utc": datetime.now(timezone.utc).isoformat(),
                 "information_source_sha256": materials["source_sha256"],
-                "information_display_sha256": hashlib.sha256(information_text.encode()).hexdigest(),
+                "information_display_sha256": hashlib.sha256(INFORMATION_SUMMARY.encode()).hexdigest(),
+                "information_full_sha256": hashlib.sha256(information_text.encode()).hexdigest(),
+                "information_pdf_sha256": hashlib.sha256(pdf).hexdigest(),
+                "information_summary_version": SUMMARY_VERSION,
                 "privacy_notice_version": NOTICE_VERSION,
                 "prolific_id_recording_disclosed": True,
                 "statements": [participant_text(text) for text in materials["consent_statements"]],

@@ -54,6 +54,20 @@ class QuestionnaireFlowTests(unittest.TestCase):
         app.button(key="submit_robot_attitude").click().run()
         self.assertEqual(self.progress.call_args.args[0]["prolific_pid"], pid)
 
+    def test_page_zero_has_optional_full_download_and_unchanged_consent(self):
+        app = self.app()
+        self.assertEqual(len(app.get("download_button")), 1)
+        self.assertTrue(any(e.label == "Read the full information sheet" for e in app.expander))
+        self.assertIn("Submitted page answers are saved", "\n".join(m.value for m in app.markdown))
+        app.radio[0].set_value("Yes").run()
+        app.button(key="confirm_consent").click().run()
+        record = self.progress.call_args.args[0]
+        self.assertEqual(len(record["consent"]["statements"]), 11)
+        self.assertEqual(record["consent"]["information_summary_version"], "short-overview-2026-12-16")
+        self.assertNotEqual(record["consent"]["information_full_sha256"], record["consent"]["information_display_sha256"])
+        self.assertEqual(len(record["consent"]["information_pdf_sha256"]), 64)
+        self.assertFalse(any(r.label == "Do you agree to take part in this study?" for r in app.radio))
+
     def test_designer_can_open_all_pages_without_answering(self):
         app = self.app(True)
         for page in ["Information sheet and consent", "1. Review", "2. User Answer",
@@ -334,7 +348,7 @@ class QuestionnaireFlowTests(unittest.TestCase):
     def test_consent_and_attitude_have_separate_submissions(self):
         app = self.app()
         self.assertEqual(len(app.radio), 1)
-        self.assertFalse(app.get("download_button"))
+        self.assertEqual(len(app.get("download_button")), 1)
         self.assertFalse(any("YOU WILL BE GIVEN" in m.value for m in app.markdown))
         app.radio[0].set_value("Yes").run()
         self.assertEqual(len(app.radio), 1)

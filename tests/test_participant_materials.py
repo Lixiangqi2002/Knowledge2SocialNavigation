@@ -4,11 +4,23 @@ from pathlib import Path
 import unittest
 from scripts.import_participant_document import extract, markdown
 from user_study.participant_privacy import participant_text
+from user_study.participant_intro import INFORMATION_SUMMARY, full_information_text, information_pdf
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 class ParticipantMaterialsTests(unittest.TestCase):
+    def test_short_overview_keeps_key_facts_and_full_pdf_is_current(self):
+        self.assertLess(len(INFORMATION_SUMMARY.split()), 330)
+        self.assertLess(len(INFORMATION_SUMMARY.split()), len(full_information_text().split()) / 3)
+        for fact in ("voluntary", "Prolific ID", "pseudonymous, not fully anonymous",
+                     "Submitted page answers are saved", "Removing answers", "payment",
+                     "xiangqi.1.li@kcl.ac.uk", "rec@kcl.ac.uk"):
+            self.assertIn(fact, INFORMATION_SUMMARY)
+        self.assertTrue(information_pdf().startswith(b"%PDF-"))
+        self.assertIn("Data Retention", full_information_text())
+        self.assertIn("What if I have further questions, or if something goes wrong?", full_information_text())
+
     def test_approved_privacy_updates_do_not_make_false_anonymity_promises(self):
         materials = json.loads((ROOT / 'src/user_study/participant_materials.json').read_text())
         original = (ROOT / 'src/user_study/participant_information.md').read_text()
