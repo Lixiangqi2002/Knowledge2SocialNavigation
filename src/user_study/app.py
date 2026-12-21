@@ -3719,6 +3719,7 @@ def render_dataset_image_entry() -> None:
     if st.session_state.scene_id != image_id:
         reset_for_scene(image_id, study)
     if DESIGNER_MODE:
+        st.sidebar.caption(f"Dataset revision · {study['dataset_revision'][:12]}")
         if st.session_state.questionnaire_stage == 7:
             st.session_state.questionnaire_stage = 4
         if st.session_state.get("preview_stage") == 7:
