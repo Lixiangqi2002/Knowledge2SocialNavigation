@@ -1,26 +1,43 @@
 # Know2SocNav questionnaire
 
-Run one Streamlit application with image-specific offline materials.
+Run the maintained application:
 
 ```bash
 .venv/bin/streamlit run src/user_study/app.py
 ```
 
-Open `http://localhost:8501/?designer=1&scene=campus_001&image=C1_A2` to inspect the image menu and pages 0–6. Designer mode allows navigation without answering questions and does not save a response. Omit `designer=1` for participant mode. Participant mode requires consent, the attitude question, and all required answers. No link without an image selection opens the retired B0 sample.
+Production: https://knowledge-to-social-navigation.streamlit.app/
 
-The six questionnaire pages keep the 8501 question layout. Page 4 reads six claims from `<image>.knowledge_claims.json`. Page 5 reads six actions and explanations from `<image>.knowledge_instructions.json`. The three action types are motion, communication, and coordination. Claims and explanations link to the original retrieved knowledge. The app checks the source hashes before displaying them. Participant edits do not call a model or a retrieval service.
+Designer: https://knowledge-to-social-navigation.streamlit.app/?designer=1&scene=hospital_031&image=B0
 
-The local `data/knowledge_graph_image_generation` is a symbolic link to the sole writable dataset at `/data/code/Know2SocNav/data/knowledge_graph_image_generation`. Cloud deployments read the private Hugging Face dataset `SelinaXiangqi/knowledge-to-social-navigation-assets`. Keep `HF_TOKEN` and database credentials in Streamlit Secrets. Do not put them in Git.
+Designer mode starts with the information sheet and consent. Its Image menu contains exactly 218 main questionnaires in release order. It permits page navigation without answers and does not save participant responses. Participant mode requires the existing consent, attitude, attention checks and required answers. Individual CF links and retired image links are rejected, including in designer mode. No recruitment pairing or new allocation is implemented.
 
-Upload and verify all 13 material types for all 1,151 images:
+## Fixed release
+
+The local source defaults to `/data/dataset/Know2SocNav`. Set `KNOW2SOCNAV_MAINTAINED_DATA` only for an isolated local copy. The application reads `manifest.json`, never generation history or directory scans, to determine entries and comparisons. `group_id` identifies the folder; `baseline_source_id` identifies the actual main stem. Hospital 162 A and B are separate. The release has 218 main questionnaires, 620 image comparisons and 33 task comparisons: 838 RGB images and 9,656 files including README and manifest. Campus 060 has two comparisons in the recorded order; other groups have three. No dynamic selection, sorting or fill-up is allowed. Previous database comparison assignments cannot override the manifest.
+
+Cloud reads the original private HF dataset `SelinaXiangqi/knowledge-to-social-navigation-assets`. `release_catalog.DEFAULT_REVISION` pins the verified release commit. An optional `HF_DATASET_REVISION` setting must also be an immutable 40-character commit. Manifest and all group files use the same revision. Cache keys include revision, manifest hash and group entry. Image and group caches have bounded entry counts. Saved responses include the dataset revision and exact claims/instructions file hashes. HF and database secrets stay outside Git.
+
+Pages 1–3 keep the original independent-response flow. The adapter reads `joint_batch_proposal.proposal` (scene, people now/next, social groups and retrieval groups), plus `scene_proposal.robot_task`. It checks RGB, review, mapping and proposal hashes. The merged claims/instructions page reads exactly K1–K6 and I1–I6. It retains canonical knowledge text and source records, including shallow retrieval additions. `supporting_claim_ids` and `conflicting_claim_ids` remain independent; empty arrays are valid. The app never infers claim support from shared knowledge. Participant claim choices remain independent, and model links, explanations and references are not displayed.
+
+The final comparison page remains stage 8; there are no new pages. It follows each group's recorded CF order. Image comparisons show one numbered RGB. Task comparisons reuse the main RGB and show the old/new tasks without repeating the image. Each CF has an editable English paragraph assembled offline from its own P-P, with person IDs and uncertainty retained. Task comparisons reuse main-image P-P. Descriptions have no 25-word cap or accuracy rating. Each card retains the three existing short answers, each capped at 25 words; “No change” is allowed. Widget keys include group, main and CF IDs. Participant links cannot change groups within an active tab.
+
+Each description record saves original and edited text, exact `changed`, paragraph version, source hashes, all background fields, actual selected source field IDs, and visual correction provenance (including `post_edit_review`). The edit ratio is case-sensitive token Levenshtein distance divided by the larger token count. Tokens are person IDs, Unicode words with optional apostrophes, and punctuation. Insertions, deletions and substitutions each cost one. Whitespace is ignored for this ratio. Thus whitespace-only edits can have `changed=true` and ratio zero. Both empty texts produce ratio zero. No online model is called.
+
+## Verification and synchronization
 
 ```bash
-.venv/bin/python scripts/sync_private_dataset.py --upload --verify
-.venv/bin/python scripts/audit_offline_inputs.py
+# Read-only preflight; does not upload.
+.venv/bin/python scripts/sync_private_dataset.py
+# Verify an immutable HF revision against all local release files.
+.venv/bin/python scripts/sync_private_dataset.py --verify --revision <commit-sha>
+PYTHONPATH=src .venv/bin/python -m unittest discover -s tests -q
+# Actual Streamlit render of all 218 groups and isolated final-save checks.
+PYTHONPATH=src .venv/bin/python scripts/audit_release_questionnaire.py
 ```
 
-Page 0 introduces shared-space robot tasks, shows a short information overview, and provides one collapsed `Read the full information sheet` view before consent. There is no PDF download button. It keeps all 11 consent statements. `participant_materials.json` and `participant_information.md` preserve the Word extraction; `participant_privacy.py` applies the authorized Prolific-ID disclosure and withdrawal policy. New consent records store the summary version and summary/full-text hashes, not a hash for an undisplayed PDF. Expanding the full sheet is optional. The PDF build script remains an internal artifact tool, not a participant access route. There is no recruitment lock in the application; the researcher controls recruitment and confirms the wording against the ethics materials.
+The sync script selects only manifest-listed release files. `--upload` is an explicit separate action; its destination stays private. The acceptance script intercepts storage in memory, forbids production database writes and historical comparison assignment, and writes only `.cache/release_acceptance.json`. Tests cover all six rendered screens (consent plus five body pages), edited description payloads and fixed CF order. They do not create production participant data. Browser and cloud acceptance remain separate from offline verification.
 
-After final submission, the application confirms the database write before showing completion. The saved response includes participant answers, the disclosed Prolific ID when supplied, a random response ID, timestamps, and the exact prepared claims, actions, original knowledge, and source hashes. Each consenting session writes its own table. The app does not ask for a name or email address. Consent refusal, the exclusion attitude, and a failed attention check lead to a separate exit URL. The same browser tab retains the exit state across refresh and Back.
+## Consent and storage
 
-The researcher requests a withdrawal window of 24 hours after final submission (`Save and finish`). The summary, full sheet, and consent use the same period and contact route: Prolific messaging or the research email, including the participant's Prolific ID. The team handles requests manually. This does not change PID storage or create an automatic deletion workflow. The full sheet preserves applicable data-protection rights. The researcher must confirm this window with the supervisor/ethics review before recruitment; the application does not establish ethics approval.
+Page 0 keeps the shared-space introduction, short information overview, optional collapsed full sheet and all 11 consent statements. The privacy notice, Prolific-ID disclosure and 24-hour withdrawal period remain unchanged. Each consenting response writes its own database table through the existing restricted server function. No schema or historical answer migrations are performed. Final completion appears only after confirmed storage. The four terminal outcomes retain their existing Prolific codes. A same-tab refresh/Back retains the terminal outcome. Designer completion does not write a response.

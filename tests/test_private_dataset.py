@@ -10,17 +10,14 @@ from user_study.dataset_study import reviewed_people, proposal_records
 
 
 class PrivateDatasetTests(unittest.TestCase):
-    def test_folder_menu_uses_only_primary_images(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            group = root / "campus" / "campus_001"
-            group.mkdir(parents=True)
-            for name in ("B0.png", "C1_A1.png", "B0_depth.png", "B0.image_proposal.json"):
-                (group / name).touch()
-            self.assertEqual(
-                image_keys_from_folder(root),
-                (("campus/campus_001", "B0"), ("campus/campus_001", "C1_A1")),
-            )
+    def test_folder_menu_uses_only_manifest_main_images(self):
+        from user_study.maintained_catalog import DATA_ROOT
+        from user_study.release_catalog import read_catalog, entry_keys
+        keys = image_keys_from_folder(DATA_ROOT)
+        self.assertEqual(len(keys), 218)
+        self.assertEqual(keys, entry_keys(read_catalog(DATA_ROOT / "manifest.json")))
+        self.assertIn(("hospital/hospital_162_B", "C3_A1"), keys)
+        self.assertNotIn(("campus/campus_001", "C1_A1"), keys)
 
     def test_rejects_bad_image_path_before_network(self):
         dataset = PrivateImageDataset("dummy")

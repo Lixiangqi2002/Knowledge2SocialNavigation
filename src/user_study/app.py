@@ -45,11 +45,10 @@ from user_study.offline_reviews import load_offline_reviews
 from user_study.private_dataset import (
     DEFAULT_REPO as DEFAULT_HF_DATASET_REPO,
     PrivateImageDataset,
-    image_keys_from_folder,
-    image_keys_from_repo,
 )
 from user_study.dataset_study import build_dataset_study
-from user_study.comparison_assignment import assign_comparisons, choose_comparisons, condition_key
+from user_study.release_catalog import DEFAULT_REVISION, read_catalog, group_entry
+from user_study.comparison_text import description_from_scene, edited_description
 
 
 HERE = Path(__file__).resolve().parent
@@ -534,7 +533,7 @@ def _draw_person_dot(image: Image.Image, person_id: str, box: tuple[int, int, in
               label, font=font, fill="white", stroke_width=1, stroke_fill="#17202a")
 
 
-@st.cache_data
+@st.cache_data(max_entries=32)
 def numbered_people_image(
     marked_image_path: str,
     person_ids: tuple[str, ...],
@@ -549,7 +548,7 @@ def numbered_people_image(
     return output.getvalue()
 
 
-@st.cache_data
+@st.cache_data(max_entries=32)
 def focused_people_image(
     image_path: str,
     person_ids: tuple[str, ...],
@@ -584,7 +583,7 @@ def focused_people_image(
     return output.getvalue()
 
 
-@st.cache_data
+@st.cache_data(max_entries=32)
 def focused_person_image(
     image_path: str, person_id: str, soft_focus: bool = False,
     marker_style_version: str = "large-bold-v2",
@@ -1286,14 +1285,14 @@ def reviewed_reasoning_sources(
     return sources
 
 
-@st.cache_data
+@st.cache_data(max_entries=32)
 def reasoning_image_data(image_path: str) -> str:
     mime_type = mimetypes.guess_type(image_path)[0] or "image/png"
     encoded = base64.b64encode(Path(image_path).read_bytes()).decode("ascii")
     return f"data:{mime_type};base64,{encoded}"
 
 
-@st.cache_data
+@st.cache_data(max_entries=32)
 def reasoning_person_boxes(
     marked_image_path: str, person_ids: tuple[str, ...]
 ) -> list[dict[str, Any]]:
@@ -3107,14 +3106,7 @@ def render_prepared_action_fields(
     for index, action in enumerate(actions, 1):
         with st.container(border=True):
             st.markdown(f"**{action['type'].capitalize()}: {action['instruction']}**")
-            claimed_cards = (
-                [str(claim_id) for claim_id in action["claim_ids"]]
-                if action.get("claim_ids") else [
-                    f"K{card_index}"
-                    for card_index, card in enumerate(cards, 1)
-                    if set(card["knowledge_ids"]) & set(action["knowledge_ids"])
-                ]
-            )
+            claimed_cards = list(action.get("supporting_claim_ids", []))
             left, right = st.columns(2)
             with left:
                 score = st.segmented_control(
@@ -3149,6 +3141,8 @@ def render_prepared_action_fields(
                 "model_knowledge_ids": action["knowledge_ids"],
                 "model_field_ids": action["field_ids"],
                 "model_cited_card_ids": claimed_cards,
+                "model_supporting_claim_ids": list(action.get("supporting_claim_ids", [])),
+                "model_conflicting_claim_ids": list(action.get("conflicting_claim_ids", [])),
                 "participant_score": score,
                 "participant_supporting_card_ids": selected_card_ids,
                 "participant_supports_none": no_support,
@@ -3215,8 +3209,13 @@ def persist_progress(checkpoint: str, status: str = "in_progress") -> bool:
     if storage_backend() != "supabase" or not storage_is_ready():
         st.error("The secure response store is not ready. Please try again later.")
         return False
+    study = load_study()
     payload = {
-        "schema_version": "1.0", "image_id": st.session_state.scene_id,
+        "schema_version": "release-218-v2",
+        "group_id": study["group_id"],
+        "release_manifest_sha256": study["manifest_sha256"],
+        "dataset_revision": study.get("dataset_revision", ""),
+        "release_entry": study["release_entry"], "image_id": st.session_state.scene_id,
         "image_group": st.session_state.get("active_group", ""),
         "consent": st.session_state.consent_record,
         "robot_attitude": st.session_state.get("robot_attitude", ""),
@@ -3270,7 +3269,11 @@ def finish_questionnaire(study: dict[str, Any], scene_id: str) -> None:
             st.session_state.active_group, scene_id, scene["image_sha256"], scene["offline_review_path"]
         )
         payload = {
-            "schema_version": "1.0",
+            "schema_version": "release-218-v2",
+            "group_id": study["group_id"],
+            "release_manifest_sha256": study["manifest_sha256"],
+            "dataset_revision": study.get("dataset_revision", ""),
+            "release_entry": study["release_entry"],
             "study_id": study["study_id"],
             "consent": st.session_state.get("consent_record", {}),
             "robot_attitude": st.session_state.get("robot_attitude", ""),
@@ -3284,8 +3287,11 @@ def finish_questionnaire(study: dict[str, Any], scene_id: str) -> None:
             "prepared_materials": {
                 "claims": claims["answer"], "instructions": actions["answer"],
                 "knowledge_originals": claims["knowledge_sources"],
+                "additional_knowledge_originals": actions.get("additional_knowledge_sources", []),
                 "cited_scene_fields": claims["cited_scene_fields"],
                 "claims_source": claims["source"], "instructions_source": actions["source"],
+                "claims_sha256": hashlib.sha256(Path(scene["offline_review_path"]).with_name(f"{scene_id}.knowledge_claims.json").read_bytes()).hexdigest(),
+                "instructions_sha256": hashlib.sha256(Path(scene["offline_review_path"]).with_name(f"{scene_id}.knowledge_instructions.json").read_bytes()).hexdigest(),
             },
         }
         payload = st.session_state.get("pending_final_record") or progress_record(payload, "completed", "page_6_finish")
@@ -3319,72 +3325,18 @@ def render_counterfactual_scene_review(
             finish_questionnaire(study, scene_id)
         return
     main_scene = study["scenes"][scene_id]
-    comparison_scenes = dict(study["scenes"])
-    for task in study.get("task_counterfactuals", []):
-        if task["robot_task"] != main_scene.get("robot_task"):
-            comparison_scenes[task["id"]] = {
-                **main_scene, **task, "condition_type": "robot_task",
-            }
-
+    comparison_scenes = study["scenes"]
     def robot_task(scene: dict[str, Any]) -> str:
-        return str(scene.get("robot_task") or study.get("robot_task", "")).strip()
+        return str(scene.get("robot_task", "")).strip()
 
-    def same_image(scene: dict[str, Any]) -> bool:
-        main_hash = str(main_scene.get("image_sha256", ""))
-        other_hash = str(scene.get("image_sha256", ""))
-        return (
-            main_scene.get("raw_image") == scene.get("raw_image")
-            or bool(main_hash and other_hash and main_hash == other_hash)
-        )
-
-    def task_only_comparison(scene: dict[str, Any]) -> bool:
-        return (
-            robot_task(main_scene) != robot_task(scene)
-            and same_image(scene)
-            and "robot_task" in (
-                main_scene.get("condition_type"), scene.get("condition_type")
-            )
-        )
-
-    other_ids = [
-        other_id for other_id, other in comparison_scenes.items()
-        if condition_key(other_id) != condition_key(scene_id)
-        and other.get("review_availability", "ready") == "ready"
-        and (ASSET_ROOT / str(other.get("raw_image", ""))).is_file()
-    ]
-    other_ids.sort(key=lambda other_id: (
-        0 if task_only_comparison(comparison_scenes[other_id])
-        else 1 if comparison_scenes[other_id].get("condition_type") == "robot_task"
-        else 2
-    ))
-    available_ids = sorted(other_ids)
-    assignment_key = f"comparisons:{st.session_state.get('active_group', '')}:{scene_id}"
-    assignments = st.session_state.setdefault("comparison_assignments", {})
-    previous_assignment = assignments.get(assignment_key)
-    if not previous_assignment or previous_assignment.get("available_ids") != available_ids:
-        if DESIGNER_MODE:
-            # Preview never changes recruitment counts.
-            assignment = {
-                "selected_ids": choose_comparisons(available_ids, [], f"preview:{scene_id}"),
-                "method": "designer_preview_no_counts",
-            }
-        else:
-            st.session_state.setdefault("pending_response_id", uuid4().hex)
-            try:
-                assignment = assign_comparisons(
-                    st.session_state.pending_response_id,
-                    st.session_state.get("active_group", ""), scene_id, available_ids,
-                )
-            except ResponseStorageError as exc:
-                st.error(str(exc))
-                if st.button("Retry comparison assignment"):
-                    st.rerun()
-                return
-        assignment["available_ids"] = available_ids
-        assignments[assignment_key] = assignment
-    assignment = assignments[assignment_key]
+    other_ids = list(study["comparison_ids"])
+    # Author-selected manifest order is final. Never consult allocation history.
+    assignment = {
+        "group_id": study["group_id"], "main_id": scene_id,
+        "selected_ids": other_ids, "method": "release_manifest_fixed_order",
+        "manifest_sha256": study["manifest_sha256"],
+    }
     st.session_state.answers["comparison_assignment"] = copy.deepcopy(assignment)
-    other_ids = assignment["selected_ids"]
     if not other_ids:
         st.info("There are no other images in this group to compare.")
         if st.button("Finish questionnaire", type="primary"):
@@ -3396,8 +3348,8 @@ def render_counterfactual_scene_review(
         .get("scene", {}).get("reviewed_condition", "")
     ).strip() or str(main_scene.get("whole_scene_description", "")).strip()
     saved_reviews = st.session_state.answers.setdefault("counterfactual_scene_reviews", {})
-    st.write(f"All {len(other_ids)} reviews are on this page. Keep each answer to 25 words or fewer.")
-    study_image(str(ASSET_ROOT / main_scene["raw_image"]))
+    st.write(f"All {len(other_ids)} reviews are on this page. You can edit each description. Keep each of the three short answers to 25 words or fewer. You may answer No change.")
+    study_image(numbered_people_image(str(ASSET_ROOT / main_scene["raw_image"]), tuple(reviewed_person_ids(main_scene))))
     st.markdown(f"**Original robot task:** {robot_task(main_scene)}")
     st.caption("Use the original image above as your reference for every card.")
     pending_reviews: dict[str, dict[str, Any]] = {}
@@ -3405,18 +3357,23 @@ def render_counterfactual_scene_review(
     for index, other_id in enumerate(other_ids):
         other_scene = comparison_scenes[other_id]
         saved = saved_reviews.get(other_id, {})
-        task_only = task_only_comparison(other_scene)
-        proposed_text = str(other_scene.get("whole_scene_description", "")).strip()
-        with st.container(border=True, key=f"comparison_card_{scene_id}_{other_id}"):
+        task_only = other_scene.get("condition_type") == "robot_task"
+        description = description_from_scene(other_scene)
+        proposed_text = description["text"]
+        prefix = f"comparison_{study['group_id']}_{scene_id}_{other_id}"
+        with st.container(border=True, key=f"{prefix}_card"):
             st.markdown(f"### Review {index + 1} of {len(other_ids)}")
             if task_only:
                 st.write("Same image, different robot task.")
+                st.markdown(f"**Original robot task:** {robot_task(main_scene)}")
                 st.markdown(f"**New robot task:** {robot_task(other_scene)}")
             else:
-                study_image(str(ASSET_ROOT / other_scene["raw_image"]))
-                if robot_task(main_scene) != robot_task(other_scene):
-                    st.markdown(f"**Robot task for this image:** {robot_task(other_scene)}")
-            prefix = f"comparison_{scene_id}_{other_id}"
+                study_image(numbered_people_image(str(ASSET_ROOT / other_scene["raw_image"]), tuple(reviewed_person_ids(other_scene))))
+            revised_text = st.text_area(
+                "Review the description and edit it if needed.",
+                value=str((saved.get("description") or {}).get("edited", proposed_text)),
+                key=f"{prefix}_description", height=180,
+            )
             difference_column, social_column, action_column = st.columns(3, gap="medium")
             with difference_column:
                 difference = limited_text_area(
@@ -3428,7 +3385,6 @@ def render_counterfactual_scene_review(
                 social_change = limited_text_area(
                     "What social norm or information changes?",
                     value=str(saved.get("social_change", "")),
-                    placeholder="Write No change if needed.",
                     key=f"{prefix}_social_change", height=68,
                 )
             previous_action = saved.get("robot_action") or " ".join(
@@ -3439,12 +3395,12 @@ def render_counterfactual_scene_review(
             with action_column:
                 action = limited_text_area(
                     "What should the robot do, say, or coordinate?",
-                    placeholder="Include only what is needed.",
                     value=str(previous_action), key=f"{prefix}_robot_action",
                     height=68,
                 )
             pending_reviews[other_id] = {
-                "answer_format": "short_comparison_cards_v2",
+                "answer_format": "manifest_pp_comparison_v3",
+                "description": edited_description(description, revised_text),
                 "comparison_type": "robot_task" if task_only else "image",
                 "main_image_id": scene_id, "other_image_id": other_id,
                 "main_image_sha256": main_scene.get("image_sha256", ""),
@@ -3453,7 +3409,7 @@ def render_counterfactual_scene_review(
                 "main_robot_task": robot_task(main_scene),
                 "other_robot_task": robot_task(other_scene),
                 "proposed_other_description": proposed_text,
-                "description_reviewed": False,
+                "description_reviewed": True,
                 "most_obvious_difference": difference.strip(),
                 "social_change": social_change.strip(),
                 "robot_action": action.strip(),
@@ -3462,9 +3418,9 @@ def render_counterfactual_scene_review(
                 attention_answer = st.radio(
                     "Attention check: Please select Not sure.",
                     options=("Yes", "No", "Not sure"), index=None, horizontal=True,
-                    key=f"comparison_{scene_id}_{other_id}_attention",
+                    key=f"{prefix}_attention",
                 )
-    if not st.button("Save and finish", type="primary", key=f"comparison_finish_{scene_id}"):
+    if not st.button("Save and finish", type="primary", key=f"comparison_finish_{study['group_id']}_{scene_id}"):
         return
     if len(other_ids) >= 2 and not accept_attention_check(
         "page_5_comparison_2", attention_answer, "Not sure"
@@ -3634,13 +3590,17 @@ def _dataset_setting(name: str) -> str:
         return ""
 
 
-@st.cache_data(ttl=300, show_spinner=False)
-def load_dataset_group(group: str, image_ids: tuple[str, ...], token: str, repo: str) -> dict[str, Any]:
-    dataset = PrivateImageDataset(token, repo) if token else None
+@st.cache_data(ttl=300, max_entries=16, show_spinner=False)
+def load_dataset_group(group: str, entry_json: str, manifest_sha256: str, token: str, repo: str, revision: str) -> dict[str, Any]:
+    entry = json.loads(entry_json)
+    dataset = PrivateImageDataset(token, repo, revision) if token else None
     def file_for(image_id: str, suffix: str) -> Path:
         return (dataset.file(group, image_id, suffix) if dataset else
                 MAINTAINED_DATA_ROOT / group / f"{image_id}{suffix}")
-    return build_dataset_study(group, list(image_ids), file_for)
+    image_ids = [entry["baseline_source_id"], *[c["id"] for c in entry["counterfactuals"] if c["type"] == "image"]]
+    study = build_dataset_study(group, image_ids, file_for, entry, manifest_sha256)
+    study["dataset_revision"] = revision if dataset else f"local:{manifest_sha256}"
+    return study
 
 
 def browser_terminal_guard(reason: str) -> None:
@@ -3687,10 +3647,12 @@ def render_dataset_image_entry() -> None:
     """Use one image menu and one questionnaire body for all prepared images."""
     token = _dataset_setting("HF_TOKEN")
     repo = _dataset_setting("HF_DATASET_REPO") or DEFAULT_HF_DATASET_REPO
+    revision = _dataset_setting("HF_DATASET_REVISION") or DEFAULT_REVISION
     use_local = not token and MAINTAINED_DATA_ROOT.is_dir()
     try:
-        keys = (image_keys_from_folder(MAINTAINED_DATA_ROOT) if use_local else
-                image_keys_from_repo(token, repo))
+        catalog = (read_catalog(MAINTAINED_DATA_ROOT / "manifest.json") if use_local else
+                   PrivateImageDataset(token, repo, revision).catalog())
+        keys = tuple((g["group_id"], g["baseline_source_id"]) for g in catalog["groups"])
     except Exception:
         logging.exception("Could not read the private image menu")
         st.error("The image materials are not available. Please try again later.")
@@ -3703,7 +3665,7 @@ def render_dataset_image_entry() -> None:
     requested_group = f"{requested_scene.split('_', 1)[0]}/{requested_scene}" if requested_scene else ""
     requested_key = (requested_group, requested_image)
     if requested_key not in keys:
-        if not DESIGNER_MODE:
+        if requested_scene or requested_image or not DESIGNER_MODE:
             st.error("This image link is not valid. Please use the link supplied for the study.")
             return
         first_group, first_image = keys[0]
@@ -3723,6 +3685,10 @@ def render_dataset_image_entry() -> None:
             st.rerun()
     group, image_id = requested_key
     identity = f"{group}/{image_id}"
+    if (not DESIGNER_MODE and st.session_state.get("active_image")
+            and st.session_state.active_image != identity):
+        st.error("Please continue with your original study link in this tab.")
+        return
     if st.session_state.get("active_image") != identity:
         preserved = {key: st.session_state[key] for key in (
             "page_zero_complete", "consent_record", "consent_locked", "consent_choice",
@@ -3730,15 +3696,20 @@ def render_dataset_image_entry() -> None:
             "pending_response_id", "progress_revision", "progress_fingerprint", "pending_storage_record",
             "prolific_pid",
         ) if key in st.session_state}
+        changing_group = bool(st.session_state.get("active_image"))
         for key in list(st.session_state):
             if not key.startswith("dataset_image_menu_"):
                 del st.session_state[key]
+        if changing_group:
+            for key in ("pending_response_id", "progress_revision", "progress_fingerprint", "pending_storage_record"):
+                preserved.pop(key, None)
         st.session_state.update(preserved)
         st.session_state.active_image = identity
         st.session_state.active_group = group
     try:
-        image_ids = tuple(i for g, i in keys if g == group)
-        study = load_dataset_group(group, image_ids, "" if use_local else token, repo)
+        entry = group_entry(catalog, group)
+        study = load_dataset_group(group, json.dumps(entry, sort_keys=True), catalog["manifest_sha256"],
+                                   "" if use_local else token, repo, revision)
     except Exception:
         logging.exception("Could not load questionnaire image group %s", group)
         st.error("This image group could not be loaded. Please try again later.")

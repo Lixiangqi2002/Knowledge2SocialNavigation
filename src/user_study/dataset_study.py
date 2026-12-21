@@ -94,146 +94,73 @@ def _condition(generation: dict[str, Any], image_id: str) -> tuple[str, str]:
 
 
 def build_dataset_study(
-    group: str,
-    image_ids: list[str],
-    file_for: Callable[[str, str], Path],
+    group: str, image_ids: list[str], file_for: Callable[[str, str], Path],
+    entry: dict[str, Any] | None = None, manifest_sha256: str = "",
 ) -> dict[str, Any]:
-    """Use only proposals whose hashes and reviewed person IDs match the RGB."""
-    scenes: dict[str, Any] = {}
-    proposals: dict[str, Any] = {}
-    groups: dict[str, Any] = {}
-    task_counterfactuals: list[dict[str, Any]] = []
-    for image_id in image_ids:
-        def optional(suffix: str) -> dict[str, Any]:
-            try:
-                return _read_optional(file_for(image_id, suffix))
-            except (FileNotFoundError, EntryNotFoundError):
-                return {}
-
-        image_path = file_for(image_id, ".png")
-        boxes = optional(".yoloe_bbox.json")
-        review = optional("_person_review.json")
-        try:
-            proposal_path = file_for(image_id, ".image_proposal.json")
-            image_proposal = _read_optional(proposal_path)
-        except (FileNotFoundError, EntryNotFoundError):
-            proposal_path = None
-            image_proposal = {}
-        generation = optional(".image_generation.json")
-        if not task_counterfactuals:
-            drafts = ((generation.get("pre_generation") or {}).get("source_draft") or {}).get("counterfactuals") or []
-            for condition_number, draft in enumerate(drafts, 1):
-                if not task_condition(draft):
-                    continue
-                for alternative_number, alternative in enumerate(draft.get("alternatives") or [], 1):
-                    task = str(alternative.get("value") or "").strip()
-                    if task:
-                        task_counterfactuals.append({
-                            "id": f"task_{condition_number}_{alternative_number}",
-                            "robot_task": task,
-                            "source_generation": str(file_for(image_id, ".image_generation.json")),
-                            "target_condition": str(draft.get("target_condition") or ""),
-                        })
-        actual_hash = hashlib.sha256(image_path.read_bytes()).hexdigest()
-        image_ids_map = review.get("reviewed_id_to_source_id") or {}
-        if not isinstance(image_ids_map, dict):
-            image_ids_map = {}
-        detected_ids = {
-            str(item.get("id")) for item in boxes.get("detections") or []
+    """Adapt the fixed release; comparisons do not need claims or instructions."""
+    if entry is None:
+        from user_study.release_catalog import read_catalog, group_entry
+        from user_study.maintained_catalog import DATA_ROOT
+        catalog = read_catalog(DATA_ROOT / "manifest.json")
+        entry = group_entry(catalog, group)
+        manifest_sha256 = catalog["manifest_sha256"]
+    if entry["group_id"] != group:
+        raise ValueError("The release group and request differ.")
+    baseline = entry["baseline_source_id"]
+    expected_images = [baseline, *[c["id"] for c in entry["counterfactuals"] if c["type"] == "image"]]
+    if image_ids != expected_images:
+        raise ValueError("The requested assets differ from the ordered release manifest.")
+    scenes, proposals, groups = {}, {}, {}
+    for stem in expected_images:
+        image = file_for(stem, ".png")
+        pp_path = file_for(stem, ".image_proposal.json")
+        record = _read_optional(pp_path)
+        review_path = file_for(stem, "_person_review.json")
+        review = _read_optional(review_path)
+        boxes = _read_optional(file_for(stem, ".yoloe_bbox.json"))
+        rgb_sha = hashlib.sha256(image.read_bytes()).hexdigest()
+        joint = record["joint_batch_proposal"]
+        pp = joint["proposal"]
+        mapping = review["reviewed_id_to_source_id"]
+        people = {p["person_id"]: p for p in pp["people"]}
+        detections = {b["id"] for b in boxes["detections"]}
+        if not (review.get("selection_finalized") is True
+                and set(mapping.values()) <= detections and set(mapping) == set(people)
+                and joint["reviewed_id_to_source_id"] == mapping
+                and all(x.get("image_sha256") == rgb_sha for x in (record, joint, review, boxes))
+                and joint["review_sha256"] == hashlib.sha256(review_path.read_bytes()).hexdigest()):
+            raise ValueError(f"Image, review, detection or P-P mismatch: {group}/{stem}")
+        if stem == baseline:
+            file_for(stem, ".knowledge_claims.json")
+            file_for(stem, ".knowledge_instructions.json")
+            load_offline_reviews(group, stem, rgb_sha, str(pp_path))
+        for suffix in ("_human_orientation.json", "_human_pose.json", ".depth.json", "_depth.png", ".yoloe_mask.npz"):
+            file_for(stem, suffix)
+        scenes[stem] = {
+            "display_name": stem, "condition_type": "baseline" if stem == baseline else "counterfactual",
+            "target_condition": "", "whole_scene_description": pp["scene"]["whole_scene"],
+            "spatial_setting": pp["scene"]["place"], "robot_task": record["scene_proposal"]["robot_task"],
+            "raw_image": str(image), "image": str(image), "person_ids": list(mapping),
+            "review_person_ids": list(mapping), "review_availability": "ready", "image_sha256": rgb_sha,
+            "source_custom_id": joint.get("batch_custom_id", ""), "offline_review_path": str(pp_path),
+            "retrieval_groups": pp["retrieval_groups"], "pp_proposal": pp,
+            "proposal_sha256": hashlib.sha256(pp_path.read_bytes()).hexdigest(),
+            "visual_provenance": {k: record[k] for k in ("visual_audit", "visual_correction", "post_edit_review", "effective_baseline") if k in record},
         }
-        valid_people = (
-            review.get("selection_finalized") is True
-            and all(str(value) in detected_ids for value in image_ids_map.values())
-            and boxes.get("image_sha256") == actual_hash
-            and review.get("image_sha256") == actual_hash
-        )
-        scene_proposal = image_proposal.get("scene_proposal") or {}
-        if not isinstance(scene_proposal, dict):
-            scene_proposal = {}
-        valid_proposal = (
-            image_proposal.get("image_sha256") == actual_hash
-            and bool(scene_proposal)
-        )
-        valid_offline_review = False
-        if valid_proposal and proposal_path is not None:
-            try:
-                file_for(image_id, ".knowledge_claims.json")
-                file_for(image_id, ".knowledge_instructions.json")
-                load_offline_reviews(
-                    group, image_id, actual_hash, str(proposal_path)
-                )
-                valid_offline_review = True
-            except (OSError, ValueError, KeyError, TypeError, EntryNotFoundError):
-                pass
-        # These siblings also supply the numbered-dot highlights and 3D positions.
-        if valid_people:
-            optional("_human_orientation.json")
-            optional("_human_pose.json")
-            optional(".depth.json")
-            file_for(image_id, "_depth.png")
-        availability = (
-            "ready" if valid_people and valid_proposal and valid_offline_review else
-            "person_review_mismatch" if not valid_people else
-            "missing_offline_proposal" if not valid_proposal else
-            "missing_offline_review"
-        )
-        scene_fields = scene_proposal.get("fields") or {}
-        if not isinstance(scene_fields, dict):
-            scene_fields = {}
-        condition_type, target_condition = _condition(generation, image_id)
-        person_ids = list(map(str, image_ids_map))
-        scene = {
-            "display_name": image_id,
-            "condition_type": condition_type,
-            "target_condition": target_condition,
-            "whole_scene_description": str(scene_fields.get("whole_scene") or ""),
-            "spatial_setting": str(scene_fields.get("place") or ""),
-            "robot_task": str(scene_proposal.get("robot_task") or ""),
-            "raw_image": str(image_path),
-            "image": str(image_path),
-            "person_ids": person_ids,
-            "review_person_ids": person_ids,
-            "review_availability": availability,
-            "image_sha256": actual_hash,
-            "source_custom_id": str(image_proposal.get("custom_id") or ""),
-            "offline_review_path": str(proposal_path) if proposal_path else "",
-            "retrieval_groups": (
-                (image_proposal.get("retrieval_proposal") or {}).get("groups") or []
-            ),
-        }
-        scenes[image_id] = scene
-        if availability == "ready":
-            raw_people = image_proposal.get("person_proposals") or {}
-            if not isinstance(raw_people, dict):
-                raw_people = {}
-            proposals[image_id] = {
-                person_id: _person_fields(raw_people.get(person_id) or {})
-                for person_id in person_ids
-            }
-            groups[image_id] = [
-                {
-                    "group_id": f"G{index}",
-                    "member_ids": list(item.get("member_ids") or []),
-                    "shared_activity_or_relation": str(
-                        item.get("shared_activity_or_relation") or ""
-                    ),
-                }
-                for index, item in enumerate(
-                    scene_proposal.get("social_groups") or [], 1
-                )
-            ]
-    if not scenes:
-        raise ValueError("This image group contains no images.")
-    baseline_id = "B0" if "B0" in scenes else next(iter(scenes))
+        proposals[stem] = {pid: _person_fields(people[pid]) for pid in mapping}
+        groups[stem] = [{"group_id": item.get("group_id", f"G{i}"), **item}
+                        for i, item in enumerate(pp.get("social_groups", []), 1)]
+    tasks = []
+    for item in entry["counterfactuals"]:
+        if item["type"] == "task_only":
+            tasks.append(dict(item))
+            scenes[item["id"]] = {**scenes[baseline], **item, "condition_type": "robot_task", "display_name": item["id"]}
     return {
-        "study_id": group.replace("/", "_"),
-        "title": "Know2SocNav questionnaire",
-        "baseline_image_id": baseline_id,
-        "default_image_id": baseline_id,
-        "robot_task": scenes[baseline_id]["robot_task"],
-        "scenes": scenes,
-        "vlm_proposals": proposals,
-        "vlm_group_proposals": groups,
-        "task_counterfactuals": task_counterfactuals,
-        "proposal_source": "Image-specific offline proposal",
+        "study_id": group.replace("/", "_"), "group_id": group,
+        "title": "Know2SocNav questionnaire", "baseline_image_id": baseline, "default_image_id": baseline,
+        "robot_task": scenes[baseline]["robot_task"], "scenes": scenes, "vlm_proposals": proposals,
+        "vlm_group_proposals": groups, "task_counterfactuals": tasks,
+        "comparison_ids": [c["id"] for c in entry["counterfactuals"]],
+        "release_entry": entry, "manifest_sha256": manifest_sha256,
+        "proposal_source": "Released image-specific P-P and hybrid DRIFT candidates",
     }

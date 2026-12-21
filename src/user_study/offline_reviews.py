@@ -31,7 +31,7 @@ def word_count(value: str) -> int:
     return len(re.findall(r"P#\d+|[A-Za-z0-9]+(?:['’][A-Za-z0-9]+)*", value))
 
 
-def load_offline_reviews(
+def _load_legacy_reviews(
     group_key: str, scene_id: str, image_sha256: str, proposal_path: str = "",
 ) -> tuple[dict[str, Any], dict[str, Any], str]:
     """Read the separate sidecars and check their complete source chain."""
@@ -93,3 +93,76 @@ def load_offline_reviews(
             raise MissingOfflineReview("An action or explanation has invalid text or claim links.")
     knowledge["candidates"] = list(sources.values())
     return knowledge, instructions, "Image-specific direct-call materials"
+
+
+def proposal_field_map(record: dict[str, Any]) -> dict[str, Any]:
+    pp = record["joint_batch_proposal"]["proposal"]
+    fields = {f"scene.{k}": v for k, v in pp["scene"].items()}
+    fields["scene.robot_task"] = record["scene_proposal"]["robot_task"]
+    for person in pp["people"]:
+        for time in ("now", "next"):
+            fields.update({f"{person['person_id']}.{time}.{key}": value for key, value in person[time].items()})
+    return fields
+
+
+def load_offline_reviews(group_key: str, scene_id: str, image_sha256: str, proposal_path: str = ""):
+    """Validate raw-file hash provenance and independent DRIFT claim links."""
+    path = Path(proposal_path) if proposal_path else DATA_ROOT / group_key / f"{scene_id}.image_proposal.json"
+    record = _read_json(path)
+    cp = path.with_name(f"{scene_id}.knowledge_claims.json")
+    ip = path.with_name(f"{scene_id}.knowledge_instructions.json")
+    knowledge, instructions = _read_json(cp), _read_json(ip)
+    if "image_proposal_sha256" not in knowledge.get("source", {}):
+        return _load_legacy_reviews(group_key, scene_id, image_sha256, str(path))
+    expected = {
+        "image": f"{group_key}/{scene_id}.png", "image_sha256": image_sha256,
+        "review_sha256": record["joint_batch_proposal"]["review_sha256"],
+        "image_proposal_sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+    }
+    rp = path.with_name(f"{scene_id}_person_review.json")
+    if (record.get("image_sha256") != image_sha256 or knowledge.get("status") != "complete"
+            or knowledge.get("source") != expected
+            or hashlib.sha256(rp.read_bytes()).hexdigest() != expected["review_sha256"]):
+        raise MissingOfflineReview("The claims do not match the released image, review and proposal.")
+    # claim_sidecar is release-root relative, not relative to this group's folder.
+    expected_claim_path = f"{group_key}/{scene_id}.knowledge_claims.json"
+    if (instructions.get("status") != "complete" or instructions.get("claim_sidecar") != expected_claim_path
+            or instructions.get("source") != {"knowledge_claims_sha256": hashlib.sha256(cp.read_bytes()).hexdigest()}):
+        raise MissingOfflineReview("The instructions do not match the released claims.")
+    cards = knowledge.get("answer", {}).get("knowledge_items", [])
+    actions = instructions.get("answer", {}).get("instructions", [])
+    if len(cards) != 6 or [c.get("claim_id") for c in cards] != [f"K{i}" for i in range(1, 7)]:
+        raise MissingOfflineReview("Exactly six claims, K1–K6, are required.")
+    if (len(actions) != 6 or [a.get("instruction_id") for a in actions] != [f"I{i}" for i in range(1, 7)]
+            or {a.get("type") for a in actions} != {"motion", "communication", "coordination"}):
+        raise MissingOfflineReview("Exactly six instructions covering three types are required.")
+    sources = {}
+    for source in [*knowledge.get("knowledge_sources", []), *instructions.get("additional_knowledge_sources", [])]:
+        kid = source.get("knowledge_id")
+        if not kid or not str(source.get("text", "")).strip():
+            raise MissingOfflineReview("A knowledge source lacks its canonical ID or original text.")
+        if kid in sources and sources[kid]["text"] != source["text"]:
+            raise MissingOfflineReview(f"Canonical knowledge text differs for {kid}.")
+        sources[kid] = source
+    fields = proposal_field_map(record)
+    claim_ids = {c["claim_id"] for c in cards}
+    for card in cards:
+        if (not str(card.get("text", "")).strip() or len(card["text"].split()) > 50
+                or not card.get("knowledge_ids") or not set(card["knowledge_ids"]) <= sources.keys()
+                or not set(card.get("field_ids", [])) <= fields.keys()):
+            raise MissingOfflineReview("A claim has invalid text, fields or knowledge IDs.")
+    for action in actions:
+        if (not str(action.get("instruction", "")).strip() or not str(action.get("why", "")).strip()
+                or len(action["why"].split()) > 50
+                or not set(action.get("knowledge_ids", [])) <= sources.keys()
+                or not set(action.get("field_ids", [])) <= fields.keys()):
+            raise MissingOfflineReview("An instruction has invalid text, fields or knowledge IDs.")
+        for name in ("supporting_claim_ids", "conflicting_claim_ids"):
+            links = action.get(name)
+            if not isinstance(links, list) or not set(links) <= claim_ids:
+                raise MissingOfflineReview(f"Invalid {name}.")
+        if set(action["supporting_claim_ids"]) & set(action["conflicting_claim_ids"]):
+            raise MissingOfflineReview("The same claim cannot both support and conflict with an action.")
+    knowledge["candidates"] = list(sources.values())
+    knowledge["cited_scene_fields"] = fields
+    return knowledge, instructions, "Released hybrid DRIFT candidate materials"

@@ -17,16 +17,12 @@ class QuestionnaireFlowTests(unittest.TestCase):
         self.progress = patch("user_study.storage.save_progress", return_value=StoredResponse("preview", "{}", "supabase")).start()
         patch("user_study.storage.storage_backend", return_value="supabase").start()
         patch("user_study.storage.storage_is_ready", return_value=True).start()
-        patch("user_study.comparison_assignment.assign_comparisons", side_effect=lambda rid, group, main, candidates: {
-            "response_id": rid, "group_id": group, "main_id": main,
-            "selected_ids": __import__("user_study.comparison_assignment", fromlist=["choose_comparisons"]).choose_comparisons(candidates, [], rid),
-            "method": "test_only",
-        }).start()
+        patch("user_study.comparison_assignment.assign_comparisons", side_effect=AssertionError("Manifest comparisons must never be allocated")).start()
         self.addCleanup(patch.stopall)
 
     def app(self, designer=False, pid=None):
         app = AppTest.from_file(str(APP), default_timeout=30)
-        app.query_params.update({"scene": "campus_001", "image": "C1_A2"})
+        app.query_params.update({"scene": "campus_001", "image": "B0"})
         if designer:
             app.query_params["designer"] = "1"
         if pid:
@@ -86,24 +82,28 @@ class QuestionnaireFlowTests(unittest.TestCase):
     def test_page_one_cannot_skip_people_and_next_person_selects_next_tab(self):
         app = self.enter_body()
         self.assertFalse(any(b.label == "Save and continue" for b in app.button))
-        app.button(key="next_person_C1_A2_P#1").click().run()
-        self.assertEqual(app.session_state["compact_people_review_tabs_C1_A2"], "P#1")
+        app.button(key="next_person_B0_P#1").click().run()
+        self.assertEqual(app.session_state["compact_people_review_tabs_B0"], "P#1")
         self.assertTrue(any("overall score for P#1" in w.value for w in app.warning))
-        app.session_state["compact_people_review_tabs_C1_A2_v0"] = "P#2"
+        app.session_state["compact_people_review_tabs_B0_v0"] = "P#3"
         app.run()
         self.assertFalse(any(b.label == "Save and continue" for b in app.button))
         self.assertTrue(any("every earlier person" in x.value for x in app.info))
-        app.session_state["compact_people_review_tabs_C1_A2"] = "P#1"
-        app.session_state["compact_people_review_tabs_C1_A2_v0"] = "P#1"
+        app.session_state["compact_people_review_tabs_B0"] = "P#1"
+        app.session_state["compact_people_review_tabs_B0_v0"] = "P#1"
         app.run()
         app.get("button_group")[0].set_value(4).run()
-        app.button(key="next_person_C1_A2_P#1").click().run()
-        self.assertEqual(app.session_state["compact_people_review_tabs_C1_A2"], "P#2")
+        app.button(key="next_person_B0_P#1").click().run()
+        self.assertEqual(app.session_state["compact_people_review_tabs_B0"], "P#2")
         self.assertEqual(app.session_state.answers["reviewed_person_ids"], ["P#1"])
+        self.assertFalse(any(b.label == "Save and continue" for b in app.button))
+        next(g for g in app.get("button_group") if g.key == "compact_B0_P#2_quality_rating").set_value(4).run()
+        app.button(key="next_person_B0_P#2").click().run()
+        self.assertEqual(app.session_state["compact_people_review_tabs_B0"], "P#3")
         self.assertTrue(any(b.label == "Save and continue" for b in app.button))
         self.assertEqual(app.session_state.questionnaire_stage, 0)
         self.assertEqual(app.session_state.answers["person_review_steps"]["P#1"]["overall_quality_rating"], 4)
-        app.button(key="finish_people_C1_A2").click().run()
+        app.button(key="finish_people_B0").click().run()
         self.assertEqual(app.session_state.questionnaire_stage, 0)
         self.assertTrue(any("overall score for every person" in w.value for w in app.warning))
         self.assertFalse(any(m.label == "Which parts need the most improvement?" for m in app.multiselect))
@@ -113,7 +113,7 @@ class QuestionnaireFlowTests(unittest.TestCase):
         app.sidebar.selectbox[1].select("2. User Answer").run()
         text = "\n".join(m.value for m in app.markdown)
         self.assertIn("Scene ·", text)
-        count = len(app.session_state["retrieval_plan_C1_A2"]["groups"])
+        count = len(app.session_state["retrieval_plan_B0"]["groups"])
         self.assertEqual(len(app.get("button_group")), count)
         self.assertTrue(any(r.label == "Is there anything else you want to add?" for r in app.radio))
         self.assertFalse(any(b.label == "Save and next" for b in app.button))
@@ -174,7 +174,7 @@ class QuestionnaireFlowTests(unittest.TestCase):
         } for group_id in ("R1", "R2")]}
         app.sidebar.selectbox[1].select("3. Space and robot action").run()
         self.assertEqual(len(app.multiselect), 0)
-        support_key = "instruction_C1_A2_motion_supporting_combinations"
+        support_key = "instruction_B0_motion_supporting_combinations"
         self.check_choice(app, support_key, "R1")
         app.run()
         self.check_choice(app, support_key, "R2")
@@ -187,7 +187,7 @@ class QuestionnaireFlowTests(unittest.TestCase):
         app.run()
         self.assertEqual(app.session_state[support_key], ["R1"])
         app.radio[0].set_value("Yes").run()
-        people_key = "instruction_C1_A2_communication_people"
+        people_key = "instruction_B0_communication_people"
         self.check_choice(app, people_key, "P#1")
         app.run()
         self.check_choice(app, people_key, "P#2")
@@ -221,9 +221,9 @@ class QuestionnaireFlowTests(unittest.TestCase):
         for group in app.get("button_group"):
             group.set_value("No")
         app.radio[0].set_value("Yes").run()
-        plan = app.session_state["retrieval_plan_C1_A2"]
+        plan = app.session_state["retrieval_plan_B0"]
         next(g for g in plan["groups"] if g["group_id"] == "U1")["field_ids"] = ["scene.place"]
-        app.session_state["retrieval_plan_C1_A2"] = plan
+        app.session_state["retrieval_plan_B0"] = plan
         app.run()
         app.text_input[0].set_value("shared doorway")
         app.text_area[0].set_value("Let people finish passing through the doorway.")
@@ -240,21 +240,21 @@ class QuestionnaireFlowTests(unittest.TestCase):
         app.sidebar.selectbox[1].select("5. Compare related images").run()
         cards = [m for m in app.markdown if m.value.startswith("### Review ")]
         self.assertEqual(len(cards), 3)
-        self.assertEqual(len(app.text_area), len(cards) * 3)
+        self.assertEqual(len(app.text_area), len(cards) * 4)
         self.assertFalse(any(b.label in ("Save and next image", "Previous image") for b in app.button))
         selected = app.session_state.answers["comparison_assignment"]["selected_ids"][:]
         app.run()
         self.assertEqual(selected, app.session_state.answers["comparison_assignment"]["selected_ids"])
-        app.text_area[0].set_value("word " * 26).run()
+        app.text_area[1].set_value("word " * 26).run()
         next(b for b in app.button if b.label == "Save and finish").click().run()
         self.assertNotIn("exit", app.query_params)
         self.assertTrue(any("25 words" in x.value for x in app.warning))
-        app.text_area[0].set_value("word " * 25).run()
+        app.text_area[1].set_value("word " * 25).run()
         next(b for b in app.button if b.label == "Save and finish").click().run()
         self.assertEqual(app.query_params["exit"], "preview_complete")
 
     def test_designer_starts_on_information_sheet_for_any_image(self):
-        for scene, image in [("hospital_031", "B0"), ("campus_001", "C1_A2")]:
+        for scene, image in [("hospital_031", "B0"), ("campus_001", "B0")]:
             app = AppTest.from_file(str(APP), default_timeout=30)
             app.query_params.update({"scene": scene, "image": image, "designer": "1"})
             app.run()
@@ -283,7 +283,7 @@ class QuestionnaireFlowTests(unittest.TestCase):
     def test_missing_combination_draft_cannot_save_over_limit(self):
         app = self.app(True)
         app.sidebar.selectbox[1].select("2. User Answer").run()
-        plan = app.session_state["retrieval_plan_C1_A2"]
+        plan = app.session_state["retrieval_plan_B0"]
         plan["phase"] = "summary"
         for group in plan["groups"]:
             group["decision"] = "No"
@@ -292,7 +292,7 @@ class QuestionnaireFlowTests(unittest.TestCase):
             "field_ids": ["scene.place"], "search_phrases": [],
             "social_information": "", "decision": "Added",
         }
-        app.session_state["retrieval_plan_C1_A2"] = plan
+        app.session_state["retrieval_plan_B0"] = plan
         app.run()
         app.radio[0].set_value("Yes").run()
         app.text_input[0].set_value("shared doorway")
@@ -435,7 +435,7 @@ class QuestionnaireFlowTests(unittest.TestCase):
             next(b for b in app.button if b.label == "Save your instruction").click().run()
             self.assertEqual(app.session_state.questionnaire_stage, 2)
             app.text_area[0].set_value("Wait for the doorway to clear.")
-            self.check_choice(app, "instruction_C1_A2_motion_supporting_combinations", "__none_of_them_above__")
+            self.check_choice(app, "instruction_B0_motion_supporting_combinations", "__none_of_them_above__")
             app.radio[0].set_value("No")
             app.radio[1].set_value("No")
             next(b for b in app.button if b.label == "Save your instruction").click().run()
@@ -519,7 +519,7 @@ class QuestionnaireFlowTests(unittest.TestCase):
         app = self.app(True)
         app.sidebar.selectbox[1].select("5. Compare related images").run()
         cards = [block for block in app.get("flex_container")
-                 if str(getattr(block, "key", "")).startswith("comparison_card_")]
+                 if str(getattr(block, "key", "")).endswith("_card") and str(getattr(block, "key", "")).startswith("comparison_")]
         self.assertEqual(len(cards), 3)
         self.assertEqual(len(cards[0].radio), 0)
         self.assertEqual(len(cards[1].radio), 1)

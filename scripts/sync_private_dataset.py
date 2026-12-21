@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
-from fnmatch import fnmatch
 import hashlib
 from pathlib import Path
 import re
@@ -16,64 +15,29 @@ from huggingface_hub import HfApi
 from huggingface_hub.errors import RepositoryNotFoundError
 
 
-DEFAULT_SOURCE = Path("/data/code/Know2SocNav/data/knowledge_graph_image_generation")
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from user_study.release_catalog import read_catalog, asset_paths, DEFAULT_REVISION
+
+DEFAULT_SOURCE = Path("/data/dataset/Know2SocNav")
 DEFAULT_REPO = "SelinaXiangqi/knowledge-to-social-navigation-assets"
-EXPECTED_IMAGES = 1151
-REQUIRED_SUFFIXES = (
-    "_depth.png", "_human_orientation.json", "_human_pose.json",
-    "_person_review.json", ".depth.json", ".image_generation.json",
-    ".txt", ".png", ".yoloe_bbox.json", ".yoloe_mask.npz",
-    ".image_proposal.json", ".knowledge_claims.json", ".knowledge_instructions.json",
-)
-STEM = re.compile(r"B0|C\d+_A\d+")
-INCLUDE = [
-    "*/*/*.png", "*/*/*.txt", "*/*/*_human_orientation.json",
-    "*/*/*_human_pose.json", "*/*/*_person_review.json",
-    "*/*/*.depth.json", "*/*/*.image_generation.json",
-    "*/*/*.yoloe_bbox.json", "*/*/*.yoloe_mask.npz",
-    "*/*/*.image_proposal.json", "*/*/*.knowledge_claims.json",
-    "*/*/*.knowledge_instructions.json",
-]
 
 
 def selected_files(root: Path, include_proposals: bool = False) -> tuple[list[str], Counter[str]]:
-    paths: list[str] = []
-    counts: Counter[str] = Counter()
-    include = INCLUDE
-    for file in root.rglob("*"):
-        if not file.is_file():
-            continue
-        relative = file.relative_to(root).as_posix()
-        parts = relative.split("/")
-        if len(parts) != 3 or parts[0] not in {"campus", "hospital"}:
-            continue
-        if not re.fullmatch(rf"{parts[0]}_\d{{3}}", parts[1]):
-            continue
-        for suffix in REQUIRED_SUFFIXES:
-            if not parts[2].endswith(suffix):
-                continue
-            stem = parts[2][:-len(suffix)]
-            if STEM.fullmatch(stem):
-                paths.append(relative)
-                counts[suffix] += 1
-                break
-    for suffix in REQUIRED_SUFFIXES:
-        if counts[suffix] != EXPECTED_IMAGES:
-            raise ValueError(f"{suffix}: expected {EXPECTED_IMAGES}, found {counts[suffix]}")
-    matched_by_upload = {
-        file.relative_to(root).as_posix()
-        for file in root.rglob("*") if file.is_file()
-        and any(fnmatch(file.relative_to(root).as_posix(), pattern) for pattern in include)
-    }
-    if matched_by_upload != set(paths):
-        extras = sorted(matched_by_upload - set(paths))
-        raise ValueError(f"Upload patterns include unexpected files: {extras[:5]}")
+    catalog = read_catalog(root / "manifest.json")
+    paths = asset_paths(catalog)
+    missing = [p for p in paths if not (root / p).is_file()]
+    if missing:
+        raise ValueError(f"Missing release files: {missing[:10]}")
+    counts = Counter({"groups": len(catalog["groups"]), "main_images": len(catalog["groups"]),
+                      "image_comparisons": sum(c["type"] == "image" for g in catalog["groups"] for c in g["counterfactuals"]),
+                      "task_only": sum(c["type"] == "task_only" for g in catalog["groups"] for c in g["counterfactuals"])})
     return paths, counts
 
 
-def verify_remote(api: HfApi, repo: str, root: Path, paths: list[str]) -> None:
+def verify_remote(api: HfApi, repo: str, root: Path, paths: list[str], revision: str = DEFAULT_REVISION) -> None:
     files = {item.path: item for item in api.list_repo_tree(
-        repo, repo_type="dataset", recursive=True
+        repo, repo_type="dataset", recursive=True, revision=revision
     ) if hasattr(item, "size")}
     errors = []
     for relative in paths:
@@ -100,10 +64,13 @@ def main() -> None:
     parser.add_argument("--include-proposals", action="store_true",
                         help="Compatibility option; all proposal files are always included")
     parser.add_argument("--verify", action="store_true", help="Verify remote file hashes")
+    parser.add_argument("--revision", default=DEFAULT_REVISION, help="Immutable HF commit for verification")
     args = parser.parse_args()
+    if args.verify and not re.fullmatch(r"[0-9a-f]{40}", args.revision):
+        parser.error("--revision must be an immutable HF commit SHA")
     paths, counts = selected_files(args.source, args.include_proposals)
-    print(f"Selected {len(paths)} files from {EXPECTED_IMAGES} images")
-    print(" ".join(f"{suffix}={counts[suffix]}" for suffix in REQUIRED_SUFFIXES), flush=True)
+    print(f"Selected {len(paths)} manifest-listed files")
+    print(dict(counts), flush=True)
     if not args.upload and not args.verify:
         print("Preflight only. Add --upload after logging in to the correct account.")
         return
@@ -122,10 +89,12 @@ def main() -> None:
         api.create_repo(args.repo, repo_type="dataset", private=True, exist_ok=True)
         api.upload_large_folder(
             repo_id=args.repo, folder_path=args.source, repo_type="dataset",
-            allow_patterns=INCLUDE,
+            allow_patterns=paths,
         )
     if args.verify:
-        verify_remote(api, args.repo, args.source, paths)
+        revision = api.repo_info(args.repo, repo_type="dataset").sha if args.upload else args.revision
+        print(f"Verifying immutable HF commit {revision}", flush=True)
+        verify_remote(api, args.repo, args.source, paths, revision)
 
 
 if __name__ == "__main__":
