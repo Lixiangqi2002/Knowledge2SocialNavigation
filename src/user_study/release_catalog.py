@@ -13,7 +13,7 @@ SUFFIXES = (".png", ".txt", ".image_generation.json", ".depth.json", "_depth.png
             "_human_pose.json", "_human_orientation.json", ".image_proposal.json")
 MAIN_SUFFIXES = (*SUFFIXES, ".knowledge_claims.json", ".knowledge_instructions.json")
 # Verified formal HF release commit. Manifest and assets share this revision.
-DEFAULT_REVISION = "44ef0b2ec38bac2eb82bd662871aad2f3bcf1edd"
+DEFAULT_REVISION = "64392ee694f1278c5fa4aeb76b118dc278d38396"
 
 
 def read_catalog(path: Path, *, expected_groups: int | None = 218) -> dict[str, Any]:
