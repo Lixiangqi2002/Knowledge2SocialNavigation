@@ -10,7 +10,7 @@ Production: https://knowledge-to-social-navigation.streamlit.app/
 
 Designer: https://knowledge-to-social-navigation.streamlit.app/?designer=1&scene=hospital_031&image=B0
 
-Designer mode starts with the information sheet and consent. Its Image menu contains exactly 218 main questionnaires in release order. It permits page navigation without answers and does not save participant responses. Participant mode requires the existing consent, attitude, attention checks and required answers. Individual CF links and retired image links are rejected, including in designer mode. No recruitment pairing or new allocation is implemented.
+Designer mode starts with the information sheet and consent. Its Image menu contains exactly 218 main questionnaires in release order. It permits page navigation without answers and does not save participant responses. Participant mode requires the existing consent, attitude, attention checks and required answers. Individual CF links and retired image links are rejected, including in designer mode. Existing single-group links remain valid. Fixed two-group participant bundles are described below; there is no dynamic allocation.
 
 ## Fixed release
 
@@ -41,3 +41,11 @@ The sync script selects only manifest-listed release files. `--upload` is an exp
 ## Consent and storage
 
 Page 0 keeps the shared-space introduction, short information overview, optional collapsed full sheet and all 11 consent statements. The privacy notice, Prolific-ID disclosure and 24-hour withdrawal period remain unchanged. Each consenting response writes its own database table through the existing restricted server function. No schema or historical answer migrations are performed. Final completion appears only after confirmed storage. The four terminal outcomes retain their existing Prolific codes. A same-tab refresh/Back retains the terminal outcome. Designer completion does not write a response.
+
+## Fixed two-image bundles
+
+`?bundle=P001` through `?bundle=P218` use the frozen A/C/E HYPERLINK formula order from Questionnaire_218.xlsx. They are study slots, independent of PROLIFIC_PID. `participant_bundles.json` includes the source workbook SHA-256. Regenerate only with an explicitly approved workbook using `scripts/import_questionnaire_bundles.py`; it validates every pair against the release manifest. No pairs are generated or reassigned at runtime.
+
+Designer Manual offers Image (the existing 218 single-group links) and Participant ID (218 paired entries). Bundle previews have exactly 11 page choices: one information/consent screen and two copies of the unchanged five-page body. Use `?bundle=P001&designer=1` to preview. Ordinary bundle links show consent and the attitude gate only once. The first group saves an in-progress checkpoint and continues to image 2; only the second finishes and shows the completion exit. Each group has isolated widget/answer state. First-group data is archived under `completed_rounds`; current-group data remains under the existing answer fields. Every checkpoint includes bundle ID, source mapping hash, fixed assigned pair and round number. Both rounds use the same response ID/table, revisions and existing Prolific-ID privacy rules. A failed first-group write retries the exact same payload before advancing. Second-group attention failure preserves the first group's archived data.
+
+A link works without Prolific placeholders. To record a Prolific ID, use `?bundle=P001&PROLIFIC_PID={{%PROLIFIC_PID%}}`. Existing STUDY_ID/SESSION_ID URL parameters remain accepted but are not stored, as before. No Prolific configuration or production participant record is modified by tests.

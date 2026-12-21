@@ -48,6 +48,7 @@ from user_study.private_dataset import (
 )
 from user_study.dataset_study import build_dataset_study
 from user_study.release_catalog import DEFAULT_REVISION, read_catalog, group_entry
+from user_study.bundles import bundle_catalog, bundle_for, bundle_metadata
 from user_study.comparison_text import description_from_scene, edited_description
 
 
@@ -714,6 +715,11 @@ def select_preview_stage() -> None:
 
 def move_preview_stage(offset: int) -> None:
     study = load_study()
+    if st.session_state.get("active_bundle"):
+        pages = [-1, 0, 1, 2, 4, 8, 100, 101, 102, 104, 108]
+        current = st.session_state.get("bundle_page", -1)
+        st.session_state.bundle_page = pages[min(max(pages.index(current)+offset, 0),len(pages)-1)]
+        return
     first_stage = first_stage_for_scene(study, st.session_state.scene_id)
     visible_stages = [
         stage for stage in VISIBLE_DESIGN_STAGES if stage >= first_stage
@@ -3181,6 +3187,10 @@ def progress_record(payload: dict[str, Any], status: str, checkpoint: str) -> di
     """Freeze a revision so a lost reply can retry exactly the same write."""
     st.session_state.setdefault("pending_response_id", uuid4().hex)
     payload = copy.deepcopy(payload)
+    bundle_id = st.session_state.get("active_bundle", "")
+    if bundle_id:
+        payload.update(bundle_metadata(bundle_id, st.session_state.get("bundle_round", 0),
+                                       copy.deepcopy(st.session_state.get("bundle_completed", []))))
     payload.update({
         "response_id": st.session_state.pending_response_id,
         "started_at_utc": st.session_state.consent_record["recorded_at_utc"],
@@ -3263,6 +3273,9 @@ def accept_attention_check(check_id: str, selected: str | None, expected: str) -
 
 def finish_questionnaire(study: dict[str, Any], scene_id: str) -> None:
     """Save the complete response only after the image comparisons."""
+    bundle_id = st.session_state.get("active_bundle", "")
+    first_round = bool(bundle_id and st.session_state.get("bundle_round", 0) == 0)
+    payload = {}
     if not DESIGNER_MODE and not st.session_state.get("preview_only", False):
         scene = study["scenes"][scene_id]
         claims, actions, _ = load_offline_reviews(
@@ -3294,18 +3307,29 @@ def finish_questionnaire(study: dict[str, Any], scene_id: str) -> None:
                 "instructions_sha256": hashlib.sha256(Path(scene["offline_review_path"]).with_name(f"{scene_id}.knowledge_instructions.json").read_bytes()).hexdigest(),
             },
         }
-        payload = st.session_state.get("pending_final_record") or progress_record(payload, "completed", "page_6_finish")
+        payload = st.session_state.get("pending_final_record") or progress_record(
+            payload, "in_progress" if first_round else "completed",
+            "bundle_round_1_complete" if first_round else "page_6_finish")
         st.session_state.pending_final_record = payload
         try:
-            stored = save_response(
-                payload, response_id=st.session_state.pending_response_id
-            )
+            stored = (save_progress(payload, response_id=st.session_state.pending_response_id, status="in_progress")
+                      if first_round else save_response(payload, response_id=st.session_state.pending_response_id))
         except ResponseStorageError:
             st.rerun()
         st.session_state.pending_response_id = stored.response_id
         st.session_state.saved_response_id = stored.response_id
         st.session_state.saved_response_backend = stored.backend
         st.session_state.saved_response_json = stored.json_text
+    if first_round:
+        archived = {"round_number": 1, "group_id": study["group_id"], "image_id": scene_id,
+                    "answers": copy.deepcopy(st.session_state.answers)} if DESIGNER_MODE else {
+                        k: copy.deepcopy(v) for k, v in payload.items()
+                        if k not in {"completed_rounds", "response_id", "prolific_pid"}}
+        st.session_state.bundle_completed = [archived]
+        st.session_state.bundle_round = 1
+        st.session_state.pop("pending_final_record", None)
+        st.session_state.pending_bundle_page = 100
+        st.rerun()
     st.session_state.questionnaire_stage = len(STAGES) + 1
     # A terminal route must bypass the designer page selector and all question widgets.
     outcome = "preview_complete" if DESIGNER_MODE or st.session_state.get("preview_only", False) else "completed"
@@ -3319,9 +3343,10 @@ def render_counterfactual_scene_review(
 ) -> None:
     """Compare the selected image with every available image in its group."""
     st.subheader("5. Compare related images")
+    finish_label = "Save and continue to image 2" if st.session_state.get("active_bundle") and st.session_state.get("bundle_round", 0)==0 else "Save and finish"
     if not DESIGNER_MODE and st.session_state.get("pending_final_record"):
         st.error("The database did not confirm your final submission. Your submitted answers are locked. Click Save and finish to retry the same submission.")
-        if st.button("Save and finish", type="primary"):
+        if st.button(finish_label, type="primary"):
             finish_questionnaire(study, scene_id)
         return
     main_scene = study["scenes"][scene_id]
@@ -3420,7 +3445,7 @@ def render_counterfactual_scene_review(
                     options=("Yes", "No", "Not sure"), index=None, horizontal=True,
                     key=f"{prefix}_attention",
                 )
-    if not st.button("Save and finish", type="primary", key=f"comparison_finish_{study['group_id']}_{scene_id}"):
+    if not st.button(finish_label, type="primary", key=f"comparison_finish_{study['group_id']}_{scene_id}"):
         return
     if len(other_ids) >= 2 and not accept_attention_check(
         "page_5_comparison_2", attention_answer, "Not sure"
@@ -3660,8 +3685,49 @@ def render_dataset_image_entry() -> None:
     if not keys:
         st.error("No questionnaire images are available yet.")
         return
-    requested_scene = str(st.query_params.get("scene", ""))
-    requested_image = str(st.query_params.get("image", ""))
+    bundle_id = str(st.query_params.get("bundle", ""))
+    if DESIGNER_MODE and bundle_id:
+        ids = [b["bundle_id"] for b in bundle_catalog()["bundles"]]
+        selected_bundle = st.sidebar.selectbox("Participant ID", ids,
+            index=ids.index(bundle_id) if bundle_id in ids else 0, key=f"bundle_menu_{bundle_id}")
+        if selected_bundle != bundle_id:
+            st.query_params["bundle"] = selected_bundle
+            st.query_params.pop("scene", None); st.query_params.pop("image", None)
+            st.rerun()
+    if bundle_id:
+        try:
+            bundle = bundle_for(bundle_id)
+        except ValueError:
+            st.error("This participant link is not valid."); return
+        active_bundle = st.session_state.get("active_bundle")
+        if active_bundle and active_bundle != bundle_id and not DESIGNER_MODE:
+            st.error("Please continue with your original study link in this tab."); return
+        if active_bundle != bundle_id:
+            if st.session_state.get("active_image") and not DESIGNER_MODE:
+                st.error("Please continue with your original study link in this tab."); return
+            st.session_state.bundle_round = 0
+            st.session_state.bundle_completed = []
+            st.session_state.pop("active_image", None)
+            st.session_state.pop("bundle_page", None)
+        st.session_state.active_bundle = bundle_id
+        if DESIGNER_MODE:
+            if "pending_bundle_page" in st.session_state:
+                st.session_state.bundle_page = st.session_state.pop("pending_bundle_page")
+            elif st.session_state.pop("sync_preview_stage", False) and "questionnaire_stage" in st.session_state:
+                st.session_state.bundle_page = st.session_state.get("bundle_round", 0)*100 + st.session_state.questionnaire_stage
+            options = [-1, 0, 1, 2, 4, 8, 100, 101, 102, 104, 108]
+            names = {0:"1. Review",1:"2. User Answer",2:"3. Space and robot action",4:"4. Claims and instructions",8:"5. Compare related images"}
+            page = st.sidebar.selectbox("Page", options, key="bundle_page", format_func=lambda x:
+                "Information sheet and consent" if x == -1 else f"Image {x//100+1} · {names[x%100]}")
+            st.session_state.bundle_round = 0 if page == -1 else page // 100
+        current = bundle["rounds"][st.session_state.get("bundle_round", 0)]
+        requested_scene, requested_image = current["group_id"].split("/")[1], current["image_id"]
+    else:
+        if st.session_state.get("active_bundle") and not DESIGNER_MODE:
+            st.error("Please continue with your original study link in this tab."); return
+        st.session_state.pop("active_bundle", None)
+        requested_scene = str(st.query_params.get("scene", ""))
+        requested_image = str(st.query_params.get("image", ""))
     requested_group = f"{requested_scene.split('_', 1)[0]}/{requested_scene}" if requested_scene else ""
     requested_key = (requested_group, requested_image)
     if requested_key not in keys:
@@ -3672,7 +3738,7 @@ def render_dataset_image_entry() -> None:
         st.query_params["scene"] = first_group.split("/", 1)[1]
         st.query_params["image"] = first_image
         st.rerun()
-    if DESIGNER_MODE:
+    if DESIGNER_MODE and not bundle_id:
         options = [f"{g}/{i}" for g, i in keys]
         selected_option = st.sidebar.selectbox(
             "Image", options, index=keys.index(requested_key),
@@ -3686,7 +3752,7 @@ def render_dataset_image_entry() -> None:
     group, image_id = requested_key
     identity = f"{group}/{image_id}"
     if (not DESIGNER_MODE and st.session_state.get("active_image")
-            and st.session_state.active_image != identity):
+            and st.session_state.active_image != identity and not bundle_id):
         st.error("Please continue with your original study link in this tab.")
         return
     if st.session_state.get("active_image") != identity:
@@ -3694,13 +3760,13 @@ def render_dataset_image_entry() -> None:
             "page_zero_complete", "consent_record", "consent_locked", "consent_choice",
             "attitude_choice", "attitude_submitted", "robot_attitude", "prolific_entry", "preview_only", "terminal_exit",
             "pending_response_id", "progress_revision", "progress_fingerprint", "pending_storage_record",
-            "prolific_pid",
+            "prolific_pid", "active_bundle", "bundle_round", "bundle_completed",
         ) if key in st.session_state}
         changing_group = bool(st.session_state.get("active_image"))
         for key in list(st.session_state):
-            if not key.startswith("dataset_image_menu_"):
+            if not key.startswith(("dataset_image_menu_", "bundle_menu_")) and key not in {"manual_entry_mode", "bundle_page"}:
                 del st.session_state[key]
-        if changing_group:
+        if changing_group and not bundle_id:
             for key in ("pending_response_id", "progress_revision", "progress_fingerprint", "pending_storage_record"):
                 preserved.pop(key, None)
         st.session_state.update(preserved)
@@ -3726,15 +3792,29 @@ def render_dataset_image_entry() -> None:
             st.session_state.preview_stage = 4
         if st.session_state.pop("sync_preview_stage", False):
             st.session_state.preview_stage = st.session_state.questionnaire_stage
-        stage = st.sidebar.selectbox(
-            "Page", options=[-1, *VISIBLE_DESIGN_STAGES],
-            format_func=lambda stage: {
-                -1: "Information sheet and consent", 0: "1. Review", 1: "2. User Answer",
-                2: "3. Space and robot action", 4: "4. Claims and instructions",
-                8: "5. Compare related images",
-            }[stage], key="preview_stage", on_change=select_preview_stage,
-        )
+        if bundle_id:
+            bundle_page = st.session_state.bundle_page
+            stage = -1 if bundle_page == -1 else bundle_page % 100
+        else:
+            stage = st.sidebar.selectbox(
+                "Page", options=[-1, *VISIBLE_DESIGN_STAGES],
+                format_func=lambda stage: {
+                    -1: "Information sheet and consent", 0: "1. Review", 1: "2. User Answer",
+                    2: "3. Space and robot action", 4: "4. Claims and instructions",
+                    8: "5. Compare related images",
+                }[stage], key="preview_stage", on_change=select_preview_stage,
+            )
         st.session_state.questionnaire_stage = stage
+        manual = st.sidebar.selectbox("Manual", ("Image", "Participant ID"),
+            index=1 if bundle_id else 0, key=f"manual_mode_{bool(bundle_id)}")
+        if manual == "Participant ID" and not bundle_id:
+            st.query_params["bundle"] = "P001"
+            st.query_params.pop("scene", None); st.query_params.pop("image", None)
+            st.rerun()
+        if manual == "Image" and bundle_id:
+            st.query_params.pop("bundle", None)
+            st.query_params["scene"], st.query_params["image"] = keys[0][0].split("/")[1], keys[0][1]
+            st.rerun()
         if stage == -1:
             render_page_zero(False, designer_preview=True)
             return
@@ -3750,6 +3830,8 @@ def render_dataset_image_entry() -> None:
         study_image(scene["raw_image"])
         st.error("The reviewed people or pre-generated material does not match this image.")
         return
+    if bundle_id:
+        st.caption(f"Image {st.session_state.get('bundle_round', 0)+1} of 2")
     render_questionnaire_body(study, image_id)
 
 
@@ -3786,7 +3868,7 @@ def render_questionnaire_body(study: dict[str, Any], scene_id: str) -> None:
     if DESIGNER_MODE:
         render_preview_navigation(first_stage)
     if stage in visible_stages:
-        st.progress((visible_stages.index(stage) + 1) / len(visible_stages))
+        st.progress(((st.session_state.get("bundle_round", 0)*len(visible_stages) if st.session_state.get("active_bundle") else 0) + visible_stages.index(stage) + 1) / (len(visible_stages)*(2 if st.session_state.get("active_bundle") else 1)))
     if stage == 0:
         render_compact_scene_review(study, scene_id)
     elif stage == 1:
@@ -3845,7 +3927,7 @@ def main() -> None:
         render_prolific_exit(url, message, auto_redirect=False)
         st.caption("This questionnaire is closed. You cannot change answers or restart from this page.")
         return
-    if "scene" not in st.query_params or "image" not in st.query_params:
+    if not st.query_params.get("bundle") and ("scene" not in st.query_params or "image" not in st.query_params):
         if not DESIGNER_MODE:
             st.info("Open the image-specific questionnaire link supplied for this study.")
             return
